@@ -4,6 +4,7 @@
  */
 
 const wxAdapter = require('./wx-adapter');
+const icons = require('./icons');
 const {
   WORLD,
   WISH_HOUSE,
@@ -135,11 +136,15 @@ function createGameScene(canvas, state, audio) {
     ctx.lineWidth = opts.borderWidth || 1.5;
     ctx.strokeStyle = opts.border || '#c9be9e';
     ctx.stroke();
-    ctx.fillStyle = opts.color || '#3d4c34';
-    ctx.font = `${opts.weight || '600'} ${opts.fontSize || 13}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    if (typeof opts.drawIcon === 'function') {
+      opts.drawIcon(ctx, x + w / 2, y + h / 2, opts.iconSize || 11, opts.color || '#3d4c34');
+    } else if (label) {
+      ctx.fillStyle = opts.color || '#3d4c34';
+      ctx.font = `${opts.weight || '600'} ${opts.fontSize || 13}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    }
     ctx.restore();
   }
 
@@ -381,39 +386,69 @@ function createGameScene(canvas, state, audio) {
       }
     }
 
-    // 6. 顶部 HUD（避开右上角微信胶囊按钮，留出安全区）
-    const topY = view.safeTop + 8;
-    addButton(12, topY, 92, 32, `心意 ${state.playerTotal}`, () => {
+    // 6. 顶部单排极简图标 HUD（避开右上角微信胶囊按钮，一排整齐排列）
+    const topY = view.safeTop + 6;
+    const pillH = 34;
+    const badgeW = 62;
+    addButton(12, topY, badgeW, pillH, '', () => {
       wxAdapter.showToast(`今日心意 ${state.creditToday}/36`);
-    }, { radius: 16, fontSize: 12 });
+    }, { radius: 17, bg: 'rgba(255, 250, 238, 0.9)' });
+    icons.drawHeart(ctx, 29, topY + pillH / 2, 7.5, '#d95b55', true);
+    ctx.fillStyle = '#3d4c34';
+    ctx.font = '700 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(state.playerTotal), 42, topY + pillH / 2 + 0.5);
 
-    addButton(110, topY, 64, 32, '全园图', () => {
+    const iconSize = 34;
+    const gap = 8;
+    let bx = 12 + badgeW + 10;
+
+    addButton(bx, topY, iconSize, iconSize, '', () => {
       mode = 'map';
-    }, { radius: 16, fontSize: 12 });
+    }, {
+      radius: 17,
+      bg: 'rgba(255, 250, 238, 0.9)',
+      drawIcon: (c, cx, cy, s, col) => icons.drawMapIcon(c, cx, cy, s, col),
+    });
+    bx += iconSize + gap;
 
-    addButton(180, topY, 56, 32, state.muted ? '静音' : '音乐', () => {
-      state.muted = !state.muted;
-      audio.setMuted(state.muted);
-      persist();
-    }, { radius: 16, fontSize: 12 });
-
-    // 第二排快捷按钮（避开胶囊下方）
-    const row2Y = topY + 40;
-    addButton(12, row2Y, 76, 30, '回自家屋', () => {
+    addButton(bx, topY, iconSize, iconSize, '', () => {
       const myPet = myHomePet(state);
       if (!myPet) {
-        wxAdapter.showToast('点击任意空纪念石即可登记自家宝贝');
+        wxAdapter.showToast('点击空纪念石即可登记自家宝贝');
         return;
       }
       selectedPet = myPet;
       selectedPlot = null;
       player.destQ = buildPath(player.x, player.y, myPet.x, myPet.y + 56);
-    }, { radius: 15, fontSize: 12 });
+    }, {
+      radius: 17,
+      bg: 'rgba(255, 250, 238, 0.9)',
+      drawIcon: (c, cx, cy, s, col) => icons.drawHomeIcon(c, cx, cy, s, col),
+    });
+    bx += iconSize + gap;
 
-    addButton(94, row2Y, 76, 30, '备份存档', async () => {
+    addButton(bx, topY, iconSize, iconSize, '', () => {
+      state.muted = !state.muted;
+      audio.setMuted(state.muted);
+      persist();
+      wxAdapter.showToast(state.muted ? '已静音' : '已开启背景音乐');
+    }, {
+      radius: 17,
+      bg: 'rgba(255, 250, 238, 0.9)',
+      drawIcon: (c, cx, cy, s, col) => icons.drawMusicIcon(c, cx, cy, s, col, state.muted),
+    });
+    bx += iconSize + gap;
+
+    addButton(bx, topY, iconSize, iconSize, '', async () => {
       const ok = await wxAdapter.exportSaveToClipboard(state);
       wxAdapter.showToast(ok ? '存档已复制到剪贴板' : '复制失败，请重试');
-    }, { radius: 15, fontSize: 12 });
+    }, {
+      radius: 17,
+      bg: 'rgba(255, 250, 238, 0.9)',
+      drawIcon: (c, cx, cy, s, col) => icons.drawSaveIcon(c, cx, cy, s, col),
+    });
 
     // 7. 底部上下文交互条
     drawBottomActionBar();
@@ -442,27 +477,43 @@ function createGameScene(canvas, state, audio) {
       ctx.fillText(`${pet.dates || ''}  星灯 ${pet.counts.starLamp} · 鲜花 ${pet.counts.flower}`, 28, barY + 46);
 
       const bw = (view.w - 68) / 3;
-      const by = barY + 58;
-      addButton(24, by, bw, 34, '点亮星灯', () => {
+      const by = barY + 56;
+      addButton(24, by, bw, 36, '', () => {
         pet.counts.starLamp += 1;
         grantCredit(state, 1);
         persist();
-        wxAdapter.showToast(`已为 ${pet.name} 点亮一盏星灯 ✨`);
-      }, { bg: '#fff3cf', border: '#e0be66', fontSize: 12 });
+        wxAdapter.showToast(`已为 ${pet.name} 点亮一盏星灯`);
+      }, {
+        bg: '#fff3cf',
+        border: '#e0be66',
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawLampIcon(c, cx, cy, s, col),
+      });
 
-      addButton(34 + bw, by, bw, 34, '献上一朵花', () => {
+      addButton(34 + bw, by, bw, 36, '', () => {
         pet.counts.flower += 1;
         grantCredit(state, 1);
         persist();
-        wxAdapter.showToast(`为 ${pet.name} 留下一束鲜花 🌸`);
-      }, { bg: '#fceef2', border: '#e2b2c0', fontSize: 12 });
+        wxAdapter.showToast(`为 ${pet.name} 留下一束鲜花`);
+      }, {
+        bg: '#fceef2',
+        border: '#e2b2c0',
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawFlowerIcon(c, cx, cy, s, col),
+      });
 
-      addButton(44 + bw * 2, by, bw, 34, '进屋看看', () => {
+      addButton(44 + bw * 2, by, bw, 36, '', () => {
         activePet = pet;
         pet.counts.visits += 1;
         mode = 'house';
         persist();
-      }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 12 });
+      }, {
+        bg: '#6f9c54',
+        border: '#598241',
+        color: '#ffffff',
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawDoorIcon(c, cx, cy, s, col),
+      });
       return;
     }
 
@@ -510,10 +561,14 @@ function createGameScene(canvas, state, audio) {
     }
 
     const pet = activePet || state.pets[0];
-    const topY = view.safeTop + 10;
-    addButton(12, topY, 84, 34, '← 回园区', () => {
+    const topY = view.safeTop + 8;
+    addButton(12, topY, 36, 36, '', () => {
       mode = 'park';
-    }, { radius: 17 });
+    }, {
+      radius: 18,
+      iconSize: 11,
+      drawIcon: (c, cx, cy, s, col) => icons.drawBackIcon(c, cx, cy, s, col),
+    });
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#3a4c30';
@@ -555,21 +610,31 @@ function createGameScene(canvas, state, audio) {
 
     const bw = (view.w - 72) / 3;
     const by = panelY + 86;
-    addButton(26, by, bw, 44, '放一份粮', () => {
+    addButton(26, by, bw, 44, '', () => {
       pet.counts.fed += 1;
       grantCredit(state, 1);
       persist();
       wxAdapter.showToast(`${pet.name} 开心地吃完了小零食`);
-    }, { bg: '#fff4d6', border: '#dfb95e' });
+    }, {
+      bg: '#fff4d6',
+      border: '#dfb95e',
+      iconSize: 13,
+      drawIcon: (c, cx, cy, s, col) => icons.drawBowlIcon(c, cx, cy, s, col),
+    });
 
-    addButton(36 + bw, by, bw, 44, '摸摸陪玩', () => {
+    addButton(36 + bw, by, bw, 44, '', () => {
       pet.counts.interact += 1;
       grantCredit(state, 1);
       persist();
       wxAdapter.showToast(`${pet.name} 蹭了蹭你的手心`);
-    }, { bg: '#eef7e7', border: '#8cb76f' });
+    }, {
+      bg: '#eef7e7',
+      border: '#8cb76f',
+      iconSize: 13,
+      drawIcon: (c, cx, cy, s, col) => icons.drawPawIcon(c, cx, cy, s, col),
+    });
 
-    addButton(46 + bw * 2, by, bw, 44, '纪念照片', async () => {
+    addButton(46 + bw * 2, by, bw, 44, '', async () => {
       try {
         const savedPath = await wxAdapter.pickAndSavePhoto();
         pet.photoPath = savedPath;
@@ -578,7 +643,12 @@ function createGameScene(canvas, state, audio) {
       } catch (_) {
         wxAdapter.showToast('已取消选图');
       }
-    }, { bg: '#f4eefc', border: '#b8a0d9' });
+    }, {
+      bg: '#f4eefc',
+      border: '#b8a0d9',
+      iconSize: 13,
+      drawIcon: (c, cx, cy, s, col) => icons.drawCameraIcon(c, cx, cy, s, col),
+    });
   }
 
   function drawWishHouse() {
@@ -592,10 +662,14 @@ function createGameScene(canvas, state, audio) {
       ctx.drawImage(imgWishRoom, (view.w - dw) / 2, view.safeTop + 56, dw, dh);
     }
 
-    const topY = view.safeTop + 10;
-    addButton(12, topY, 84, 34, '← 回园区', () => {
+    const topY = view.safeTop + 8;
+    addButton(12, topY, 36, 36, '', () => {
       mode = 'park';
-    }, { radius: 17 });
+    }, {
+      radius: 18,
+      iconSize: 11,
+      drawIcon: (c, cx, cy, s, col) => icons.drawBackIcon(c, cx, cy, s, col),
+    });
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#3a4c30';
@@ -616,7 +690,7 @@ function createGameScene(canvas, state, audio) {
     ctx.font = '400 12px sans-serif';
     ctx.fillText('每天可为全园宝贝点亮一次星灯并送出祝福', view.w / 2, panelY + 62);
 
-    addButton(36, panelY + 86, view.w - 72, 44, '为全园点亮今日星灯 ✨', () => {
+    addButton(view.w / 2 - 36, panelY + 84, 72, 46, '', () => {
       const t = todayStr();
       if (state.wishHouseDate === t) {
         wxAdapter.showToast('今天的星灯已经点亮啦，满屋暖光正亮，明天再来');
@@ -629,7 +703,14 @@ function createGameScene(canvas, state, audio) {
       grantCredit(state, 3);
       persist();
       wxAdapter.showToast(`星灯已点亮，全园 ${state.pets.length} 位宝贝都收到了祝福`);
-    }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 15, radius: 22 });
+    }, {
+      bg: '#6f9c54',
+      border: '#598241',
+      color: '#ffffff',
+      radius: 23,
+      iconSize: 14,
+      drawIcon: (c, cx, cy, s, col) => icons.drawSparkleIcon(c, cx, cy, s, col),
+    });
   }
 
   function drawMiniMap() {
@@ -641,9 +722,13 @@ function createGameScene(canvas, state, audio) {
     const mapX = 16;
     const mapY = Math.max(view.safeTop + 66, (view.h - mapH) / 2);
 
-    addButton(16, view.safeTop + 12, 84, 34, '← 关闭', () => {
+    addButton(16, view.safeTop + 8, 36, 36, '', () => {
       mode = 'park';
-    }, { radius: 17 });
+    }, {
+      radius: 18,
+      iconSize: 11,
+      drawIcon: (c, cx, cy, s, col) => icons.drawCloseIcon(c, cx, cy, s, col),
+    });
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';

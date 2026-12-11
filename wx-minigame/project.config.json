@@ -2,9 +2,16 @@
   "description": "星星小园 - 个人主体微信小游戏工程",
   "packOptions": {
     "ignore": [
-      { "type": "file", "value": ".DS_Store" },
-      { "type": "file", "value": "Thumbs.db" }
-    ]
+      {
+        "value": ".DS_Store",
+        "type": "file"
+      },
+      {
+        "value": "Thumbs.db",
+        "type": "file"
+      }
+    ],
+    "include": []
   },
   "setting": {
     "urlCheck": true,
@@ -17,11 +24,25 @@
       "ignore": [],
       "disablePlugins": [],
       "outputPath": ""
-    }
+    },
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false
   },
   "compileType": "game",
   "libVersion": "3.6.0",
-  "appid": "touristappid",
+  "appid": "wx4ecfa0d71fe15ac2",
   "projectname": "star-garden-minigame",
-  "condition": {}
+  "condition": {},
+  "simulatorPluginLibVersion": {},
+  "isGameTourist": false,
+  "editorSetting": {}
 }
