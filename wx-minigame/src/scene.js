@@ -1,0 +1,775 @@
+/**
+ * 《星星小园》微信小游戏核心场景渲染与纯 Canvas UI（零 DOM 依赖）
+ * 支持：封面与角色选择、春樱园全景漫步、50 纪念石位、点亮星灯、献花、进屋探望、上传照片、心愿小屋、全园缩略图。
+ */
+
+const wxAdapter = require('./wx-adapter');
+const {
+  WORLD,
+  WISH_HOUSE,
+  PLOTS,
+  todayStr,
+  mkPet,
+  plotOf,
+  grantCredit,
+  onWishHouse,
+  isMine,
+  myHomePet,
+} = require('./state');
+const { clamp, buildPath } = require('./pathfinding');
+
+const PLAYR = {
+  down_0: [0, 0, 45, 64, 58], down_1: [45, 0, 44, 64, 58], down_2: [89, 0, 45, 64, 58], down_3: [134, 0, 45, 64, 58],
+  left_0: [179, 0, 40, 64, 58], left_1: [219, 0, 40, 64, 58], left_2: [259, 0, 40, 64, 58], left_3: [299, 0, 40, 64, 58],
+  right_0: [339, 0, 40, 64, 58], right_1: [379, 0, 40, 64, 58], right_2: [419, 0, 40, 64, 58], right_3: [459, 0, 40, 64, 58],
+  up_0: [499, 0, 41, 64, 58], up_1: [540, 0, 41, 64, 58], up_2: [581, 0, 41, 64, 58], up_3: [622, 0, 41, 64, 58],
+};
+
+const PROPR = {
+  stone: [0, 0, 119, 104, 89],
+  house: [119, 0, 123, 99, 84],
+};
+
+const FLAMER = {
+  flameL: [0, 0, 40, 64],
+  flameR: [40, 0, 40, 64],
+};
+
+const AVATAR_LABELS = [
+  { key: 'a1', label: '青围裙' },
+  { key: 'a2', label: '蓝围裙' },
+  { key: 'a3', label: '粉围裙' },
+  { key: 'a4', label: '紫围裙' },
+];
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function createGameScene(canvas, state, audio) {
+  const ctx = canvas.getContext('2d');
+  const vp = wxAdapter.getViewport();
+  canvas.width = Math.round(vp.width * vp.dpr);
+  canvas.height = Math.round(vp.height * vp.dpr);
+
+  const view = { w: vp.width, h: vp.height, dpr: vp.dpr, safeTop: vp.safeTop, safeBottom: vp.safeBottom };
+  const ZOOM = clamp(view.w / 860, 0.44, 0.92);
+
+  // 场景模式：title | park | house | wishHouse | map
+  let mode = state.avatarChosen ? 'park' : 'title';
+  let activePet = null;
+  let selectedPlot = null;
+  let selectedPet = null;
+  let buttons = []; // 每帧重建的可点击按钮热区
+
+  const player = {
+    x: 3050,
+    y: 1990,
+    speed: 340,
+    face: 'down',
+    moving: false,
+    destQ: [],
+  };
+
+  const home = myHomePet(state);
+  if (home) {
+    player.x = home.x;
+    player.y = home.y + 56;
+  }
+
+  // 主包资源
+  const imgCover = wxAdapter.loadImage('assets/v65/cover.webp');
+  const imgPark = wxAdapter.loadImage('assets/v65/park.webp');
+  const imgRoom = wxAdapter.loadImage('assets/v65/room.webp');
+  const imgStoneHouse = wxAdapter.loadImage('assets/v65/stone-and-house.webp');
+  const imgCandle = wxAdapter.loadImage('assets/v65/candle.webp');
+  const imgCat = wxAdapter.loadImage('assets/v65/pets/cat.webp');
+  const imgDog = wxAdapter.loadImage('assets/v65/pets/dog.webp');
+  const imgBird = wxAdapter.loadImage('assets/v65/pets/bird.webp');
+  const imgLegacy = wxAdapter.loadImage('assets/v65/pets/legacy.webp');
+
+  const avatarImgs = {
+    a1: wxAdapter.loadImage('assets/v65/avatars/a1.webp'),
+    a2: wxAdapter.loadImage('assets/v65/avatars/a2.webp'),
+    a3: wxAdapter.loadImage('assets/v65/avatars/a3.webp'),
+    a4: wxAdapter.loadImage('assets/v65/avatars/a4.webp'),
+  };
+
+  // 分包资源（加载完 extras 分包后自动可用）
+  let imgWishExt = null;
+  let imgWishRoom = null;
+  function refreshExtraImages() {
+    if (!wxAdapter.subpackageState.extras) return;
+    imgWishExt = wxAdapter.loadImage('assets/v65/shrine-exterior.webp');
+    imgWishRoom = wxAdapter.loadImage('assets/v65/shrine-room.webp');
+    if (!state.muted && mode !== 'title') audio.startBgm();
+  }
+
+  function persist() {
+    wxAdapter.writeSave(state);
+  }
+
+  function vw() { return view.w / ZOOM; }
+  function vh() { return view.h / ZOOM; }
+
+  function camera() {
+    return {
+      x: clamp(player.x - vw() / 2, 0, Math.max(0, WORLD.w - vw())),
+      y: clamp(player.y - vh() / 2, 0, Math.max(0, WORLD.h - vh())),
+    };
+  }
+
+  function addButton(x, y, w, h, label, onClick, opts = {}) {
+    buttons.push({ x, y, w, h, onClick });
+    ctx.save();
+    drawRoundRect(ctx, x, y, w, h, opts.radius || 12);
+    ctx.fillStyle = opts.bg || 'rgba(255, 250, 238, 0.94)';
+    ctx.fill();
+    ctx.lineWidth = opts.borderWidth || 1.5;
+    ctx.strokeStyle = opts.border || '#c9be9e';
+    ctx.stroke();
+    ctx.fillStyle = opts.color || '#3d4c34';
+    ctx.font = `${opts.weight || '600'} ${opts.fontSize || 13}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    ctx.restore();
+  }
+
+  function update(dt) {
+    if (mode !== 'park') return;
+    if (player.destQ.length > 0) {
+      const target = player.destQ[0];
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 8) {
+        player.x = target.x;
+        player.y = target.y;
+        player.destQ.shift();
+        if (player.destQ.length === 0) player.moving = false;
+      } else {
+        const step = Math.min(dist, player.speed * dt);
+        player.x += (dx / dist) * step;
+        player.y += (dy / dist) * step;
+        player.moving = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          player.face = dx > 0 ? 'right' : 'left';
+        } else {
+          player.face = dy > 0 ? 'down' : 'up';
+        }
+      }
+    } else {
+      player.moving = false;
+    }
+  }
+
+  function drawTitle() {
+    ctx.fillStyle = '#f5eedc';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (wxAdapter.isImageReady(imgCover)) {
+      const scale = Math.max(view.w / imgCover.width, (view.h * 0.52) / imgCover.height);
+      const dw = imgCover.width * scale;
+      const dh = imgCover.height * scale;
+      ctx.drawImage(imgCover, (view.w - dw) / 2, 0, dw, dh);
+    }
+
+    const cardY = Math.max(view.safeTop + 180, view.h * 0.44);
+    drawRoundRect(ctx, 20, cardY, view.w - 40, view.h - cardY - view.safeBottom - 24, 20);
+    ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#dfd5b8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#364a2e';
+    ctx.font = '700 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('星星小园', view.w / 2, cardY + 42);
+
+    ctx.fillStyle = '#6c7761';
+    ctx.font = '400 13px sans-serif';
+    ctx.fillText('给思念的小动物留一座温暖花园', view.w / 2, cardY + 68);
+
+    ctx.fillStyle = '#536249';
+    ctx.font = '600 13px sans-serif';
+    ctx.fillText('选择你的入园形象', view.w / 2, cardY + 104);
+
+    const colW = (view.w - 84) / 4;
+    AVATAR_LABELS.forEach((item, idx) => {
+      const bx = 32 + idx * (colW + 6);
+      const by = cardY + 120;
+      const bh = 88;
+      const selected = state.avatar === item.key;
+      addButton(bx, by, colW, bh, '', () => {
+        state.avatar = item.key;
+        persist();
+      }, {
+        bg: selected ? '#eef6e5' : '#fbf7ec',
+        border: selected ? '#6f9c54' : '#ddd5be',
+        borderWidth: selected ? 2.5 : 1.2,
+      });
+
+      const aImg = avatarImgs[item.key];
+      if (wxAdapter.isImageReady(aImg)) {
+        const r = PLAYR.down_0;
+        const dh = 46;
+        const dw = (r[2] * dh) / r[3];
+        ctx.drawImage(aImg, r[0], r[1], r[2], r[3], bx + (colW - dw) / 2, by + 10, dw, dh);
+      }
+      ctx.fillStyle = selected ? '#3f692b' : '#5e6855';
+      ctx.font = '600 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.label, bx + colW / 2, by + 72);
+    });
+
+    addButton(40, cardY + 232, view.w - 80, 48, '进入星星小园', () => {
+      state.avatarChosen = true;
+      mode = 'park';
+      persist();
+      audio.startBgm();
+      wxAdapter.showToast('欢迎来到星星小园');
+    }, {
+      bg: '#6f9c54',
+      border: '#5b8543',
+      color: '#ffffff',
+      fontSize: 16,
+      radius: 24,
+    });
+  }
+
+  function drawPark(now) {
+    const cam = camera();
+    ctx.fillStyle = '#a9c687';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    ctx.save();
+    ctx.scale(ZOOM, ZOOM);
+    ctx.translate(-cam.x, -cam.y);
+
+    // 1. 园区全景底图
+    if (wxAdapter.isImageReady(imgPark)) {
+      ctx.drawImage(imgPark, 0, 0, WORLD.w, WORLD.h);
+    }
+
+    // 2. 按 Y 排序绘制空纪念石位与已登记纪念石
+    const occ = new Map();
+    for (const p of state.pets) {
+      if (p.status !== 'memorial') continue;
+      const pl = plotOf(p);
+      if (pl) occ.set(pl.no, p);
+    }
+
+    const drawList = [];
+    for (const pl of PLOTS) {
+      if (!occ.has(pl.no)) drawList.push({ y: pl.y, pl });
+    }
+    for (const pet of state.pets) {
+      if (pet.status === 'memorial') drawList.push({ y: pet.y, pet });
+    }
+    drawList.sort((a, b) => a.y - b.y);
+
+    for (const item of drawList) {
+      if (item.pl) {
+        const pl = item.pl;
+        if (wxAdapter.isImageReady(imgStoneHouse)) {
+          const r = PROPR.stone;
+          const K = 100 / r[3];
+          const w = r[2] * K;
+          const h = r[3] * K;
+          ctx.save();
+          ctx.globalAlpha = selectedPlot === pl ? 0.95 : 0.48;
+          ctx.drawImage(imgStoneHouse, r[0], r[1], r[2], r[3], pl.x - w / 2, pl.y + 16 - r[4] * K, w, h);
+          ctx.restore();
+        }
+        if (selectedPlot === pl) {
+          ctx.beginPath();
+          ctx.ellipse(pl.x, pl.y + 15, 46, 11, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffe391';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+      } else if (item.pet) {
+        const pet = item.pet;
+        if (wxAdapter.isImageReady(imgStoneHouse)) {
+          const r = PROPR.stone;
+          const K = 118 / r[3];
+          const w = r[2] * K;
+          const h = r[3] * K;
+          ctx.drawImage(imgStoneHouse, r[0], r[1], r[2], r[3], pet.x - w / 2, pet.y + 16 - r[4] * K, w, h);
+        }
+        if (selectedPet === pet || Math.hypot(player.x - pet.x, player.y - pet.y) < 150) {
+          ctx.strokeStyle = 'rgba(255, 214, 120, 0.88)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(pet.x, pet.y + 15, 44, 11, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // 星灯火焰（最多 5 盏）
+        const lampCount = Math.min(5, (pet.counts && pet.counts.starLamp) || 0);
+        if (lampCount > 0 && wxAdapter.isImageReady(imgCandle)) {
+          for (let i = 0; i < lampCount; i++) {
+            const cx = pet.x + (i - (lampCount - 1) / 2) * 18;
+            const cy = pet.y + 20;
+            const fr = FLAMER[(Math.floor(now / 340) + i) % 2 === 0 ? 'flameL' : 'flameR'];
+            const dh = 26;
+            const dw = (fr[2] * dh) / fr[3];
+            ctx.drawImage(imgCandle, fr[0], fr[1], fr[2], fr[3], cx - dw / 2, cy - dh, dw, dh);
+          }
+        }
+      }
+    }
+
+    // 3. 心愿小屋（位于东南角樱花树旁）
+    if (wxAdapter.isImageReady(imgWishExt)) {
+      const w = 390;
+      const h = (imgWishExt.height / imgWishExt.width) * w;
+      ctx.drawImage(imgWishExt, WISH_HOUSE.x - w / 2, WISH_HOUSE.y - h + 30, w, h);
+    } else {
+      ctx.fillStyle = '#e7d7b3';
+      ctx.fillRect(WISH_HOUSE.x - 120, WISH_HOUSE.y - 180, 240, 180);
+    }
+
+    // 4. 主角四向动画
+    ctx.fillStyle = 'rgba(60, 50, 20, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 17, 15, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const avKey = `${player.face}_${player.moving ? [0, 1, 0, 3][Math.floor(now / 140) % 4] : 0}`;
+    const avImg = avatarImgs[state.avatar] || avatarImgs.a1;
+    if (wxAdapter.isImageReady(avImg) && PLAYR[avKey]) {
+      const r = PLAYR[avKey];
+      const dh = 84;
+      const dw = (r[2] * dh) / r[3];
+      ctx.drawImage(avImg, r[0], r[1], r[2], r[3], player.x - dw / 2, player.y + 16 - (r[4] * dh) / r[3], dw, dh);
+    }
+
+    ctx.restore();
+
+    // 5. 清晰叠加文字（不受低倍缩影响）
+    ctx.textAlign = 'center';
+    ctx.font = '700 14px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText('彩 虹 桥', (2880 - cam.x) * ZOOM, (WORLD.riverY + WORLD.riverH + 38 - cam.y) * ZOOM);
+    ctx.fillText('心 愿 小 屋', (WISH_HOUSE.x - cam.x) * ZOOM, (WISH_HOUSE.y + 32 - cam.y) * ZOOM);
+
+    for (const pet of state.pets) {
+      if (pet.status !== 'memorial') continue;
+      const sx = (pet.x - cam.x) * ZOOM;
+      const sy = (pet.y - cam.y) * ZOOM;
+      if (sx < -60 || sy < -60 || sx > view.w + 60 || sy > view.h + 60) continue;
+      const lx = clamp(sx, 42, view.w - 42);
+      ctx.font = '600 12px sans-serif';
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(pet.name, lx, sy + 32);
+      ctx.fillStyle = '#3c5231';
+      ctx.fillText(pet.name, lx, sy + 32);
+      if (isMine(state, pet)) {
+        ctx.font = '600 11px sans-serif';
+        ctx.strokeText('♥ 自家', lx, sy - 58);
+        ctx.fillStyle = '#d6544e';
+        ctx.fillText('♥ 自家', lx, sy - 58);
+      }
+    }
+
+    // 6. 顶部 HUD（避开右上角微信胶囊按钮，留出安全区）
+    const topY = view.safeTop + 8;
+    addButton(12, topY, 92, 32, `心意 ${state.playerTotal}`, () => {
+      wxAdapter.showToast(`今日心意 ${state.creditToday}/36`);
+    }, { radius: 16, fontSize: 12 });
+
+    addButton(110, topY, 64, 32, '全园图', () => {
+      mode = 'map';
+    }, { radius: 16, fontSize: 12 });
+
+    addButton(180, topY, 56, 32, state.muted ? '静音' : '音乐', () => {
+      state.muted = !state.muted;
+      audio.setMuted(state.muted);
+      persist();
+    }, { radius: 16, fontSize: 12 });
+
+    // 第二排快捷按钮（避开胶囊下方）
+    const row2Y = topY + 40;
+    addButton(12, row2Y, 76, 30, '回自家屋', () => {
+      const myPet = myHomePet(state);
+      if (!myPet) {
+        wxAdapter.showToast('点击任意空纪念石即可登记自家宝贝');
+        return;
+      }
+      selectedPet = myPet;
+      selectedPlot = null;
+      player.destQ = buildPath(player.x, player.y, myPet.x, myPet.y + 56);
+    }, { radius: 15, fontSize: 12 });
+
+    addButton(94, row2Y, 76, 30, '备份存档', async () => {
+      const ok = await wxAdapter.exportSaveToClipboard(state);
+      wxAdapter.showToast(ok ? '存档已复制到剪贴板' : '复制失败，请重试');
+    }, { radius: 15, fontSize: 12 });
+
+    // 7. 底部上下文交互条
+    drawBottomActionBar();
+  }
+
+  function drawBottomActionBar() {
+    const barH = 104;
+    const barY = view.h - view.safeBottom - barH - 12;
+
+    if (selectedPet) {
+      const pet = selectedPet;
+      drawRoundRect(ctx, 14, barY, view.w - 28, barH, 16);
+      ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
+      ctx.fill();
+      ctx.strokeStyle = '#d7cda9';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#33482b';
+      ctx.font = '700 15px sans-serif';
+      ctx.fillText(`${pet.name} · 一园 ${pet.plot || '-'} 号纪念石`, 28, barY + 26);
+
+      ctx.fillStyle = '#6c7660';
+      ctx.font = '400 12px sans-serif';
+      ctx.fillText(`${pet.dates || ''}  星灯 ${pet.counts.starLamp} · 鲜花 ${pet.counts.flower}`, 28, barY + 46);
+
+      const bw = (view.w - 68) / 3;
+      const by = barY + 58;
+      addButton(24, by, bw, 34, '点亮星灯', () => {
+        pet.counts.starLamp += 1;
+        grantCredit(state, 1);
+        persist();
+        wxAdapter.showToast(`已为 ${pet.name} 点亮一盏星灯 ✨`);
+      }, { bg: '#fff3cf', border: '#e0be66', fontSize: 12 });
+
+      addButton(34 + bw, by, bw, 34, '献上一朵花', () => {
+        pet.counts.flower += 1;
+        grantCredit(state, 1);
+        persist();
+        wxAdapter.showToast(`为 ${pet.name} 留下一束鲜花 🌸`);
+      }, { bg: '#fceef2', border: '#e2b2c0', fontSize: 12 });
+
+      addButton(44 + bw * 2, by, bw, 34, '进屋看看', () => {
+        activePet = pet;
+        pet.counts.visits += 1;
+        mode = 'house';
+        persist();
+      }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 12 });
+      return;
+    }
+
+    if (selectedPlot) {
+      const pl = selectedPlot;
+      drawRoundRect(ctx, 14, barY, view.w - 28, barH, 16);
+      ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
+      ctx.fill();
+      ctx.strokeStyle = '#d7cda9';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#33482b';
+      ctx.font = '700 15px sans-serif';
+      ctx.fillText(`一园 · ${pl.no} 号空纪念石`, 28, barY + 28);
+      ctx.fillStyle = '#6c7660';
+      ctx.font = '400 12px sans-serif';
+      ctx.fillText('这里安安静静的，可以登记你的小动物', 28, barY + 48);
+
+      addButton(24, barY + 60, view.w - 48, 34, '在此登记我的宝贝', async () => {
+        const name = await wxAdapter.promptText('', 12);
+        if (!name) return;
+        const pet = mkPet(name, 'cat', 'memorial', '#d9a45b', pl.x, pl.y, '思念长存', '永远记得你的样子。', true);
+        pet.plot = pl.no;
+        state.pets.push(pet);
+        state.myPetId = pet.id;
+        selectedPlot = null;
+        selectedPet = pet;
+        persist();
+        wxAdapter.showToast(`${name} 已住进 ${pl.no} 号纪念石`);
+      }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 13 });
+    }
+  }
+
+  function drawHouse() {
+    ctx.fillStyle = '#f5ecd5';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (wxAdapter.isImageReady(imgRoom)) {
+      const scale = Math.min(view.w / imgRoom.width, (view.h * 0.58) / imgRoom.height);
+      const dw = imgRoom.width * scale;
+      const dh = imgRoom.height * scale;
+      ctx.drawImage(imgRoom, (view.w - dw) / 2, view.safeTop + 56, dw, dh);
+    }
+
+    const pet = activePet || state.pets[0];
+    const topY = view.safeTop + 10;
+    addButton(12, topY, 84, 34, '← 回园区', () => {
+      mode = 'park';
+    }, { radius: 17 });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#3a4c30';
+    ctx.font = '700 17px sans-serif';
+    ctx.fillText(`${pet.name} 的小屋`, view.w / 2, topY + 22);
+
+    // 若已上传本地照片则显示在画框区，否则绘制默认宠物精灵
+    const centerY = view.safeTop + view.h * 0.36;
+    if (pet.photoPath) {
+      const pImg = wxAdapter.loadImage(pet.photoPath);
+      if (wxAdapter.isImageReady(pImg)) {
+        ctx.save();
+        drawRoundRect(ctx, view.w / 2 - 58, centerY - 58, 116, 116, 16);
+        ctx.clip();
+        ctx.drawImage(pImg, view.w / 2 - 58, centerY - 58, 116, 116);
+        ctx.restore();
+      }
+    } else {
+      const spImg = pet.species === 'dog' ? imgDog : pet.species === 'bird' ? imgBird : pet.species === 'cat' ? imgCat : imgLegacy;
+      if (wxAdapter.isImageReady(spImg)) {
+        ctx.drawImage(spImg, 0, 0, Math.min(80, spImg.width), Math.min(96, spImg.height), view.w / 2 - 44, centerY - 44, 88, 96);
+      }
+    }
+
+    const panelY = view.h - view.safeBottom - 178;
+    drawRoundRect(ctx, 16, panelY, view.w - 32, 160, 18);
+    ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#dfd5b8';
+    ctx.stroke();
+
+    ctx.fillStyle = '#4e5d44';
+    ctx.font = '400 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`“${pet.line || '一直在花园里等你来看我。'}”`, view.w / 2, panelY + 34);
+    ctx.fillStyle = '#7b856f';
+    ctx.font = '400 12px sans-serif';
+    ctx.fillText(`喂食 ${pet.counts.fed} 次 · 陪玩 ${pet.counts.interact} 次 · 探望 ${pet.counts.visits} 次`, view.w / 2, panelY + 58);
+
+    const bw = (view.w - 72) / 3;
+    const by = panelY + 86;
+    addButton(26, by, bw, 44, '放一份粮', () => {
+      pet.counts.fed += 1;
+      grantCredit(state, 1);
+      persist();
+      wxAdapter.showToast(`${pet.name} 开心地吃完了小零食`);
+    }, { bg: '#fff4d6', border: '#dfb95e' });
+
+    addButton(36 + bw, by, bw, 44, '摸摸陪玩', () => {
+      pet.counts.interact += 1;
+      grantCredit(state, 1);
+      persist();
+      wxAdapter.showToast(`${pet.name} 蹭了蹭你的手心`);
+    }, { bg: '#eef7e7', border: '#8cb76f' });
+
+    addButton(46 + bw * 2, by, bw, 44, '纪念照片', async () => {
+      try {
+        const savedPath = await wxAdapter.pickAndSavePhoto();
+        pet.photoPath = savedPath;
+        persist();
+        wxAdapter.showToast('照片已安全保存在本机小屋');
+      } catch (_) {
+        wxAdapter.showToast('已取消选图');
+      }
+    }, { bg: '#f4eefc', border: '#b8a0d9' });
+  }
+
+  function drawWishHouse() {
+    ctx.fillStyle = '#f4ead2';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (wxAdapter.isImageReady(imgWishRoom)) {
+      const scale = Math.min(view.w / imgWishRoom.width, (view.h * 0.56) / imgWishRoom.height);
+      const dw = imgWishRoom.width * scale;
+      const dh = imgWishRoom.height * scale;
+      ctx.drawImage(imgWishRoom, (view.w - dw) / 2, view.safeTop + 56, dw, dh);
+    }
+
+    const topY = view.safeTop + 10;
+    addButton(12, topY, 84, 34, '← 回园区', () => {
+      mode = 'park';
+    }, { radius: 17 });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#3a4c30';
+    ctx.font = '700 17px sans-serif';
+    ctx.fillText('心愿小屋', view.w / 2, topY + 22);
+
+    const panelY = view.h - view.safeBottom - 166;
+    drawRoundRect(ctx, 16, panelY, view.w - 32, 148, 18);
+    ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#dfd5b8';
+    ctx.stroke();
+
+    ctx.fillStyle = '#4e5d44';
+    ctx.font = '400 13px sans-serif';
+    ctx.fillText(`满屋共有 ${state.pets.length} 位小天使的心愿牌`, view.w / 2, panelY + 38);
+    ctx.fillStyle = '#7b856f';
+    ctx.font = '400 12px sans-serif';
+    ctx.fillText('每天可为全园宝贝点亮一次星灯并送出祝福', view.w / 2, panelY + 62);
+
+    addButton(36, panelY + 86, view.w - 72, 44, '为全园点亮今日星灯 ✨', () => {
+      const t = todayStr();
+      if (state.wishHouseDate === t) {
+        wxAdapter.showToast('今天的星灯已经点亮啦，满屋暖光正亮，明天再来');
+        return;
+      }
+      state.wishHouseDate = t;
+      for (const p of state.pets) {
+        p.counts.wish = (p.counts.wish || 0) + 1;
+      }
+      grantCredit(state, 3);
+      persist();
+      wxAdapter.showToast(`星灯已点亮，全园 ${state.pets.length} 位宝贝都收到了祝福`);
+    }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 15, radius: 22 });
+  }
+
+  function drawMiniMap() {
+    ctx.fillStyle = 'rgba(28, 36, 26, 0.84)';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    const mapW = view.w - 32;
+    const mapH = (mapW * WORLD.h) / WORLD.w;
+    const mapX = 16;
+    const mapY = Math.max(view.safeTop + 66, (view.h - mapH) / 2);
+
+    addButton(16, view.safeTop + 12, 84, 34, '← 关闭', () => {
+      mode = 'park';
+    }, { radius: 17 });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 16px sans-serif';
+    ctx.fillText('全园地图（点击任意位置前往）', view.w / 2, mapY - 16);
+
+    if (wxAdapter.isImageReady(imgPark)) {
+      ctx.drawImage(imgPark, mapX, mapY, mapW, mapH);
+    } else {
+      ctx.fillStyle = '#9cc184';
+      ctx.fillRect(mapX, mapY, mapW, mapH);
+    }
+
+    // 标出已登记纪念石、心愿小屋和玩家当前位置
+    for (const pet of state.pets) {
+      if (pet.status !== 'memorial') continue;
+      const px = mapX + (pet.x / WORLD.w) * mapW;
+      const py = mapY + (pet.y / WORLD.h) * mapH;
+      ctx.fillStyle = isMine(state, pet) ? '#e85d56' : '#ffd86b';
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const wxX = mapX + (WISH_HOUSE.x / WORLD.w) * mapW;
+    const wxY = mapY + (WISH_HOUSE.y / WORLD.h) * mapH;
+    ctx.fillStyle = '#ff9f43';
+    ctx.fillRect(wxX - 5, wxY - 5, 10, 10);
+
+    const meX = mapX + (player.x / WORLD.w) * mapW;
+    const meY = mapY + (player.y / WORLD.h) * mapH;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(meX, meY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2d4a26';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 地图点击跳转区域
+    buttons.push({
+      x: mapX,
+      y: mapY,
+      w: mapW,
+      h: mapH,
+      onClick: (tx, ty) => {
+        const gx = ((tx - mapX) / mapW) * WORLD.w;
+        const gy = ((ty - mapY) / mapH) * WORLD.h;
+        player.destQ = buildPath(player.x, player.y, gx, gy);
+        mode = 'park';
+      },
+    });
+  }
+
+  function render(now) {
+    buttons = [];
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+
+    if (mode === 'title') drawTitle();
+    else if (mode === 'park') drawPark(now);
+    else if (mode === 'house') drawHouse();
+    else if (mode === 'wishHouse') drawWishHouse();
+    else if (mode === 'map') drawMiniMap();
+  }
+
+  function handleTap(x, y) {
+    // 优先命中 UI 按钮（倒序命中顶层）
+    for (let i = buttons.length - 1; i >= 0; i--) {
+      const b = buttons[i];
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        b.onClick(x, y);
+        return;
+      }
+    }
+
+    if (mode !== 'park') return;
+    const cam = camera();
+    const wx = cam.x + x / ZOOM;
+    const wy = cam.y + y / ZOOM;
+
+    // 1. 点击心愿小屋
+    if (onWishHouse(wx, wy)) {
+      if (Math.hypot(player.x - WISH_HOUSE.x, player.y - WISH_HOUSE.y) < 360) {
+        mode = 'wishHouse';
+        return;
+      }
+      selectedPet = null;
+      selectedPlot = null;
+      player.destQ = buildPath(player.x, player.y, WISH_HOUSE.x, WISH_HOUSE.y + 76);
+      wxAdapter.showToast('那是心愿小屋，走近了再点它进去');
+      return;
+    }
+
+    // 2. 点击已登记纪念石
+    const hitPet = state.pets.find((p) => p.status === 'memorial' && Math.hypot(p.x - wx, p.y - wy) < 68);
+    if (hitPet) {
+      selectedPet = hitPet;
+      selectedPlot = null;
+      player.destQ = buildPath(player.x, player.y, hitPet.x, hitPet.y + 56);
+      return;
+    }
+
+    // 3. 点击空纪念石位
+    const occNos = new Set(state.pets.filter((p) => p.status === 'memorial').map((p) => p.plot));
+    const hitPlot = PLOTS.find((pl) => !occNos.has(pl.no) && Math.hypot(pl.x - wx, pl.y - wy) < 58);
+    if (hitPlot) {
+      selectedPlot = hitPlot;
+      selectedPet = null;
+      player.destQ = buildPath(player.x, player.y, hitPlot.x, hitPlot.y + 52);
+      return;
+    }
+
+    // 4. 点击普通地面行走
+    selectedPet = null;
+    selectedPlot = null;
+    player.destQ = buildPath(player.x, player.y, wx, wy);
+  }
+
+  return {
+    update,
+    render,
+    handleTap,
+    refreshExtraImages,
+  };
+}
+
+module.exports = {
+  createGameScene,
+};
