@@ -210,6 +210,22 @@ function createParkEcosystem(state) {
     return { dispersed: true, dropped, total: state.disperseTotal };
   }
 
+  // Keep entity identities and ordering when a save rejects a world action.
+  // The scene transaction restores persistent counters/inventory separately.
+  function checkpoint() {
+    const snapshots = [pickups, blobs].map(items => items.map(item => [item, { ...item }]));
+    return () => {
+      [pickups, blobs].forEach((items, i) => {
+        items.length = 0;
+        for (const [item, data] of snapshots[i]) {
+          for (const key of Object.keys(item)) if (!(key in data)) delete item[key];
+          Object.assign(item, data);
+          items.push(item);
+        }
+      });
+    };
+  }
+
   function findPickupNear(wx, wy) {
     return pickups.find((q) => Math.hypot(q.x - wx, q.y - 10 - wy) < 52) || null;
   }
@@ -269,6 +285,7 @@ function createParkEcosystem(state) {
     update,
     tryCollectAt,
     disperseBlob,
+    checkpoint,
     findPickupNear,
     findBlobNear,
     drawWorldEntities,

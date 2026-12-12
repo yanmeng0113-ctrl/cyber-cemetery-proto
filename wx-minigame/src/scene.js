@@ -296,10 +296,10 @@ function createGameScene(canvas, state, audio) {
   }
 
   // 签到、入园礼和计分都以写入成功为准，失败后按钮可以原地重试。
-  function commitAction(change) {
+  function commitAction(change, rollbackWorld = null) {
     const backup=JSON.parse(JSON.stringify(state));
-    change();
-    if (persist()) return true;
+    const valid=change()!==false;
+    if (valid && persist()) return true;
     // Keep object identities used by the current view and the park.
     const pets=state.pets;
     for (let i=0;i<backup.pets.length;i++) {
@@ -308,8 +308,10 @@ function createGameScene(canvas, state, audio) {
       Object.assign(pet,backup.pets[i]);
     }
     pets.length=backup.pets.length;
+    for (const key of Object.keys(state)) if (!(key in backup)) delete state[key];
     Object.assign(state,backup,{pets});
-    wxAdapter.showToast('未能保存，请稍后重试');
+    if (rollbackWorld) rollbackWorld();
+    if (valid) wxAdapter.showToast('未能保存，请稍后重试');
     return false;
   }
 
@@ -498,13 +500,16 @@ function createGameScene(canvas, state, audio) {
 
     // 抵近自动拾取捡拾物或驱散小团子
     if (pendingPickup && Math.hypot(player.x - pendingPickup.x, player.y - pendingPickup.y) < 62) {
-      const res = ecosystem.tryCollectAt(player, pendingPickup);
+      let res;
+      const saved = commitAction(() => {
+        res = ecosystem.tryCollectAt(player, pendingPickup);
+        return !!(res && res.collected);
+      }, ecosystem.checkpoint());
       pendingPickup = null;
       if (res && res.capped) {
         wxAdapter.showToast('今天捡满 10 件啦，留些给园友吧');
-      } else if (res && res.collected) {
+      } else if (saved) {
         fx.spawn('collectBurst', player.x, player.y, 1.1, 'park');
-        persist();
         wxAdapter.showToast(`捡到了 ${res.label}${res.credit ? '（心意 +1）' : ''}`);
       }
     }
@@ -514,11 +519,14 @@ function createGameScene(canvas, state, audio) {
       } else if (Math.hypot(player.x - pendingBlob.x, player.y - pendingBlob.y) < 82) {
         const bx = pendingBlob.x;
         const by = pendingBlob.y;
-        const res = ecosystem.disperseBlob(pendingBlob);
+        let res;
+        const saved = commitAction(() => {
+          res = ecosystem.disperseBlob(pendingBlob);
+          return !!(res && res.dispersed);
+        }, ecosystem.checkpoint());
         pendingBlob = null;
-        if (res && res.dispersed) {
+        if (saved) {
           fx.spawn('collectBurst', bx, by, 1.3, 'park');
-          persist();
           wxAdapter.showToast(res.dropped?'小团子散开了，礼物掉在原地':'小团子散开了，园子安静了一点');
         }
       }
@@ -834,19 +842,21 @@ function createGameScene(canvas, state, audio) {
     regModalOpen = false;
     selectedPlot = null;
     ceremony = createCeremony(pet, plot, () => {
-      if (pet.status==='prereg') pet.firstLightPending=true;
-      pet.status = 'memorial';
-      pet.stoneTier = Math.max(pet.stoneTier || 0, unlockedTier(state));
-      pet.plot = plot.no;
-      pet.x = plot.x;
-      pet.y = plot.y;
+      ceremony = null;
+      // 直接纪念登记已写入石位，仅预登记转纪念需要在过桥后提交。
+      if (pet.status === 'prereg' && !commitAction(() => {
+        pet.firstLightPending = true;
+        pet.status = 'memorial';
+        pet.stoneTier = Math.max(pet.stoneTier || 0, unlockedTier(state));
+        pet.plot = plot.no;
+        pet.x = plot.x;
+        pet.y = plot.y;
+      })) return;
       selectedPet = pet;
       player.x = plot.x;
       player.y = plot.y + 56;
       player.destQ = [];
       fx.spawn('blessing', plot.x, plot.y, 1.5, 'park');
-      ceremony = null;
-      persist();
       wxAdapter.showToast(`${pet.name} 已住进 ${plot.no} 号纪念石`);
     });
   }

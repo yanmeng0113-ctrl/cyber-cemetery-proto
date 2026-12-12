@@ -115,7 +115,7 @@ function stepCeremony(cer, dt) {
     const k = (u - 0.55) / 0.45;
     cer.x = 2880 * (1 - k) + cer.targetPlot.x * k;
     cer.y = (WORLD.riverY - 80) * (1 - k) + cer.targetPlot.y * k;
-    cer.caption = `${cer.pet.name} 在一园 ${cer.targetPlot.no} 号安家啦`;
+    cer.caption = `${cer.pet.name} 正前往一园 ${cer.targetPlot.no} 号`;
   }
 
   if (cer.t >= cer.duration) {
