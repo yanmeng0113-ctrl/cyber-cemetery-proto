@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 原型 v0.66.3</title>
+<title>星星小园 · 原型 v0.66.4</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -336,7 +336,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.3</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.4</span></h1>
   </header>
 
   <div id="hud">
@@ -381,6 +381,7 @@
     <details><summary>玩法说明</summary><div class="hintText">点地图、拖左下角的圆盘摇杆，或用 WASD/方向键走动；迷路了就点顶栏的「地图」看全园 · 看到发光的小东西，点它一下就会走过去捡起来（先到先得，每天最多捡 10 件）；灰黑的阴影团子点一下就会追上去驱散净化，它叼走的东西会掉出来· 走近纪念石看介绍，点「进小屋」· 全园都是纪念区：北岸是草甸星星小园，南岸是花园星星小园，中间过彩虹桥 · 园里有一间心愿小屋，在家的宝贝预登记后可以去那儿心愿祝福 · 任何人的小屋都能进、都能喂——只有换装是主人专属。（注：原型存档只存在你这台设备里，「全园共享」要等正式版联网后才开放。）</div></details>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    原型说明（v0.66.4）导出的存档文件名带上备份日期。在心愿小屋预登记后，直接回到新挂的牌子前。点亮星灯后，牌子上的暖光数会立即更新。<br>
     原型说明（v0.66.3）修复过桥、捡拾和驱散时保存失败仍提示成功的问题。登记日期和选图改为中文显示，调整登记遮罩、仪式按钮和名录间隔，小屋提示跟随最近一次操作。<br>
     原型说明（v0.66.2）：登记表单补上「生日」字段（选填）——预登记和纪念登记都能填，日后转纪念时随档案带过去；碑前的相伴记录和小屋里都能看到。日期输入框字号同步 16px，手机上点开不会放大页面。<br>
     原型说明（v0.66.1）：封面与造型优先载入，小屋和花色按需加载。<br>
@@ -2238,7 +2239,24 @@ document.getElementById("btnPioneer").onclick = ()=>{
 };
 document.getElementById("btnReset").onclick = ()=> document.getElementById("resetOverlay").classList.add("show");
 document.getElementById("btnResetCancel").onclick = ()=> document.getElementById("resetOverlay").classList.remove("show");
-document.getElementById("btnExport").onclick = ()=>{ try{ const raw = JSON.stringify(S); /* v0.46：导出以内存现行档为准，本地存储在保存失败时是旧档 */ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([raw], { type:"application/json" })); a.download = "星星小园存档.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast("📦 存档已导出——收好这个文件，换手机或清缓存后用「导入存档」就能把园子搬回来"); }catch(e){ toast("导出没成功，截图发我看看"); } };
+document.getElementById("btnExport").onclick = ()=>{
+  try{
+    const raw = JSON.stringify(S); // 导出内存现行档，避免带出上次保存失败前的旧数据。
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([raw], {type:"application/json"}));
+    try{
+      a.href = url;
+      a.download = "星星小园存档-" + todayStr() + ".json";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+    }finally{
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    }
+    toast("📦 请在下载列表中查看存档。若浏览器拦截下载，可用「复制给微信」备份。");
+  }catch(e){ toast("导出没成功，请重试或使用「复制给微信」。"); }
+};
 const importFileEl = document.getElementById("importFile");
 function validateSave(obj){
   if(!obj || !Array.isArray(obj.pets)) throw new Error("bad save");
@@ -3832,6 +3850,7 @@ function drawSoul(pet){
 
 /* ============ 注册 ============ */
 const regOverlay = document.getElementById("regOverlay");
+let regFromBlessRoom = false;
 const regBirthday = document.getElementById("regBirthday");
 const clearBirthday = document.getElementById("clearBirthday");
 function syncBirthday(){
@@ -4083,6 +4102,7 @@ regPhoto.addEventListener("change", async event => {
 });
 function resetRegForm(){ // v0.36：登记表办完/打开都清空——绝不串上一只的名字、碑文和照片
   pendingPlot = null;
+  regFromBlessRoom = false;
   document.getElementById("regName").value = "";
   document.getElementById("regLine").value = "";
   clearRegPhoto();
@@ -4129,8 +4149,13 @@ document.getElementById("btnRegister").onclick = ()=>{
     return;
   }
   if(plot){ Object.assign(CER_PLOT, plot); player.x = player.tx = mine.x; player.y = player.ty = mine.y + 70; }
+  const returnToWall = regFromBlessRoom;
   regOverlay.style.display = "none"; refreshHUD(); resetRegForm();
   if(status==="memorial"){ startMemorialCeremony(mine); } // 报告9：建档时已离开的，也给一场立碑仪式
+  else if(returnToWall){
+    enterBlessRoom(mine);
+    feedback("📝 " + name + " 的牌子挂上墙了。每天来点一盏星灯、送句祝福，福气会一直攒着。");
+  }
   else toast("📝 "+name+" 预登记好了，心愿小屋的墙上也给它挂上了牌子。它还在家里陪着你。去园子右下角樱花树旁的心愿小屋，可以为它心愿祝福攒福气；将来真到了那一天，在心愿小屋的牌位前送它过桥，这份档案就转成纪念档。");
 };
 if(S.myPetId){ const mine = S.pets.find(p=>p.id===S.myPetId); if(mine) mine.mine = true; }
@@ -4279,13 +4304,16 @@ const PLAQUER = [0, 0, 409, 904];
 const blessCanvas = document.getElementById("blessCanvas");
 const bctx = blessCanvas.getContext("2d");
 let blessTimer = null, selPlaque = null, selSlot = -1, wallPage = 0, plaqueRects = [], incenseFxT0 = 0;
-function enterBlessRoom(){
+const PLAQUES_PER_WALL = 27;
+function enterBlessRoom(pet = null){
   cancelWalk();
   document.getElementById("hud").style.display = "none";
   document.getElementById("mapWrap").style.display = "none";
   hideInfoPanel();
   document.getElementById("blessRoom").classList.add("show");
-  selPlaque = null; renderPlaqueInfo(null);
+  selPlaque = pet; selSlot = -1;
+  if(pet) wallPage = Math.floor(wallPets().indexOf(pet) / PLAQUES_PER_WALL);
+  renderPlaqueInfo(pet);
   if(blessTimer) clearInterval(blessTimer);
   blessTimer = setInterval(drawBlessRoom, 50);
   drawBlessRoom();
@@ -4303,7 +4331,7 @@ function drawBlessRoom(){
   const W = 880, H = 500;
   if(artReady(BLESS_PLATE)) bctx.drawImage(BLESS_PLATE, 0, 0, W, H);
   else { bctx.fillStyle = "#e8dcc0"; bctx.fillRect(0, 0, W, H); }
-  const pets = wallPets(), per = 27, pages = Math.max(1, Math.ceil(pets.length / per));
+  const pets = wallPets(), per = PLAQUES_PER_WALL, pages = Math.max(1, Math.ceil(pets.length / per));
   if(wallPage >= pages) wallPage = pages - 1;
   document.getElementById("btnWallPrev").style.display = pages > 1 ? "" : "none";
   document.getElementById("btnWallNext").style.display = pages > 1 ? "" : "none";
@@ -4351,7 +4379,11 @@ function renderEmptySlot(slot){
   box.appendChild(sub);
   if(mc < 2){ const row = document.createElement("div"); row.className = "row";
     const g = document.createElement("button"); g.textContent = "为还在身边的它预登记";
-    g.onclick = () => { leaveBlessRoom(); resetRegForm(); regStatusEl.value = "prereg"; syncRegMode(); regOverlay.style.display = "flex"; };
+    g.onclick = () => {
+      resetRegForm(); regFromBlessRoom = true;
+      leaveBlessRoom();
+      regStatusEl.value = "prereg"; syncRegMode(); regOverlay.style.display = "flex";
+    };
     row.appendChild(g); box.appendChild(row); }
 }
 function renderPlaqueInfo(pet){
@@ -4385,14 +4417,15 @@ function renderPlaqueInfo(pet){
   box.appendChild(row);
 }
 document.getElementById("btnIncense").onclick = () => {
-  if(S.incenseDate === todayStr()){ toast("今天的星灯已经点亮了，满屋暖光正旺，明天再来 🙏"); return; }
+  if(S.incenseDate === todayStr()){ feedback("今天的星灯已经点亮了，满屋暖光正旺，明天再来 🙏"); return; }
   if(!commitGarden(()=>{
     S.incenseDate=todayStr();
     for(const p of S.pets)p.counts.incense=(p.counts.incense||0)+1;
   }))return;
   incenseFxT0 = Date.now(); SFX.bless();
-  toast("🕯️ 一盏星灯点亮了——满屋 " + S.pets.length + " 块牌子，都沾上了暖光");
+  feedback("🕯️ 一盏星灯点亮了——满屋 " + S.pets.length + " 块牌子，都沾上了暖光");
   refreshHUD();
+  if(selPlaque) renderPlaqueInfo(selPlaque);
 };
 
 const regStatusEl = document.getElementById("regStatus");

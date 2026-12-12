@@ -324,6 +324,11 @@ def play(browser, url, mobile, screenshots):
     el("#regStatus").select_option("prereg")
     click("#btnRegister")
     assert page.evaluate("myPets().length === 2 && myHomePet().name !== '小羽'")
+    expect(el("#blessRoom")).to_be_visible()
+    expect(el("#plaqueInfo b")).to_have_text("小羽")
+    assert page.evaluate("selPlaque === myPets().find(p=>p.name==='小羽') && selSlot === -1")
+    # Still test leaving, re-entering and manually selecting this plaque.
+    click("#btnBlessLeave")
     tap_world(hx,hy-25)
     plaque = page.evaluate("plaqueRects.find(r=>r.pet && r.pet.name === '小羽')")
     rect = el("#blessCanvas").bounding_box()
