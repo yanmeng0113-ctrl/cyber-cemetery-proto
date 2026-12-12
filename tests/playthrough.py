@@ -172,10 +172,10 @@ def play(browser, url, mobile, screenshots):
     }""")
     choose_plot("1 号 · 空位")
     expect(el("#btnRegHere")).to_be_visible(timeout=35000)
-    expect(el("#infoName")).to_have_text("一园 · 1 号碑位")
+    expect(el("#infoName")).to_have_text("一园 · 1 号纪念石位")
     walking_done()
-    assert page.evaluate("traceRegistration.disconnect(); shownOnRoute") == ["一园 · 1 号碑位"]
-    expect(el("#infoName")).to_contain_text("1 号碑位")
+    assert page.evaluate("traceRegistration.disconnect(); shownOnRoute") == ["一园 · 1 号纪念石位"]
+    expect(el("#infoName")).to_contain_text("1 号纪念石位")
     click("#btnRegHere")
     expect(el("#regStatus")).to_have_value("")
     expect(el("#regMemorialOnly")).to_be_hidden()
