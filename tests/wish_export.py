@@ -93,6 +93,11 @@ def export_roundtrip(p, url, folder, report):
     p.locator("#saveManagement summary").click()
     p.evaluate("""() => {
         window.exportClick = null;
+        // The garden keeps spawning blobs while the browser saves the download.
+        // Compare every byte to the state at the start of this same click.
+        document.getElementById('btnExport').addEventListener('click', () => {
+            window.exportState = JSON.stringify(S);
+        }, {capture:true, once:true});
         document.addEventListener('click', event=>{
             const a=event.target;
             if(a.tagName==='A' && a.download) window.exportClick=[a.isConnected,a.download];
@@ -111,7 +116,7 @@ def export_roundtrip(p, url, folder, report):
     report["sha256"] = hashlib.sha256(data).hexdigest()
     state = json.loads(data)
     assert state["saveV"] == 36 and "regFromBlessRoom" not in state
-    assert data == p.evaluate("JSON.stringify(S)").encode("utf8")
+    assert data == p.evaluate("window.exportState").encode("utf8")
     report["checks"].append("DOM-attached download, exact dated name, removed anchor, full save bytes")
     browser = p.context.browser
     p.context.close()

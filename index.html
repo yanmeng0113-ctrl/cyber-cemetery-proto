@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 原型 v0.66.6</title>
+<title>星星小园 · 原型 v0.66.7</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -46,7 +46,7 @@
   #mapWrap { position:relative; }
   canvas#map { display:block; width:100%; height:62vh; background:#9cc184; touch-action:pan-y; }
   #hud { flex-direction:column; align-items:stretch; }
-  #hudBar { display:flex; gap:6px; flex-wrap:nowrap; overflow-x:auto; align-items:center; }
+  #hudBar { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; }
   #hudDrawer { display:none; flex-wrap:wrap; gap:8px; align-items:center; }
   #hudDrawer.open { display:flex; }
   #hudDrawer details { width:100%; }
@@ -56,7 +56,10 @@
   body.ceremonyMode header, body.ceremonyMode #hud, body.ceremonyMode #hint, body.ceremonyMode #infoPanel, body.ceremonyMode #changelog, body.ceremonyMode #credits { display:none !important; }
   body.ceremonyMode canvas#map { height:100dvh; }
   #toast { position:fixed; left:50%; top:auto; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(31,45,35,.95); border:1px solid rgba(231,214,164,.35); color:#fdf9ec; padding:9px 16px; border-radius:12px; font-size:13px; opacity:0; transition:opacity .25s; pointer-events:none; max-width:92%; text-align:center; z-index:80; }
-  #toast.roomNotice { top:calc(10px + env(safe-area-inset-top)); bottom:auto; width:max-content; max-width:min(92vw,480px); }
+  #toast { width:max-content; max-width:min(calc(100vw - 28px),460px); line-height:1.55; overflow-wrap:anywhere; }
+  #toast.overScene { top:var(--notice-y); left:var(--notice-x); bottom:auto; max-width:var(--notice-width); }
+  body:has(#mapOverlay.show,#dirOverlay.show) #toast { visibility:hidden; }
+  body:has(#avatarOverlay[style*="display: flex"]) #toast { z-index:88; }
   #infoPanel { padding:12px 14px; background:var(--card); border-top:1px solid var(--line); display:none; }
   #infoPanel.show { display:block; }
   #app.registering #infoPanel, #app.registering #btnAct { visibility:hidden; }
@@ -175,9 +178,7 @@
   #regCard #regPhotoButton { display:inline-flex; margin:0; flex:none; }
   #regPhoto { position:absolute; width:1px; height:1px; opacity:0; }
   .regDate:focus-within, #regPhoto:focus-visible + #regPhotoButton { outline:3px solid #946b1e; outline-offset:2px; }
-  #houseActions { display:grid; grid-template-columns:1fr 1fr; }
   #houseActions button { width:100%; }
-  #houseActions button:last-child { grid-column:span 2; }
   #house { background:var(--card); }
   #house .houseHead { padding:14px 18px; gap:12px; background:linear-gradient(120deg,#fffdf7,#f4ead6); }
   #house .houseHead > div { min-width:0; }
@@ -199,7 +200,7 @@
   #house[data-room-ready="false"] #soul { visibility:hidden; }
   #houseLoading { position:absolute; inset:0; margin:0; text-align:center; line-height:1.8; display:flex; align-items:center; justify-content:center; padding:24px; color:var(--pine); font:15px var(--serif); background:radial-gradient(ellipse at center,#fffaf0,#eee1c6); }
   #houseLoading[hidden] { display:none; }
-  @media(min-width:700px) { #house #houseActions { grid-template-columns:repeat(3,minmax(0,1fr)); } #house #houseActions button:last-child { grid-column:auto; } }
+
   @media(max-width:480px) { #house .houseHead { padding:12px; gap:9px; align-items:flex-start; } #house .houseHead img, #house .houseHead .emojiAvatar { width:44px!important; height:44px!important; border-radius:10px!important; font-size:22px; } #house .houseHead h3 { font-size:15px; line-height:1.5; } #house .houseHead p { font-size:11px; } #btnLeave { padding:8px 10px; min-height:40px; font-size:12px; } #house #houseStats { padding:10px 12px; } #houseActions { padding:10px 12px 16px; } .houseSceneHint { padding:8px 12px; } }
   #btnLeave { white-space:nowrap; }
   .setGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 6px; }
@@ -214,15 +215,14 @@
   canvas#blessCanvas { display:block; width:100%; height:auto; background:#f3e3ba; }
   #blessRoom .row { display:flex; gap:8px; align-items:stretch; flex-wrap:wrap; }
   #blessRoom .row > button { min-height:48px; }
-  #btnIncense { flex:1.7 1 200px; }
-  #btnBlessLeave { flex:1 1 110px; }
-  #plaqueInfo { padding:10px 4px 2px; min-height:64px; }
+
+
   #houseStats { padding:8px 14px; font-size:13px; background:var(--card); display:flex; flex-wrap:wrap; gap:6px; }
-  #houseActions { padding:12px 14px; display:grid; grid-template-columns:1fr 1fr; gap:8px; background:var(--card); }
-  #milestoneBar { height:8px; background:#e7dfc8; border-radius:99px; overflow:hidden; flex:1; min-width:120px; }
+  #houseActions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #milestoneBar { height:8px; background:#e7dfc8; border-radius:99px; overflow:hidden; flex:1; min-width:32px; }
   #milestoneFill { height:100%; background:linear-gradient(90deg,#6d9a5f,#c2a14a); width:0%; transition:width .4s; }
   .msRow { display:flex; align-items:center; gap:8px; flex:1; min-width:220px; }
-  .msRow span { font-size:12px; color:#5a6a58; white-space:nowrap; }
+  .msRow span { font-size:12px; color:#4b6047; max-width:80%; line-height:1.5; }
   #mapWrap { position:relative; }
   #joy { position:absolute; left:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:116px; height:116px; border-radius:50%; background:rgba(43,70,52,.18); border:1.5px solid rgba(43,70,52,.35); display:none; touch-action:none; z-index:6; }
   #joyKnob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:rgba(51,82,61,.78); border:1.5px solid rgba(255,253,247,.75); pointer-events:none; }
@@ -230,6 +230,7 @@
   body.ceremonyMode #joy, body.ceremonyMode #btnAct { display:none !important; }
   #mapOverlay { position:fixed; inset:0; background:rgba(22,34,24,.74); display:none; align-items:flex-start; justify-content:center; z-index:78; padding:16px 10px; overflow:auto; }
   #mapOverlay.show { display:flex; }
+  #mapOverlay .mapCard { margin-block:auto; box-shadow:0 14px 44px #13271652; }
   #mapOverlay .mapCard { background:var(--card); border-radius:16px; padding:16px; max-width:560px; width:94vw; }
   #mapBox { position:relative; width:100%; aspect-ratio:3/2; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#d9e4c6; }
   #mapScene, #mapImg, #mapZones { position:absolute; inset:0; width:100%; height:100%; }
@@ -260,7 +261,7 @@
   #plotChoices button { color:#354b37; background:#fffcf2; border:1px solid #c2c5a9; border-radius:8px; padding:5px; font-variant-numeric:tabular-nums; gap:5px; }
   #plotChoices button[aria-pressed=true] { background:#e6edda; border:2px solid #386144; font-weight:700; }
   #btnWalkPlot { width:100%; margin:8px 0 0; }
-  #mapPlaces .mapBadge { background:transparent; border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px; color:var(--pine); padding:4px 2px; }
+  #mapPlaces .mapBadge { flex:1; color:var(--pine); padding:8px 6px; border:1px solid #c6cfae; background:#eff3e5; box-shadow:none; min-width:0; overflow-wrap:anywhere; }
   #zoneHeading { font:600 16px/1.5 var(--serif); margin:8px 0; }
   #saveManagement { border-top:1px solid var(--line); margin-top:4px; }
   #saveManagement summary, #careRecord summary, #regCard summary { cursor:pointer; align-content:center; color:var(--pine); }
@@ -339,35 +340,189 @@
   #transferAction { width:calc(100% - 28px); margin:0 14px 14px; }
   #transferStatus { min-height:20px; color:#743f23; }
   @media(max-height:480px) { #loadChoiceOverlay>div { max-height:80vh; overflow:auto; } }
+
+  /* 入口和园内导航 */
+  #titleOverlay .tBtn.main { border:1px solid #f4d697; box-shadow:inset 0 0 0 3px #2e5339,inset 0 0 0 4px #dccc8c55,0 5px 16px #10241f66; }
+  #titleOverlay .tBtn:focus-visible { outline-color:#ffe9ac; outline-offset:3px; }
+  #titleOverlay .tHead { margin-top:clamp(58px,31dvh,340px); }
+  #titleOverlay .tName { font-size:clamp(38px,12.8vw,56px); padding-left:.14em; }
+  #titleOverlay .tSub { font-size:clamp(12px,3.4vw,15px); letter-spacing:.22em; }
+  #titleOverlay .tHint { text-wrap:balance; color:#fff9ea; }
+  #parkHint { display:block; text-align:center; font-size:13px; line-height:1.7; padding:16px 12px; color:#556048; text-wrap:balance; border-top:1px solid var(--line); }
+  #app:has(#infoPanel.show) #parkHint, #app:has(#house.show,#blessRoom.show) #parkHint, .ceremonyMode #parkHint { display:none; }
+  #loadChoiceOverlay > div { max-height:100%; overflow:auto; }
+  .avCard { min-width:0; background:radial-gradient(ellipse at 50% 42%,#fffdf6,#f5edd8)!important; }
+  .avCard canvas { width:min(100%,84px); height:auto; }
+  .avCard:focus-visible,.avCard:hover { box-shadow:inset 0 0 0 2px var(--pine); }
+  #hudBar .chip { padding:6px 3px; gap:5px; font-size:14px; color:var(--pine); white-space:nowrap; }
+  #hudBar .chip .ic { color:inherit; width:18px; height:18px; }
+  #hudBar #btnDrawer[aria-expanded=true] { color:var(--card); background:var(--pine); border-color:var(--pine); }
+  #hudDrawer { min-width:0; width:100%; gap:7px; padding-bottom:env(safe-area-inset-bottom); }
+  #hudDrawer .drawerLabel { display:flex; align-items:center; gap:12px; font-size:12px; margin-top:8px; }
+  #hudDrawer .drawerLabel::after { content:""; height:1px; flex:1; background:#e6dcc3; }
+  .inventoryGrid,.progressGrid,.destinations { display:grid; width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+  .inventoryGrid .chip { flex-direction:column; padding:7px 1px; gap:3px; text-align:center; }
+  .inventoryGrid .ic { width:20px; height:20px; color:#94691a; }
+  .inventoryGrid .chip span,.progressGrid .chip { font-size:13px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .progressGrid { grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:2px; }
+  .progressGrid .chip { gap:4px; background:none; border:none; padding:2px 5px; }
+  .progressGrid .chip b { margin-left:auto; }
+  .destinations { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .destinations button { padding:7px 2px; gap:4px; background:#eff3e7; border-color:#c8d2b7; }
+  .setGrid { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #btnMute { grid-column:1 / -1; }
+  #hudDrawer .setGrid button { padding-inline:6px; line-height:1.5; }
+  #hudDrawer .setGrid button:disabled { opacity:1; color:#5d6857; background:#f2f0e7; border-color:#dedbc9; }
+  #hudDrawer details summary,.houseMemories summary { min-height:44px; align-content:center; }
+  #hudDrawer .msRow { flex-basis:100%; min-width:0; }
+  #mapSub,.mapLegend,#dirList .sub { color:#526148; font-size:13px; line-height:1.6; }
+  .mapHeading h2,#dirOverlay h2,#furnOverlay h2 { font-size:21px; color:var(--pine); }
+  #mapPlaces { gap:8px; margin:12px 0 0; border-top:1px solid var(--line); padding-top:12px; }
+  #mapPlaces .mapBadge.home { background:#fcf1d6; border-color:#ddcda0; color:#704e1d; }
+  #mapPlaces .ic { flex-shrink:0; }
+  #dirOverlay .furnCard { display:flex; flex-direction:column; max-height:90dvh; }
+  #dirSearch { flex:none; }
+  #dirList { overflow:auto; overscroll-behavior:contain; }
+  #dirList .sub { padding:16px 0; text-align:center; }
+  #btnDirClose { width:100%; }
+  .dirRow .nm { font-size:15px; color:var(--pine); }
+  .dirRow button { background:#e8efdd; border:1px solid #c6d1b7; color:var(--pine); box-shadow:none; }
+  #infoPanel.show { border-top:2px solid #b9a061; }
+  #infoPanel.show h3 { color:var(--pine); }
+  #regCard summary { min-height:44px; }
+  /* 小屋的动作和心愿墙 */
+  #btnLeave { min-height:44px; }
+  #house .houseHead { align-items:center; }
+  #house .houseHead p { font-size:12px; color:#536449; }
+  #houseAvatar,.houseHead .emojiAvatar { flex:none; }
+  #house #houseActions { padding:10px 12px calc(14px + env(safe-area-inset-bottom)); gap:7px; }
+  #house #houseActions button { min-width:0; padding:6px 3px; gap:4px; font-size:14px; min-height:54px; }
+  #houseActions .ic { width:23px; height:23px; color:#8b5e21; }
+  #house #houseActions button[data-act="play"] { background:#f6ebcd; border-color:#d9c08a; }
+  #house #houseStats .chip { border:none; padding:2px 4px; color:#4d553e; background:transparent; }
+  #house #houseStats > .chip:first-child { width:100%; overflow-wrap:anywhere; padding:0 4px 4px; color:var(--pine); font-size:13px; font-weight:600; }
+  #house #houseStats .houseMemories { padding-top:0; margin-top:0; }
+  #house #houseStats .houseMemories summary { font-size:13px; }
+  #house #houseStats { padding:9px 12px 0; gap:4px; }
+  #blessRoom .houseHead { background:linear-gradient(110deg,#fffdf6,#f5e9cf); padding:12px 16px; }
+  #blessRoom .houseHead .emojiAvatar { width:44px; height:44px; }
+  #blessRoom .houseHead h3 { font-size:18px; color:var(--pine); margin-bottom:3px; }
+  #blessRoom .houseHead p { color:#526048; }
+  #blessCanvas { cursor:pointer; touch-action:manipulation; }
+  .wallNav { display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 10px; border-block:1px solid #dbc7a6; background:#f4e7cf; }
+  .wallNav button { padding:5px; font-size:13px; }
+  #wallStatus { text-align:center; font-size:13px; color:#704b26; line-height:1.6; text-wrap:balance; }
+  #plaqueInfo { padding:16px; background:var(--card); line-height:1.6; font-size:14px; color:#6d5936; overflow-wrap:anywhere; }
+  #plaqueInfo b { font:700 20px var(--serif); color:var(--pine); margin-right:10px; }
+  #plaqueInfo .sub { font-size:14px; color:#465b42; line-height:1.75; }
+  #plaqueInfo .row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:14px; }
+  #plaqueInfo .row button { padding:8px 3px; }
+  #plaqueInfo .row button:not(.wishOption) { grid-column:1/-1; }
+  #plaqueInfo .row .wishOption { background:#f1f4e8; color:var(--pine); border:1px solid #bacaa8; box-shadow:none; }
+  #blessRoom .wishActions { display:grid; grid-template-columns:1.4fr 1fr; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+  #btnIncense { background:#78451d; font-size:15px; }
+  #btnIncense .ic { width:20px; height:20px; color:#ffe298; }
+  #btnBlessLeave { color:var(--pine); border:1px solid #bfaf8b; background:var(--card); box-shadow:none; }
+  @media (min-width:760px) {
+    #hudBar { grid-auto-columns:minmax(116px,1fr); }
+    .inventoryGrid .chip { flex-direction:row; justify-content:center; gap:10px; }
+    .progressGrid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; }
+    #house.show { display:grid; grid-template-columns:minmax(0,1.58fr) minmax(320px,1fr); grid-template-rows:auto auto 1fr auto; background:var(--card); }
+    #house .houseHead { grid-column:1/-1; }
+    #house .houseStage { grid-column:1; grid-row:2/4; align-self:start; }
+    #house .houseSceneHint { grid-column:1; grid-row:4; }
+    #house #houseStats { grid-column:2; grid-row:2; padding:16px 14px 4px; gap:9px; border:0; }
+    #house #houseActions { grid-column:2; grid-row:3/5; align-content:start; background:var(--card); padding-top:16px; }
+    #house #houseActions button { flex-direction:column; min-height:84px; gap:7px; }
+    #house #houseActions button .ic { width:28px; height:28px; }
+    #blessRoom.show { display:grid; grid-template-columns:1.55fr minmax(320px,1fr); grid-template-rows:auto 1fr auto auto; background:var(--card); }
+    #blessRoom .houseHead { grid-column:1/-1; }
+    #blessCanvas { grid-row:2/4; }
+    .wallNav { grid-column:1; grid-row:4; }
+    #plaqueInfo { grid-row:2/3; }
+    #plaqueInfo .row { grid-template-columns:1fr 1fr; }
+    #blessRoom .wishActions { grid-row:3/5; align-content:start; }
+    #plaqueInfo,#blessRoom .wishActions { grid-column:2; }
+  }
+  @media (max-width:480px) {
+    #house #houseActions button { flex-direction:column; gap:2px; font-size:13px; min-height:64px; }
+    #houseActions .roomActionIcon { width:27px; height:27px; }
+    .houseSceneHint { font-size:12px; text-align:center; text-wrap:balance; }
+    #mapOverlay .mapCard { padding:14px; }
+    #mapOverlay .mapLegend { gap:6px 12px; font-size:12px; }
+    #mapPlaces .mapBadge { font-size:13px; }
+  }
+  @media (max-width:360px) {
+    #hud { padding-inline:8px; }
+    #hudBar { gap:4px; }
+    #hudBar .chip,.destinations button { font-size:12px; gap:3px; }
+    #hudBar .chip .ic { width:15px; height:15px; }
+    .inventoryGrid .chip span,.progressGrid .chip { font-size:12px; }
+    #plaqueInfo .row { grid-template-columns:1fr 1fr; }
+    #plaqueInfo,#blessRoom .wishActions { padding-inline:12px; }
+    .wallNav button { flex:none; font-size:12px; }
+    #mapOverlay .mapLegend { gap:4px 9px; }
+  }
+  @media (max-height:520px) {
+    #titleOverlay .tHead { margin-top:8dvh; }
+    #titleOverlay .tName { font-size:34px; }
+    #titleOverlay .tSub { margin-top:4px; font-size:12px; }
+    #titleOverlay .tBtns { gap:6px; padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+    #titleOverlay .tBtn { padding:8px; font-size:16px; }
+    #titleOverlay .tHint { padding:0; }
+    #avatarGrid { grid-template-columns:repeat(auto-fit,minmax(min(112px,45%),1fr))!important; }
+    #avatarOverlay > div { max-width:660px!important; }
+    .avCard canvas { width:min(100%,68px); }
+  }
+  /* 宽屏保留整幅月亮和彩虹桥，标题与入口放在画外。 */
+  @media (min-aspect-ratio:1/1) and (min-width:520px) {
+    #titleOverlay { --art-width:min(50dvh,49vw); --start:max(0px,calc((100vw - var(--art-width) - 560px)/2)); justify-content:center; align-items:center; padding-left:calc(var(--start) + var(--art-width)); padding-right:var(--start); gap:clamp(14px,6dvh,54px); background:#132d37; }
+    #titleOverlay::before { content:""; position:absolute; inset:-22px; background:linear-gradient(90deg,#19353933,#0a2237c2),url("assets/v65/cover.webp") center 37%/cover; filter:blur(14px); }
+    #titleOverlay .tArt { left:var(--start); width:var(--art-width); object-position:center; mask-image:linear-gradient(to right,transparent,#000 12%,#000 85%,transparent); }
+    #titleOverlay .tShade { background:linear-gradient(0deg,#0b1a2540,transparent 40%); }
+    #titleOverlay .tHead { margin-top:auto; }
+    #titleOverlay .tName { font-size:clamp(32px,6.3dvh,56px); }
+    #titleOverlay .tBtns { margin:0 auto auto; padding-bottom:env(safe-area-inset-bottom); }
+    #titleOverlay .tHint { font-size:13px; }
+  }
+  @media (min-width:520px) and (min-aspect-ratio:1/1) and (max-height:360px) {
+    #titleOverlay { gap:10px; }
+    #titleOverlay .tHint { font-size:12px; }
+  }
 </style>
 </head>
 <body>
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.6</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.7</span></h1>
   </header>
 
   <div id="hud">
-    <div id="hudBar"><button class="chip" id="btnDrawer" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/></svg> 背包</button><button class="chip" id="btnMapTop" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 地图</button><button class="chip" id="btnMusic" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18.5V6l11-2v12.5"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16.5" r="2.5"/></svg> <span id="musicLabel">音乐开</span></button><button class="chip" id="btnHome" style="cursor:pointer;display:none"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg> 小屋</button></div>
+    <div id="hudBar"><button class="chip" id="btnDrawer" aria-controls="hudDrawer" aria-expanded="false" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/></svg> 背包</button><button class="chip" id="btnMapTop" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 地图</button><button class="chip" id="btnMusic" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18.5V6l11-2v12.5"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16.5" r="2.5"/></svg> <span id="musicLabel">音乐开</span></button><button class="chip" id="btnHome" style="cursor:pointer;display:none"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg> 小屋</button></div>
     <div id="hudDrawer">
     <div class="drawerLabel">我的身份</div>
     <span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle" style="font-weight:700;color:#8a6d1f"></span>
     <div class="drawerLabel">物品与进度</div>
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.4 1.2-1.6 1.2-3"/><path d="M13.8 8.5c0-1.4 1.2-1.6 1.2-3"/></svg> 粮 <b id="invFood">0</b></span>
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg> 烛 <b id="invCandle">0</b></span>
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg> 花 <b id="invFlower">0</b></span>
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 2 11 2 15 0"/><path d="M5 15.5c4.5-2.2 9.5-2.2 14 0"/></svg> 玩具 <b id="invToy">0</b></span>
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5L4 7.5l1.8 3 2.2-1.2v10h8v-10l2.2 1.2L20 7.5l-4.5-3a3.5 3.5 0 0 1-7 0z"/></svg> 衣服 <b id="invClothes">0</b></span>
+    <div class="inventoryGrid">
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.4 1.2-1.6 1.2-3"/><path d="M13.8 8.5c0-1.4 1.2-1.6 1.2-3"/></svg><span> 粮 <b id="invFood">0</b></span></span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg><span> 烛 <b id="invCandle">0</b></span></span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg><span> 花 <b id="invFlower">0</b></span></span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 2 11 2 15 0"/><path d="M5 15.5c4.5-2.2 9.5-2.2 14 0"/></svg><span> 玩具 <b id="invToy">0</b></span></span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5L4 7.5l1.8 3 2.2-1.2v10h8v-10l2.2 1.2L20 7.5l-4.5-3a3.5 3.5 0 0 1-7 0z"/></svg><span> 衣服 <b id="invClothes">0</b></span></span>
+    </div><div class="progressGrid">
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.9 5.6 5.6 1.4-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.4z"/></svg> 今日已捡 <b id="pickToday">0</b>/10</span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a7 7 0 0 1 7 7v8.5l-2.4-1.9-2.3 1.9-2.3-1.9-2.3 1.9-2.4-1.9L5 19.5V11a7 7 0 0 1 7-7z"/><circle cx="9.6" cy="11.5" r=".5" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.5" r=".5" fill="currentColor" stroke="none"/></svg> 净化团子 <b id="disperseTotal">0</b></span>
     <span class="chip">守护天数 <b id="guardDays">0</b> 天</span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心意 <b id="playerTotal">0</b> 次</span>
+    </div>
     <div class="msRow"><span id="msText">里程碑</span><div id="milestoneBar"><div id="milestoneFill"></div></div></div>
     <div class="drawerLabel">去处</div>
+    <div class="destinations">
     <button class="ghost" id="btnDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12.5v17H6z"/><path d="M9.5 7.5h6"/><path d="M9.5 11h6"/></svg> 园友名录</button>
     <button class="ghost" id="btnMap"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 全园地图</button>
     <button class="ghost" id="btnBlessGo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg> 心愿小屋</button>
+    </div>
     <div class="drawerLabel">礼包与设置</div>
     <div class="setGrid">
     <button class="ghost span2" id="btnLoginGift"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5h15V20h-15z"/><path d="M3.5 6.5h17v4h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-3.8 0-4.8-1.1-4.8-2.4C7.2 2.6 9 2.2 10.2 3c1 .7 1.8 3.5 1.8 3.5z"/><path d="M12 6.5c3.8 0 4.8-1.1 4.8-2.4C16.8 2.6 15 2.2 13.8 3c-1 .7-1.8 3.5-1.8 3.5z"/></svg> <span id="giftLabel">领今日物资</span> · 粮×2 烛×2 花×1</button>
@@ -390,6 +545,7 @@
     <details><summary>玩法说明</summary><div class="hintText">点地图、拖左下角的圆盘摇杆，或用 WASD/方向键走动；迷路了就点顶栏的「地图」看全园 · 看到发光的小东西，点它一下就会走过去捡起来（先到先得，每天最多捡 10 件）；灰黑的阴影团子点一下就会追上去驱散净化，它叼走的东西会掉出来· 走近纪念石看介绍，点「进小屋」· 全园都是纪念区：北岸是草甸星星小园，南岸是花园星星小园，中间过彩虹桥 · 园里有一间心愿小屋，在家的宝贝预登记后可以去那儿心愿祝福 · 任何人的小屋都能进、都能喂——只有换装是主人专属。（注：原型存档只存在你这台设备里，「全园共享」要等正式版联网后才开放。）</div></details>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    原型说明（v0.66.7）小屏也能轻松翻背包、看地图和布置小屋。点心愿牌更容易了，小屋提示会避开操作键。雪貂、龙猫和豚鼠吃喝时更贴近碗沿，帽子也戴稳了。<br>
     原型说明（v0.66.6）园友名录与小屋弹窗可连续键盘操作，选家具后保留当前焦点；名录搜索更易点选，横屏时入口与恢复按钮保持可达。<br>
     原型说明（v0.66.5）读取异常或损坏存档时保留原档，导入前先确认备份写入成功；不再静默丢弃损坏的宠物记录。选择造型保存失败时保留原造型，可直接重试。<br>
     原型说明（v0.66.4）导出的存档文件名带上备份日期。在心愿小屋预登记后，直接回到新挂的牌子前。点亮星灯后，牌子上的暖光数会立即更新。<br>
@@ -492,6 +648,7 @@
     <button class="ghost" id="btnSkipCer">跳过仪式</button>
   </div>
 
+  <p id="parkHint">轻点小路走一走，靠近纪念石看看宝贝的故事。</p>
   <div id="infoPanel">
     <h3 id="infoName"></h3>
     <p id="infoText"></p>
@@ -515,7 +672,7 @@
       <button class="ghost" id="btnLeave" style="margin-left:auto">回园子里</button>
     </div>
     <div class="houseStage"><canvas id="soul" width="880" height="660" aria-label="宝贝的小屋，点食盆、水盆、玩具或家具可以陪它互动"></canvas><p id="houseLoading" role="status">正在收拾小屋，马上就好…</p></div>
-    <p class="houseSceneHint">点食盆、水盆、玩具或家具，陪它走过去用一用；点墙上的相框看照片。</p>
+    <p class="houseSceneHint">点食盆、水盆、玩具或家具陪它玩，点相框看照片。</p>
     <div id="houseStats"></div>
     <div id="houseActions">
       <button data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
@@ -523,7 +680,7 @@
       <button data-act="flower"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg> 献花</button>
       <button data-act="pray"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心愿祝福</button>
       <button data-act="play"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 陪它玩</button>
-      <button data-act="offer"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 献上玩具</button>
+      <button data-act="offer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5h15V20h-15z"/><path d="M3.5 6.5h17v4h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-3.8 0-4.8-1.1-4.8-2.4C7.2 2.6 9 2.2 10.2 3c1 .7 1.8 3.5 1.8 3.5z"/><path d="M12 6.5c3.8 0 4.8-1.1 4.8-2.4C16.8 2.6 15 2.2 13.8 3c-1 .7-1.8 3.5-1.8 3.5z"/></svg> 献上玩具</button>
       <button data-act="dress" id="btnDress"><span class="roomActionIcon" style="background-position:0% 100%" aria-hidden="true"></span> 换装</button>
       <button id="btnFurn"><span class="roomActionIcon" style="background-position:50% 100%" aria-hidden="true"></span> 换家具</button>
       <button data-act="coat" id="btnCoat"><span class="roomActionIcon" style="background-position:100% 0%" aria-hidden="true"></span> 换花色</button>
@@ -543,15 +700,18 @@
       <span class="emojiAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:32px;height:32px;color:#33523d"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg></span>
       <div>
         <h3>心愿小屋</h3>
-        <p>墙上挂着每一位登记过的宝贝的心愿祝福牌，淡色的空牌位还没登记，点开看看。每位玩家最多登记 2 个；香炉里的香，是给满屋牌位的。</p>
+        <p>点心愿牌送祝福，点淡色空牌预登记。</p>
       </div>
     </div>
-    <canvas id="blessCanvas" width="880" height="500"></canvas>
-    <div id="plaqueInfo"></div>
-    <div class="row" style="margin-top:8px">
-      <button class="big" id="btnIncense"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5h14"/><path d="M7 17.5c.6 1.8 2.6 3 5 3s4.4-1.2 5-3"/><path d="M9.5 13.5c-1-1.8 1-2.7 0-4.5"/><path d="M14.5 13.5c-1-1.8 1-2.7 0-4.5"/></svg> 给所有牌位上一炷香</button>
+    <canvas id="blessCanvas" width="880" height="500" aria-label="心愿墙，点选挂着的牌子"></canvas>
+    <div class="wallNav">
       <button class="ghost" id="btnWallPrev" style="display:none">← 上一面墙</button>
+      <span id="wallStatus"></span>
       <button class="ghost" id="btnWallNext" style="display:none">下一面墙 →</button>
+    </div>
+    <div id="plaqueInfo" aria-live="polite"></div>
+    <div class="row wishActions">
+      <button class="big" id="btnIncense"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5h14"/><path d="M7 17.5c.6 1.8 2.6 3 5 3s4.4-1.2 5-3"/><path d="M9.5 13.5c-1-1.8 1-2.7 0-4.5"/><path d="M14.5 13.5c-1-1.8 1-2.7 0-4.5"/></svg> 全园点灯</button>
       <button id="btnBlessLeave">离开小屋</button>
     </div>
   </div>
@@ -641,7 +801,7 @@
   <div style="background:#fdf6e9;border-radius:18px;max-width:400px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
     <div style="font-size:19px;font-weight:700;color:#4a3826;margin-bottom:8px">这台设备上还没有存档</div>
     <div style="font-size:14px;line-height:1.65;color:#6b5844">游戏进度平时会自动保存在这台设备的浏览器里，不用手动读取。<br>如果你的存档在另一个入口或另一台设备上，先在那边「导出存档」，再回到这里从文件导入。</div>
-    <button id="btnLoadNew" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:#7ba05b;color:#fff;font-size:16px;font-weight:700">开始新游戏</button>
+    <button id="btnLoadNew" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:var(--pine);color:#fff;font-size:16px;font-weight:700">开始新游戏</button>
     <button id="btnLoadImport" style="margin-top:10px;width:100%;padding:12px;border:1.5px solid #b39b72;border-radius:12px;background:#fff;color:#6b5844;font-size:15px">从存档文件导入</button>
     <button id="btnLoadPaste" class="ghost" style="margin-top:10px;width:100%;min-height:44px">粘贴微信存档</button>
     <button id="btnLoadClose" style="margin-top:10px;width:100%;padding:10px;border:none;border-radius:12px;background:transparent;color:#9a8a76;font-size:14px">返回</button>
@@ -1734,7 +1894,7 @@ function plotZone(plot){
 }
 function openMap(){
   const byId = id => document.getElementById(id);
-  byId("hudDrawer").classList.remove("open");
+  setDrawer(false);
   byId("mapImg").src = requestArt(PLATE).src;
   const marks = byId("mapMarks"), zones = byId("mapZones"), choices = byId("plotChoices");
   const details = byId("mapDetail"), overview = byId("btnMapOverview"), walk = byId("btnWalkPlot");
@@ -2588,10 +2748,28 @@ function feedback(msg){
   if(activeReward){ rewardQ.unshift(activeReward); activeReward = null; }
   showToast(msg);
 }
+// Keep transient feedback clear of the return key, wish buttons and care controls.
+function positionNotice(){
+  if(!toastBusy) return;
+  const el = document.getElementById("toast");
+  const scene = document.querySelector("#house.show .houseStage, #blessRoom.show #blessCanvas");
+  el.classList.toggle("overScene",!!scene);
+  if(!scene) return;
+  const rect = scene.getBoundingClientRect();
+  el.style.setProperty("--notice-x",(rect.left + rect.width/2)+"px");
+  el.style.setProperty("--notice-width",Math.min(460,rect.width-24)+"px");
+  // On the wish wall, keep the selected plaque in view during the lighting effect.
+  const preferred = scene.id === "blessCanvas" ? rect.bottom - el.offsetHeight - 4 : rect.top + 8;
+  const top = Math.max(6,Math.min(preferred,innerHeight-el.offsetHeight-6));
+  el.style.setProperty("--notice-y",top+"px");
+}
+window.addEventListener("resize",positionNotice);
+window.addEventListener("scroll",positionNotice,{passive:true});
 function showToast(msg){
   const el = document.getElementById("toast");
   clearTimeout(toastTimer);
   toastBusy = true; el.textContent = msg; el.style.opacity = 1;
+  positionNotice();
   toastTimer = setTimeout(()=>{
     el.style.opacity = 0; toastBusy = false; activeReward = null;
     setTimeout(pumpToast, 150);
@@ -2608,7 +2786,7 @@ function enterHouse(pet){
   document.getElementById("mapWrap").style.display = "none";
   hideInfoPanel();
   houseEl.classList.add("show");
-  document.getElementById("toast").classList.add("roomNotice");
+  requestAnimationFrame(positionNotice);
   const av = document.getElementById("houseAvatar");
   av.innerHTML = "";
   if(pet.photo && pet.photo.indexOf("data:image/")===0){ const im = document.createElement("img"); im.src = pet.photo; im.style.cssText = "width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid #e7d9a8"; av.appendChild(im); }
@@ -2750,7 +2928,7 @@ function leaveHouse(){
   if(housePet){ housePet.soulX = Math.round(soulState.x); housePet.soulMode = soulState.mode==="sleep" ? "sleep" : "walk"; save(); }
   housePet = null; stopSoul(); FXM.clear("house"); sleepPatch = null;
   houseEl.classList.remove("show");
-  document.getElementById("toast").classList.remove("roomNotice");
+  requestAnimationFrame(positionNotice);
   document.getElementById("hud").style.display = "";
   document.getElementById("mapWrap").style.display = "";  fitCanvas(); // v0.60：回园子先把画布尺寸对回来
 }
@@ -3431,7 +3609,14 @@ function drawNewSoul(c, pet, x, y, now){
   if(!cv){ drawSoulLegacy(c, pet, x, y, now); return; }
   const r = cv0 ? cv0[1] : pk.rects[pose], K = cv0 ? pk.h / 96 : poseK(pk.rects, pose, pk.h / 96);
   c.save(); c.translate(x, y); if(soulState.dir<0) c.scale(-1,1);
-  if(m==="eat" || m==="drink") c.translate(0, Math.sin(now/220)>0 ? 2 : 0);
+  if(m==="eat" || m==="drink") {
+    const mouthRise={ferret:49,chinchilla:40,guineapig:34}[pet.species] || 0;
+    if(mouthRise) {
+      const food=m==='eat', height=food?ROOM.food.w*110/131:ROOM.water.h;
+      c.translate(0,(food?30:18)-height*.68+mouthRise*K);
+    }
+    c.translate(0, Math.sin(now/220)>0 ? 2 : 0);
+  }
   c.drawImage(cv, -r[2]*K/2, -r[4]*K, r[2]*K, r[3]*K);
   if(pet.outfit) drawOutfit(c, pet, fittedOutfit(OUTFIT_ANCH[pet.species] || OUTFIT_ANCH.newp,pet.coat || defaultCoatKey(pet),pose,K), pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side"); /* v0.50：逐物种锚点 */
   c.restore();
@@ -3534,7 +3719,9 @@ const HEAD_POINTS = {"cat-fold-white":[22,-61,22,-56,22,-55,5,-85,18,-42,22,-38]
 const HEAD_INDEX = {stand:0,walk1:2,walk2:4,standUp:6,lie:8,eat:10};
 const fitCache = Object.create(null);
 function fittedOutfit(base, key, pose, scale) {
-  const head=HEAD_POINTS[key], i=HEAD_INDEX[pose];
+  // Seated eat poses have a high crown even though the paws hold food low.
+  const seated=pose==='eat' && {ferret:[15,-76],chinchilla:[10,-62],guineapig:[14,-70]}[key.split('-')[0]];
+  const head=HEAD_POINTS[key] || (seated && {10:seated[0],11:seated[1]}), i=HEAD_INDEX[pose];
   if (!head || i==null || !base) return base;
   const id=key+'|'+pose+'|'+scale;
   if (fitCache[id]) return fitCache[id];
@@ -4207,7 +4394,10 @@ function drawAvatarPreviews(){
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(avatarPreviews, index * 45, 0, 45, 64, 0, 0, canvas.width, canvas.height);
+    // The first preview has six rows of transparent padding at either end.
+    const inset = index === 0;
+    ctx.drawImage(avatarPreviews, index * 45 + (inset ? 4 : 0), inset ? 6 : 0,
+      inset ? 37 : 45, inset ? 52 : 64, 0, 0, canvas.width, canvas.height);
   });
 }
 avatarPreviews.addEventListener("load", () => {
@@ -4311,9 +4501,13 @@ function blessWish(wish, pet){
   refreshHUD(); if(selPlaque) renderPlaqueInfo(selPlaque);
 }
 document.getElementById("btnBlessLeave").onclick = leaveBlessRoom;
-document.getElementById("btnDrawer").onclick = () => document.getElementById("hudDrawer").classList.toggle("open");
-document.getElementById("btnBlessGo").onclick = () => { document.getElementById("hudDrawer").classList.remove("open"); setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76); toast("🛕 心愿小屋在园子右下角的樱花树旁，往东南走就到"); };
-function openDir(){ document.getElementById("hudDrawer").classList.remove("open"); document.getElementById("dirSearch").value = ""; renderDir(""); document.getElementById("dirOverlay").classList.add("show"); }
+function setDrawer(open){
+  document.getElementById("hudDrawer").classList.toggle("open",open);
+  document.getElementById("btnDrawer").setAttribute("aria-expanded",String(open));
+}
+document.getElementById("btnDrawer").onclick = () => setDrawer(!document.getElementById("hudDrawer").classList.contains("open"));
+document.getElementById("btnBlessGo").onclick = () => { setDrawer(false); setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76); toast("🛕 心愿小屋在园子右下角的樱花树旁，往东南走就到"); };
+function openDir(){ setDrawer(false); document.getElementById("dirSearch").value = ""; renderDir(""); document.getElementById("dirOverlay").classList.add("show"); }
 function renderDir(q){
   const list = document.getElementById("dirList"); list.innerHTML = "";
   const query=q.trim();
@@ -4350,6 +4544,7 @@ function enterBlessRoom(pet = null){
   document.getElementById("mapWrap").style.display = "none";
   hideInfoPanel();
   document.getElementById("blessRoom").classList.add("show");
+  requestAnimationFrame(positionNotice);
   selPlaque = pet; selSlot = -1;
   if(pet) wallPage = Math.floor(wallPets().indexOf(pet) / PLAQUES_PER_WALL);
   renderPlaqueInfo(pet);
@@ -4360,6 +4555,7 @@ function enterBlessRoom(pet = null){
 function leaveBlessRoom(){
   if(blessTimer){ clearInterval(blessTimer); blessTimer = null; }
   document.getElementById("blessRoom").classList.remove("show");
+  requestAnimationFrame(positionNotice);
   document.getElementById("hud").style.display = "";
   document.getElementById("mapWrap").style.display = ""; fitCanvas();
 }
@@ -4372,8 +4568,15 @@ function drawBlessRoom(){
   else { bctx.fillStyle = "#e8dcc0"; bctx.fillRect(0, 0, W, H); }
   const pets = wallPets(), per = PLAQUES_PER_WALL, pages = Math.max(1, Math.ceil(pets.length / per));
   if(wallPage >= pages) wallPage = pages - 1;
-  document.getElementById("btnWallPrev").style.display = pages > 1 ? "" : "none";
-  document.getElementById("btnWallNext").style.display = pages > 1 ? "" : "none";
+  const counter = document.getElementById("wallStatus");
+  const status = (pages > 1 ? (wallPage + 1) + " / " + pages + " 面墙" : "心愿墙") + " · 已登记 " + pets.length + " 位";
+  if(counter.textContent !== status){
+    counter.textContent = status;
+    const prev = document.getElementById("btnWallPrev"), next = document.getElementById("btnWallNext");
+    prev.style.display = next.style.display = pages > 1 ? "" : "none";
+    prev.disabled = wallPage === 0;
+    next.disabled = wallPage === pages - 1;
+  }
   const rails = [76, 166, 256];
   plaqueRects = [];
   // v0.27：固定槽位制——每面墙 9 列 × 3 排 = 27 个位置，紧凑挂满；没登记的位置挂一块淡牌，点开显示「未登记」
@@ -4387,7 +4590,11 @@ function drawBlessRoom(){
       bctx.drawImage(ATLAS_PLAQUE, PLAQUER[0], PLAQUER[1], PLAQUER[2], PLAQUER[3], -pw / 2, -12, pw, ph);
       bctx.restore();
     }
-    if((pet && pet === selPlaque) || (!pet && slot === selSlot)){ bctx.strokeStyle = "rgba(255,196,64,.95)"; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(cx, top + ph / 2, pw / 2 + 6, ph / 2 + 4, 0, 0, 7); bctx.stroke(); }
+    if((pet && pet === selPlaque) || (!pet && slot === selSlot)){
+      bctx.save(); bctx.beginPath(); bctx.ellipse(cx, top + ph / 2, pw / 2 + 7, ph / 2 + 5, 0, 0, Math.PI * 2);
+      bctx.strokeStyle = "#734017"; bctx.lineWidth = 8; bctx.stroke();
+      bctx.strokeStyle = "#ffdb75"; bctx.lineWidth = 5; bctx.stroke(); bctx.restore();
+    }
     if(pet && isMine(pet)){ bctx.fillStyle = "#c8432b"; bctx.beginPath(); bctx.arc(cx + pw * 0.32, top + ph * 0.60, 3, 0, 7); bctx.fill(); }
     plaqueRects.push({ pet, slot, x: cx - pw / 2 - 4, y: top, w: pw + 8, h: ph });
   }
@@ -4398,23 +4605,26 @@ function drawBlessRoom(){
     bctx.drawImage(ATLAS_FXB, fr * sh.fw, 0, sh.fw, sh.fh, 440 - sh.fw * 0.55, 336 - sh.fh * 0.8 - u * 60, sh.fw * 1.1, sh.fh * 1.1);
     bctx.globalAlpha = 1;
   }
-  bctx.font = "13px sans-serif"; bctx.textAlign = "center"; bctx.fillStyle = "rgba(90,70,50,.75)";
-  bctx.fillText("第 " + (wallPage + 1) + " 面墙 · 已登记 " + pets.length + " 块 · 每面墙 " + per + " 个位置", 440, 486);
 }
 document.getElementById("btnWallPrev").onclick = () => { wallPage = Math.max(0, wallPage - 1); selPlaque = null; selSlot = -1; renderPlaqueInfo(null); };
 document.getElementById("btnWallNext").onclick = () => { wallPage++; selPlaque = null; selSlot = -1; renderPlaqueInfo(null); };
 blessCanvas.addEventListener("pointerdown", e => {
   const r = blessCanvas.getBoundingClientRect();
   const lx = (e.clientX - r.left) * 880 / r.width, ly = (e.clientY - r.top) * 500 / r.height;
-  for(const pr of plaqueRects){ if(lx >= pr.x && lx <= pr.x + pr.w && ly >= pr.y && ly <= pr.y + pr.h){ if(pr.pet){ selPlaque = pr.pet; selSlot = -1; renderPlaqueInfo(pr.pet); } else { selPlaque = null; selSlot = pr.slot; renderEmptySlot(pr.slot); } SFX.pickup(); return; } }
+  // Split the gap halfway between adjacent plaques. A tap belongs to a single cell.
+  const pr = plaqueRects.find(a => Math.abs(lx-a.x-a.w/2) <= 30 && Math.abs(ly-a.y-a.h/2) <= 45);
+  if(!pr) return;
+  selPlaque = pr.pet; selSlot = pr.pet ? -1 : pr.slot;
+  if(pr.pet) renderPlaqueInfo(pr.pet); else renderEmptySlot(pr.slot);
+  SFX.pickup();
 });
 function renderEmptySlot(slot){
   const box = document.getElementById("plaqueInfo"); box.innerHTML = "";
   const head = document.createElement("p"); head.style.margin = "2px 0";
-  const b = document.createElement("b"); b.textContent = "🪵 第 " + (slot + 1) + " 号牌位 · 未登记"; head.appendChild(b); box.appendChild(head);
+  const b = document.createElement("b"); b.textContent = "第 " + (slot + 1) + " 号牌位 · 未登记"; head.appendChild(b); box.appendChild(head);
   const sub = document.createElement("p"); sub.className = "sub"; sub.style.margin = "2px 0";
   const mc = myPets().length;
-  sub.textContent = mc >= 2 ? "这个位置还空着，等一位宝贝来登记。每位玩家最多登记 2 个宝贝，你的两个名额已经用上了。" : "这个位置还空着，等一位宝贝来登记。每位玩家最多登记 2 个，你还可以登记 " + (2 - mc) + " 个。";
+  sub.textContent = mc >= 2 ? "每位园友可以登记 2 个宝贝。你的两个名额都用上了。" : "每位园友可以登记 2 个宝贝，你还可以登记 " + (2 - mc) + " 个。";
   box.appendChild(sub);
   if(mc < 2){ const row = document.createElement("div"); row.className = "row";
     const g = document.createElement("button"); g.textContent = "为还在身边的它预登记";
@@ -4427,24 +4637,28 @@ function renderEmptySlot(slot){
 }
 function renderPlaqueInfo(pet){
   const box = document.getElementById("plaqueInfo"); box.innerHTML = "";
-  if(!pet){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "点墙上任意一块牌子，看看它是谁家的宝贝。"; box.appendChild(p); return; }
+  if(!pet){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "选一块牌子，看看谁收到了祝福。每天可以为全园点一次星灯。"; box.appendChild(p); return; }
   const mine = isMine(pet);
   const head = document.createElement("p"); head.style.margin = "2px 0";
   const b = document.createElement("b"); b.textContent = pet.name; head.appendChild(b);
-  head.appendChild(document.createTextNode(" · 主人：" + (mine ? "我" : "园友") + " · 品种：" + (pet.breed || "—") + " · 年岁：" + (pet.dates || "—") + (pet.status === "memorial" && plotOf(pet) ? " · 纪念石位：一园 " + plotOf(pet).no + " 号" : "")));
+  const plot = pet.status === "memorial" && plotOf(pet);
+  const labels = [mine ? "自家" : "园友",pet.breed,pet.status === "prereg" ? birthdayText(pet) : pet.dates,
+                  plot && "一园 " + plot.no + " 号"].filter(Boolean);
+  const detail = document.createElement("span"); detail.textContent = labels.join(" · ");
+  head.appendChild(detail);
   box.appendChild(head);
   const sub = document.createElement("p"); sub.className = "sub"; sub.style.margin = "2px 0";
   sub.textContent = (pet.status === "prereg" ? "还在家里陪着主人" : "已住进花园") + " · 收到祝福 " + (pet.counts.bless || 0) + " 句 · 暖光 " + (pet.counts.incense || 0) + " 炷" + ((pet.keepsakes || []).length ? " · 信物：" + pet.keepsakes.map(k => KEEP_NAMES[k] || k).join("、") : "") + (pet.line ? " · 「" + pet.line + "」" : "");
   box.appendChild(sub);
   const row = document.createElement("div"); row.className = "row";
   if(pet.status === "memorial"){
-    const g = document.createElement("button"); g.textContent = "进它的小屋看看";
+    const g = document.createElement("button"); g.className = "visitRoom"; g.textContent = "进它的小屋看看";
     g.onclick = () => { leaveBlessRoom(); enterHouse(pet); };
     row.appendChild(g);
   }
   {
     for(const w of ["健健康康", "平平安安", "长命百岁", "天天开心"]){
-      const wb = document.createElement("button"); wb.textContent = w;
+      const wb = document.createElement("button"); wb.className = "wishOption"; wb.textContent = w;
       wb.onclick = () => blessWish(w, pet); row.appendChild(wb);
     }
   }

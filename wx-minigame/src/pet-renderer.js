@@ -221,6 +221,13 @@ function drawHousePetInRoom(ctx, pet, soul, now, assets) {
 
   ctx.save();
   ctx.translate(soul.x, soul.y);
+  // Seated feeding frames hold food near the mouth instead of lowering the
+  // head. Align their measured mouth height with the dish rim; keep navigation
+  // and care timing unchanged. Values are original 96px atlas measurements.
+  if (m==='eat'||m==='drink') {
+    const mouthRise={ferret:49,chinchilla:40,guineapig:34}[species] || 0;
+    ctx.translate(0,mouthRise*(120/96)*1.37);
+  }
   // 宽阔的地毯前景，配饰和身体围绕同一脚底锚点等比缩放。
   const size = m==='sleep' ? 1.03 : m==='eat'||m==='drink' ? 1.37 : 1.25;
   ctx.scale(size, size);

@@ -75,7 +75,9 @@ const HEAD_POINTS = {"cat-fold-white":[22,-61,22,-56,22,-55,5,-85,18,-42,22,-38]
 const HEAD_INDEX = {stand:0,walk1:2,walk2:4,standUp:6,lie:8,eat:10};
 const fitCache = Object.create(null);
 function fittedOutfit(base, key, pose, scale) {
-  const head=HEAD_POINTS[key], i=HEAD_INDEX[pose];
+  // Seated eat poses have a high crown even though the paws hold food low.
+  const seated=pose==='eat' && {ferret:[15,-76],chinchilla:[10,-62],guineapig:[14,-70]}[key.split('-')[0]];
+  const head=HEAD_POINTS[key] || (seated && {10:seated[0],11:seated[1]}), i=HEAD_INDEX[pose];
   if (!head || i==null || !base) return base;
   const id=key+'|'+pose+'|'+scale;
   if (fitCache[id]) return fitCache[id];

@@ -357,7 +357,13 @@ function createGameScene(canvas, state, audio) {
   }
 
   function addButton(x, y, w, h, label, onClick, opts = {}) {
-    buttons.push({ x, y, w, h, onClick });
+    // Small circular controls keep their artwork and centre; the clear space
+    // around them belongs to the control too. Stacked HUD neighbours are 42px
+    // apart, so their horizontal targets meet without overlapping.
+    const circle = !label && !opts.caption && typeof opts.drawIcon === 'function';
+    const padX = circle ? Math.max(0, (44 - w) / 2) : opts.stacked ? Math.max(0, (42 - w) / 2) : 0;
+    const padY = circle ? Math.max(0, (44 - h) / 2) : 0;
+    buttons.push({ x: x-padX, y: y-padY, w: w+padX*2, h: h+padY*2, onClick });
     ctx.save();
     drawRoundRect(ctx, x, y, w, h, opts.radius || 12);
     ctx.fillStyle = opts.bg || 'rgba(255, 250, 238, 0.94)';
@@ -903,11 +909,11 @@ function createGameScene(canvas, state, audio) {
       const tabCols = row ? REG_SPECIES.length-6 : 6;
       const tabW = (mw - 32 - (tabCols - 1)*5) / tabCols;
       const active = regForm.species === sp.key;
-      addButton(mx + 16 + col * (tabW + 5), my + 94 + row * 30, tabW, 25, sp.label, () => {
+      addButton(mx + 16 + col * (tabW + 5), my + 94 + row * 30, tabW, 29, sp.label, () => {
         regForm.species = sp.key;
       }, {
         radius: 8,
-        fontSize: 11,
+        fontSize: 12,
         bg: active ? '#6f9c54' : '#f4eedb',
         border: active ? '#598241' : '#dfd5b8',
         color: active ? '#ffffff' : '#4e5d44',
@@ -1043,7 +1049,7 @@ function createGameScene(canvas, state, audio) {
     ctx.fillStyle = '#6c7660';
     ctx.font = '400 12px sans-serif';
     ctx.fillText(fit(describeSave(state), mw - 36), mx + 18, my + 58);
-    ctx.fillText('备份含照片和寄语，请妥善保管剪贴板', mx + 18, my + 78);
+    ctx.fillText(fit('备份含照片和寄语，请妥善保管剪贴板', mw - 36), mx + 18, my + 78);
 
     const bw = (mw - 48) / 2;
     const by = my + 106;
@@ -1657,7 +1663,7 @@ function createGameScene(canvas, state, audio) {
     const cols = 4;
     const gap = 8;
     const cardW = (view.w - 32 - (cols - 1) * gap) / cols;
-    const cardH = compact ? Math.max(24,Math.min(32,Math.floor((gapBelow-66)/3))) : 38;
+    const cardH = compact ? Math.max(28,Math.min(34,Math.floor((gapBelow-66)/3))) : 38;
     const ordered = state.pets.filter(p => isMine(state,p)).concat(state.pets.filter(p => !isMine(state,p)));
     const pages = Math.ceil(ordered.length / 12);
     const selected = ordered.findIndex(p => p.id === wishSelectedPetId);
@@ -1721,7 +1727,7 @@ function createGameScene(canvas, state, audio) {
       ctx.fillStyle = '#3a4c30';
       ctx.font = '700 14px sans-serif';
       ctx.fillText(fit(`${selWishPet.name} · ${statusText}`, view.w - 58), view.w / 2, panelY + (compact?19:32));
-      ctx.fillStyle = '#7b856f';
+      ctx.fillStyle = '#5d6b50';
       ctx.font = '400 12px sans-serif';
       ctx.fillText(
         fit('祝福 '+(selWishPet.counts.bless||0)+' 句 · 暖光 '+(selWishPet.counts.incense||0)+' 次 · 信物 '+selWishPet.keepsakes.length+' 件',view.w-52),
