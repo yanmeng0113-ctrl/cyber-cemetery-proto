@@ -207,3 +207,51 @@ test('an ordinary action never claims success if storage fails', () => {
   assert.match(notices.at(-1), /未能保存/);
   assert.equal(adapter.readSave().muted, false);
 });
+
+test('narrow save menu warns before export and never copies embedded photo data', async t => {
+  t.mock.method(adapter, 'getViewport', () => ({width: 320, height: 568, dpr: 2, safeTop: 24, safeBottom: 0}));
+  const labels = [];
+  const ctx = new Proxy({fillText: (text, x, y) => labels.push({text, x, y})}, {
+    get: (target, key) => target[key] || (() => {}),
+  });
+  const state = adapter.readSave();
+  state.pets[0].photoPath = '/test/local.jpg';
+  state.pets[1].photo = 'data:image/png;base64,AAAA';
+  state.pets.forEach(p => { p.mine = true; p.name = '一个很长很长很长的名字'; });
+  let copied;
+  wx.setClipboardData = ({data, success}) => { copied = data; success(); };
+  t.after(() => { delete wx.setClipboardData; });
+  const scene = createGameScene({getContext: () => ctx}, state, adapter.createAudioManager());
+  scene.render(0);
+  scene.handleTap(225, 46);
+  scene.render(1);
+  const warning = labels.find(item => item.text.includes('不含照片原图'));
+  const keep = labels.find(item => item.text.includes('保留原档'));
+  const button = labels.find(item => item.text === '导出进度');
+  assert.ok(warning && keep && button);
+  assert.ok(warning.y < keep.y && keep.y < button.y);
+  assert.equal(copied, undefined);
+  assert.equal(reads, 0);
+  scene.handleTap(button.x, button.y);
+  await settle();
+  assert.doesNotMatch(copied, /data:image|base64/);
+  assert.equal(JSON.parse(copied).pets[0].photoPath, '/test/local.jpg');
+  assert.equal(state.pets[1].photo, 'data:image/png;base64,AAAA');
+  assert.match(notices.at(-1), /不含照片/);
+});
+
+test('import confirmation warns before replacing progress and allows cancellation', async t => {
+  let message;
+  t.mock.method(wx, 'showModal', ({content, success}) => {
+    message = content;
+    success({confirm: false});
+  });
+  const {tapImport, state} = openSaveMenu();
+  tapImport();
+  await settle();
+  assert.match(message, /覆盖当前进度/);
+  assert.match(message, /照片/);
+  assert.match(message, /保留原档/);
+  assert.equal(state.playerTotal, 2);
+  assert.equal(storage.has(BACKUP), false);
+});

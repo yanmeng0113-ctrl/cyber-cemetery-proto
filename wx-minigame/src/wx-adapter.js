@@ -421,7 +421,11 @@ function exportSaveToClipboard(stateObj) {
       return;
     }
     wx.setClipboardData({
-      data: JSON.stringify(stateObj),
+      // Keep local paths for same-device restore, never copy legacy inline photos.
+      data: JSON.stringify(stateObj, (key, value) => {
+        if (key === 'photo' || (typeof value === 'string' && /^data:image\//i.test(value))) return undefined;
+        return value;
+      }),
       success: () => resolve(true),
       fail: () => resolve(false),
     });

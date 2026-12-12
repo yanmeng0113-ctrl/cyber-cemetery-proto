@@ -275,10 +275,10 @@ function createGameScene(canvas, state, audio) {
         return;
       }
 
-      const summary = describeSave(imported);
+      const summary = shortName(describeSave(imported), 60);
       const ok = await wxAdapter.showConfirm(
         '确认替换当前存档？',
-        `即将导入：${summary}\n原存档会自动备份，是否继续？`
+        `导入将覆盖当前进度。微信导出的照片路径仅在原机有效，请保留原档和照片。\n即将导入：${summary}`
       );
       if (!ok) return;
 
@@ -301,7 +301,7 @@ function createGameScene(canvas, state, audio) {
       resetPlayerToHome();
       audio.setMuted(!!state.muted);
       mode = state.avatarChosen ? 'park' : 'title';
-      wxAdapter.showToast('园子存档已成功恢复');
+      wxAdapter.showToast('进度已成功恢复，请核对照片并保留原档');
     } catch (_) {
       wxAdapter.showToast('导入失败，请检查剪贴板和本地空间');
     } finally {
@@ -845,7 +845,7 @@ function createGameScene(canvas, state, audio) {
     buttons.push({ x: 0, y: 0, w: view.w, h: view.h, onClick: () => { saveModalOpen = false; } });
 
     const mw = view.w - 40;
-    const mh = 188;
+    const mh = 214;
     const mx = 20;
     const my = (view.h - mh) / 2;
 
@@ -866,26 +866,41 @@ function createGameScene(canvas, state, audio) {
     });
 
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = '#33482b';
     ctx.font = '700 16px sans-serif';
-    ctx.fillText('园子存档', mx + 18, my + 30);
+    ctx.fillText('园子存档 · 剪贴板', mx + 18, my + 28);
 
     ctx.fillStyle = '#6c7660';
     ctx.font = '400 12px sans-serif';
-    ctx.fillText(describeSave(state), mx + 18, my + 58);
-    ctx.fillText('左导出到剪贴板 · 右从剪贴板恢复', mx + 18, my + 78);
+    const summary = `${state.pets.length} 位宝贝 · 心意 ${state.playerTotal || 0}`;
+    ctx.fillText(shortName(summary, 19), mx + 18, my + 55);
+    ctx.fillStyle = '#765021';
+    ctx.font = '600 13px sans-serif';
+    ctx.fillText('导出仅含进度，不含照片原图。', mx + 18, my + 83);
+    ctx.fillText('换机前请保留原档和照片，勿清缓存。', mx + 18, my + 106);
 
     const bw = (mw - 48) / 2;
-    const by = my + 106;
+    const by = my + 134;
+    function labelledIcon(draw, label) {
+      return (c, cx, cy, s, col) => {
+        draw(c, cx, cy - 9, s, col);
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '600 12px sans-serif';
+        c.fillStyle = col;
+        c.fillText(label, cx, cy + 14);
+      };
+    }
     addButton(mx + 18, by, bw, 56, '', async () => {
       const ok = await wxAdapter.exportSaveToClipboard(state);
-      wxAdapter.showToast(ok ? '存档已复制到剪贴板' : '复制失败，请重试');
+      wxAdapter.showToast(ok ? '进度已复制，不含照片原图' : '复制失败，请重试');
       if (ok) saveModalOpen = false;
     }, {
       bg: '#eef7e7',
       border: '#8cb76f',
-      iconSize: 15,
-      drawIcon: (c, cx, cy, s, col) => icons.drawSaveIcon(c, cx, cy, s, col),
+      iconSize: 11,
+      drawIcon: labelledIcon(icons.drawSaveIcon, '导出进度'),
     });
 
     addButton(mx + 30 + bw, by, bw, 56, '', () => {
@@ -893,8 +908,8 @@ function createGameScene(canvas, state, audio) {
     }, {
       bg: '#fff4d6',
       border: '#dfb95e',
-      iconSize: 15,
-      drawIcon: (c, cx, cy, s, col) => icons.drawImportIcon(c, cx, cy, s, col),
+      iconSize: 11,
+      drawIcon: labelledIcon(icons.drawImportIcon, '导入进度'),
     });
   }
 
