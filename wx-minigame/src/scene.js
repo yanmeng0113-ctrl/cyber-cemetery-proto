@@ -107,6 +107,7 @@ function createGameScene(canvas, state, audio) {
   let selectedPlot = null;
   let selectedPet = null;
   let saveModalOpen = false;
+  let importing = false;
   let coatModalOpen = false;
   let coatSpeciesTab = 'cat';
   let regModalOpen = false;
@@ -200,8 +201,12 @@ function createGameScene(canvas, state, audio) {
 
   function persist() {
     const notices = checkMilestones(state);
+    if (!wxAdapter.writeSave(state)) {
+      wxAdapter.showToast('未能保存，进度仅在本次有效，请先导出');
+      return false;
+    }
     if (notices.length) wxAdapter.showToast(notices[0]);
-    wxAdapter.writeSave(state);
+    return true;
   }
 
   function vw() { return view.w / ZOOM; }
@@ -238,6 +243,8 @@ function createGameScene(canvas, state, audio) {
   }
 
   async function handleImportFromClipboard() {
+    if (importing || !saveModalOpen) return;
+    importing = true;
     try {
       const raw = await wxAdapter.readClipboard();
       let imported;
@@ -260,15 +267,17 @@ function createGameScene(canvas, state, audio) {
       );
       if (!ok) return;
 
-      // 将网页版导出的 data:image/... 转存进 USER_DATA_PATH，避免超过 Storage 单键 1MB 限制
-      for (const pet of imported.pets) {
-        if (!pet.photoPath && pet.photo) {
-          const savedPath = wxAdapter.persistDataUrlPhoto(pet.photo);
-          if (savedPath) pet.photoPath = savedPath;
-        }
-        delete pet.photo;
+      checkMilestones(imported);
+      const error = wxAdapter.commitImportedSave(imported, state);
+      if (error) {
+        wxAdapter.showToast(error);
+        return;
       }
 
+      pendingPickup = null;
+      pendingBlob = null;
+      wishSelectedPetId = null;
+      buttons = [];
       applyImportedState(state, imported);
       selectedPet = myHomePet(state);
       selectedPlot = null;
@@ -277,10 +286,11 @@ function createGameScene(canvas, state, audio) {
       resetPlayerToHome();
       audio.setMuted(!!state.muted);
       mode = state.avatarChosen ? 'park' : 'title';
-      persist();
       wxAdapter.showToast('园子存档已成功恢复');
     } catch (_) {
-      wxAdapter.showToast('读取剪贴板失败，请先复制存档串');
+      wxAdapter.showToast('导入失败，请检查剪贴板和本地空间');
+    } finally {
+      importing = false;
     }
   }
 
@@ -338,7 +348,7 @@ function createGameScene(canvas, state, audio) {
         wxAdapter.showToast('今天捡满 10 件啦，留些给园友吧');
       } else if (res && res.collected) {
         fx.spawn('collectBurst', player.x, player.y, 1.1, 'park');
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`捡到了 ${res.label}（心意 +1）`);
       }
     }
@@ -352,7 +362,7 @@ function createGameScene(canvas, state, audio) {
         pendingBlob = null;
         if (res && res.dispersed) {
           fx.spawn('collectBurst', bx, by, 1.3, 'park');
-          persist();
+          if (!persist()) return;
           wxAdapter.showToast('轻轻赶走了小团子，掉下一件礼物');
         }
       }
@@ -423,8 +433,8 @@ function createGameScene(canvas, state, audio) {
       state.avatarChosen = true;
       const ck = performDailyCheckin(state);
       mode = 'park';
-      persist();
       audio.startBgm();
+      if (!persist()) return;
       wxAdapter.showToast(ck ? `签到第 ${ck.total} 天 · ${ck.tierName}纪念石` : '欢迎来到星星小园');
     }, {
       bg: '#6f9c54',
@@ -626,7 +636,7 @@ function createGameScene(canvas, state, audio) {
     addButton(bx, topY, iconSize, iconSize, '', () => {
       state.muted = !state.muted;
       audio.setMuted(state.muted);
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(state.muted ? '已静音' : '已开启背景音乐');
     }, {
       radius: 17,
@@ -675,7 +685,7 @@ function createGameScene(canvas, state, audio) {
       player.destQ = [];
       fx.spawn('blessing', plot.x, plot.y, 1.5, 'park');
       ceremony = null;
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(`${pet.name} 已住进 ${plot.no} 号纪念石`);
     });
   }
@@ -787,7 +797,7 @@ function createGameScene(canvas, state, audio) {
       regModalOpen = false;
 
       if (regForm.prereg) {
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`${name} 已预登记进心愿小屋`);
       } else {
         triggerRainbowCeremony(pet, pl);
@@ -889,7 +899,7 @@ function createGameScene(canvas, state, audio) {
         pet.counts.starLamp += 1;
         grantCredit(state, 1);
         fx.spawn('blessing', pet.x, pet.y - 12, 1.2, 'park');
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`已为 ${pet.name} 点亮一盏星灯`);
       }, {
         bg: '#fff3cf',
@@ -901,7 +911,7 @@ function createGameScene(canvas, state, audio) {
       addButton(34 + bw, by, bw, 36, '', () => {
         pet.counts.flower += 1;
         grantCredit(state, 1);
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`为 ${pet.name} 留下一束鲜花`);
       }, {
         bg: '#fceef2',
@@ -1040,7 +1050,7 @@ function createGameScene(canvas, state, audio) {
         pet.species = coatSpeciesTab;
         pet.coat = item.key;
         if (prevSpecies !== coatSpeciesTab) syncSpeciesFurnish(pet);
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`已换为：${item.label}`);
       }, {
         radius: 21,
@@ -1132,7 +1142,7 @@ function createGameScene(canvas, state, audio) {
       pet.bowl = Math.min(3, (pet.bowl || 0) + 1);
       roomSoul.mode = 'toBowl';
       grantCredit(state, 1);
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(`${pet.name} 跑去食盆开心地吃小零食`);
     }, {
       bg: '#fff4d6',
@@ -1148,7 +1158,7 @@ function createGameScene(canvas, state, audio) {
       pet.counts.interact += 1;
       grantCredit(state, 1);
       roomSoul.mode = 'toFurn';
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(res.ok ? `在地板摆上了${res.label}` : '地板摆满 6 件玩具啦，先陪它玩会儿');
     }, {
       bg: '#eef7e7',
@@ -1176,7 +1186,7 @@ function createGameScene(canvas, state, audio) {
         const curIdx = OUTFIT_LIST.indexOf(pet.outfit || '');
         const nextOutfit = OUTFIT_LIST[(curIdx + 1) % OUTFIT_LIST.length];
         pet.outfit = nextOutfit;
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(nextOutfit ? `已戴上：${nextOutfit}` : '已取下配饰');
       }, {
         bg: '#fdf0f4',
@@ -1189,7 +1199,7 @@ function createGameScene(canvas, state, audio) {
       // [5] 切换基础 / 进阶家具套
       addButton(bx, by, bw, 44, '', () => {
         const styleName = cycleFurnishStyle(pet);
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast(`小屋已换上${styleName}`);
       }, {
         bg: '#f7f1e1',
@@ -1205,7 +1215,7 @@ function createGameScene(canvas, state, audio) {
       try {
         const savedPath = await wxAdapter.pickAndSavePhoto();
         pet.photoPath = savedPath;
-        persist();
+        if (!persist()) return;
         wxAdapter.showToast('照片已挂进小屋墙面相框');
       } catch (_) {
         wxAdapter.showToast('已取消选图');
@@ -1308,7 +1318,7 @@ function createGameScene(canvas, state, audio) {
       if (!selWishPet) return;
       selWishPet.counts.wish = (selWishPet.counts.wish || 0) + 1;
       grantCredit(state, 1);
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(`已为 ${selWishPet.name} 送出一句暖心祝福`);
     }, {
       bg: '#fceef2',
@@ -1330,7 +1340,7 @@ function createGameScene(canvas, state, audio) {
         p.counts.wish = (p.counts.wish || 0) + 1;
       }
       grantCredit(state, 3);
-      persist();
+      if (!persist()) return;
       wxAdapter.showToast(`星灯已点亮，全园 ${state.pets.length} 位宝贝都收到了祝福`);
     }, {
       bg: '#6f9c54',
@@ -1438,6 +1448,7 @@ function createGameScene(canvas, state, audio) {
   }
 
   function handleTap(x, y) {
+    if (importing) return;
     for (let i = buttons.length - 1; i >= 0; i--) {
       const b = buttons[i];
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {

@@ -3,6 +3,7 @@
  * 封装：视口/安全区、图片加载与分包路由、本地存档、隐私授权选图落盘、音频、键盘与弹窗。
  */
 
+const { validateSave } = require('./state');
 const SAVE_KEY = 'star_garden_wx_save_v1';
 const BACKUP_KEY = 'star_garden_wx_backup_v1';
 const PHOTO_SAVED_EDGE = 480;
@@ -132,37 +133,100 @@ function loadSubpackages(onEachLoaded) {
   return Promise.all([loadOne('extras'), loadOne('coats')]);
 }
 
+// Keep raw bytes for the backup. Never rotate a damaged primary over a healthy one.
+let loadedPrimary;
+let primaryValid = false;
+
+function readRaw(key) {
+  const data = wx.getStorageSync(key);
+  if (data == null || data === '') return '';
+  return typeof data === 'string' ? data : JSON.stringify(data);
+}
+
+function readSlot(key) {
+  const raw = readRaw(key);
+  if (!raw) return { raw, state: null };
+  try {
+    return { raw, state: validateSave(JSON.parse(raw)) };
+  } catch (_) {
+    return { raw, state: null };
+  }
+}
+
 function readSave() {
   if (!hasWx) return null;
+  loadedPrimary = undefined;
+  primaryValid = false;
   try {
-    const raw = wx.getStorageSync(SAVE_KEY);
-    if (raw && typeof raw === 'string') return JSON.parse(raw);
-    if (raw && typeof raw === 'object') return raw;
-  } catch (_) {
-    try {
-      const bak = wx.getStorageSync(BACKUP_KEY);
-      if (bak && typeof bak === 'string') return JSON.parse(bak);
-    } catch (__) {}
-  }
+    const main = readSlot(SAVE_KEY);
+    if (main.state) {
+      loadedPrimary = main.raw;
+      primaryValid = true;
+      return main.state;
+    }
+    const backup = readSlot(BACKUP_KEY);
+    if (backup.state || (!main.raw && !backup.raw)) {
+      loadedPrimary = main.raw;
+      if (backup.state) showToast('已从上次备份恢复园子');
+      return backup.state;
+    }
+  } catch (_) {}
+  // A transient read error must not let an empty session overwrite the real save.
+  showToast('旧档读取失败，已暂停保存，请重新打开');
   return null;
 }
 
-function writeSave(stateObj) {
-  if (!hasWx) return false;
+function encodeSave(state) {
+  const raw = JSON.stringify(state);
+  // A UTF-16 code unit contributes at most 3 UTF-8 bytes.
+  if (raw.length <= 300 * 1024) return raw;
+  let bytes = 0;
+  for (const char of raw) {
+    const cp = char.codePointAt(0);
+    bytes += cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+    if (bytes > 900 * 1024) throw new Error('save too large');
+  }
+  return raw;
+}
+
+function writeSave(stateObj, beforeImport = null) {
+  if (!hasWx || loadedPrimary === undefined) return false;
   try {
-    const raw = JSON.stringify(stateObj);
-    // 微信单 Key 上限 1MB，预留安全阈值 900KB
-    if (raw.length > 900 * 1024) {
-      return false;
-    }
-    const prev = wx.getStorageSync(SAVE_KEY);
-    if (prev) {
-      try { wx.setStorageSync(BACKUP_KEY, prev); } catch (_) {}
-    }
+    const raw = encodeSave(stateObj);
+    if (readRaw(SAVE_KEY) !== loadedPrimary) return false;
+    // On explicit replacement include any changes still held only in memory.
+    const snapshot = beforeImport ? encodeSave(beforeImport) : primaryValid ? loadedPrimary : '';
+    if (snapshot) wx.setStorageSync(BACKUP_KEY, snapshot);
     wx.setStorageSync(SAVE_KEY, raw);
+    loadedPrimary = raw;
+    primaryValid = true;
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+function commitImportedSave(imported, current) {
+  const staged = [];
+  let committed = false;
+  try {
+    for (const pet of imported.pets) {
+      if (pet.photo) {
+        const path = persistDataUrlPhoto(pet.photo);
+        if (!path) return '照片保存失败，未导入存档';
+        staged.push(path);
+        pet.photoPath = path;
+      }
+      delete pet.photo;
+    }
+    committed = writeSave(imported, current);
+    return committed ? null : '备份或保存失败，未导入存档';
+  } finally {
+    if (!committed) {
+      for (const path of staged) {
+        try { wx.getFileSystemManager().unlinkSync(path); } catch (_) {}
+      }
+    }
   }
 }
 
@@ -260,6 +324,7 @@ function pickAndSavePhoto() {
   });
 }
 
+let importPhotoSeq = 0;
 function persistDataUrlPhoto(dataUrl) {
   if (!hasWx || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
   const comma = dataUrl.indexOf(',');
@@ -269,7 +334,7 @@ function persistDataUrlPhoto(dataUrl) {
   try {
     const fs = wx.getFileSystemManager();
     const ext = dataUrl.indexOf('image/png') >= 0 ? 'png' : 'jpg';
-    const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`;
+    const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${++importPhotoSeq}.${ext}`;
     fs.writeFileSync(targetPath, b64, 'base64');
     return targetPath;
   } catch (_) {
@@ -417,6 +482,7 @@ module.exports = {
   loadSubpackages,
   readSave,
   writeSave,
+  commitImportedSave,
   initPrivacyListener,
   pickAndSavePhoto,
   persistDataUrlPhoto,
