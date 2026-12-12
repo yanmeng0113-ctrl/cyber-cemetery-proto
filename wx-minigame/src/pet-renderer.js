@@ -1,0 +1,141 @@
+/**
+ * 宠物小屋精绘渲染器（支持 149 套花色分包图集 + 6 种纸娃娃配饰 + 袜子猫穿着版）
+ */
+
+const wxAdapter = require('./wx-adapter');
+const {
+  COATPACKS,
+  OUTR,
+  OUTFIT_ANCH,
+  DEFAULT_COAT,
+} = require('./coats');
+
+const CATR = {
+  stand: [0, 0, 86, 96, 90],
+  walk1: [86, 0, 105, 96, 90],
+  walk2: [191, 0, 104, 96, 90],
+  standUp: [295, 0, 84, 96, 90],
+  lie: [379, 0, 137, 96, 90],
+  eat: [516, 0, 151, 96, 90],
+  sit: [667, 0, 94, 96, 90],
+};
+
+const DOGR = {
+  stand: [0, 0, 80, 96, 90],
+  walk1: [80, 0, 86, 96, 90],
+  walk2: [166, 0, 86, 96, 90],
+  standUp: [252, 0, 80, 96, 90],
+  lie: [332, 0, 124, 96, 90],
+  eat: [456, 0, 129, 96, 90],
+  sit: [585, 0, 100, 96, 90],
+};
+
+const BIRDR = {
+  side0: [0, 0, 70, 80, 74],
+  hop: [70, 0, 72, 80, 74],
+  peck: [142, 0, 74, 80, 74],
+  front: [216, 0, 66, 80, 74],
+  puff: [282, 0, 100, 80, 74],
+  sit: [382, 0, 85, 80, 74],
+};
+
+function drawOutfit(ctx, pet, table, group, imgOutfit, only) {
+  if (!pet.outfit || !table || !wxAdapter.isImageReady(imgOutfit)) return;
+  const T = table[group] || table.side;
+  if (!T) return;
+  const o = pet.outfit;
+
+  const drawOne = (key, a) => {
+    const r = OUTR[key];
+    if (!r) return;
+    ctx.save();
+    ctx.translate(a[0], a[1]);
+    if (a[3]) ctx.rotate(a[3]);
+    const h = r[3] * (a[2] / r[2]);
+    const dy = key === 'star' ? h * 0.16 : 0;
+    ctx.drawImage(imgOutfit, r[0], r[1], r[2], r[3], -a[2] / 2, -h / 2 + dy, a[2], h);
+    ctx.restore();
+  };
+
+  const drawKey = (key) => {
+    if (only && only.indexOf(key) < 0) return;
+    const a = T[key];
+    if (!a) return;
+    if (Array.isArray(a[0])) {
+      for (const one of a) drawOne(key, one);
+    } else {
+      drawOne(key, a);
+    }
+  };
+
+  if (o.indexOf('袜') >= 0) drawKey('socks');
+  if (o.indexOf('项圈') >= 0 || o.indexOf('毛衣') >= 0) drawKey('collar');
+  if (o.indexOf('围巾') >= 0) drawKey('scarf');
+  if (o.indexOf('蝴蝶结') >= 0) drawKey('bow');
+  if (o.indexOf('帽') >= 0) drawKey('hat');
+  if (o.indexOf('星星') >= 0) drawKey('star');
+}
+
+function drawHousePet(ctx, pet, footX, footY, now, assets) {
+  const species = pet.species || 'cat';
+  const isBird = species === 'bird';
+  const pose = isBird
+    ? ((Math.floor(now / 3600) % 2 === 0) ? 'front' : 'sit')
+    : ((Math.floor(now / 3600) % 2 === 0) ? 'stand' : 'standUp');
+
+  const coatKey = (pet.coat && COATPACKS[pet.coat]) ? pet.coat : (DEFAULT_COAT[species] || 'cat-short-tabby');
+  const packRects = COATPACKS[coatKey];
+  const rCoat = packRects && (packRects[pose] || packRects.stand || packRects.front || Object.values(packRects)[0]);
+  const coatImg = wxAdapter.subpackageState.coats
+    ? wxAdapter.loadImage(`assets/v65/coats/${coatKey}.webp`)
+    : null;
+
+  const scaleFactor = 1.05;
+  ctx.save();
+  ctx.translate(footX, footY);
+  ctx.scale(scaleFactor, scaleFactor);
+
+  // 地毯投影
+  ctx.fillStyle = 'rgba(80, 62, 34, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 36, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const wornCatSocks = species === 'cat' && !pet.coat && pet.outfit && pet.outfit.indexOf('袜') >= 0 && wxAdapter.isImageReady(assets.imgCatOutfit);
+
+  if (!wornCatSocks && coatImg && wxAdapter.isImageReady(coatImg) && rCoat) {
+    const K = isBird ? 96 / 80 : 120 / 96;
+    ctx.drawImage(coatImg, rCoat[0], rCoat[1], rCoat[2], rCoat[3], (-rCoat[2] * K) / 2, -rCoat[4] * K, rCoat[2] * K, rCoat[3] * K);
+  } else if (wornCatSocks && CATR[pose]) {
+    const r = CATR[pose];
+    const K = 120 / 96;
+    ctx.drawImage(assets.imgCatOutfit, r[0], r[1], r[2], r[3], (-r[2] * K) / 2, -r[4] * K, r[2] * K, r[3] * K);
+  } else {
+    // 分包未就绪时使用主包图集平滑兜底
+    const spImg = species === 'dog' ? assets.imgDog : species === 'bird' ? assets.imgBird : species === 'cat' ? assets.imgCat : assets.imgLegacy;
+    const rectMap = species === 'dog' ? DOGR : species === 'bird' ? BIRDR : species === 'cat' ? CATR : null;
+    if (wxAdapter.isImageReady(spImg)) {
+      if (rectMap) {
+        const r = rectMap[pose] || rectMap.stand || rectMap.front;
+        const K = isBird ? 96 / 80 : 120 / 96;
+        ctx.drawImage(spImg, r[0], r[1], r[2], r[3], (-r[2] * K) / 2, -r[4] * K, r[2] * K, r[3] * K);
+      } else {
+        ctx.drawImage(spImg, 0, 0, 32, 32, -48, -96, 96, 96);
+      }
+    }
+  }
+
+  const anchTable = (species === 'cat' || species === 'dog')
+    ? OUTFIT_ANCH.quad
+    : (species === 'bird' ? OUTFIT_ANCH.bird : (OUTFIT_ANCH[species] || OUTFIT_ANCH.newp));
+  const anchGroup = isBird
+    ? (pose === 'puff' ? 'puff' : pose === 'front' ? 'front' : 'side')
+    : (pose === 'standUp' ? 'standUp' : 'side');
+  drawOutfit(ctx, pet, anchTable, anchGroup, assets.imgOutfit, wornCatSocks ? ['collar', 'scarf', 'bow', 'hat', 'star'] : null);
+
+  ctx.restore();
+}
+
+module.exports = {
+  drawHousePet,
+};

@@ -267,12 +267,87 @@ function drawSparkleIcon(ctx, cx, cy, r, color) {
   ctx.restore();
 }
 
+function drawImportIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 1.75);
+  // 向上箭头从托盘导入
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r * 0.35);
+  ctx.lineTo(cx, cy - r * 0.72);
+  ctx.moveTo(cx - r * 0.38, cy - r * 0.34);
+  ctx.lineTo(cx, cy - r * 0.75);
+  ctx.lineTo(cx + r * 0.38, cy - r * 0.34);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.76, cy + r * 0.25);
+  ctx.lineTo(cx - r * 0.76, cy + r * 0.72);
+  ctx.lineTo(cx + r * 0.76, cy + r * 0.72);
+  ctx.lineTo(cx + r * 0.76, cy + r * 0.25);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPaletteIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 1.7);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.82, 0.25 * Math.PI, 1.85 * Math.PI);
+  ctx.quadraticCurveTo(cx + r * 0.35, cy + r * 0.15, cx + r * 0.56, cy + r * 0.56);
+  ctx.stroke();
+  const dots = [
+    [-0.36, -0.25, '#e89a4a'],
+    [0.05, -0.45, '#ea8ca6'],
+    [0.42, -0.15, '#72a863'],
+    [-0.35, 0.26, '#7ba7d7'],
+  ];
+  for (const [dx, dy, col] of dots) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(cx + r * dx, cy + r * dy, r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBowIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 1.7);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx - r * 0.8, cy - r * 0.48);
+  ctx.lineTo(cx - r * 0.8, cy + r * 0.48);
+  ctx.closePath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + r * 0.8, cy - r * 0.48);
+  ctx.lineTo(cx + r * 0.8, cy + r * 0.48);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = '#ea8ca6';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPlusIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 2.2);
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.65, cy);
+  ctx.lineTo(cx + r * 0.65, cy);
+  ctx.moveTo(cx, cy - r * 0.65);
+  ctx.lineTo(cx, cy + r * 0.65);
+  ctx.stroke();
+  ctx.restore();
+}
+
 module.exports = {
   drawHeart,
   drawMapIcon,
   drawHomeIcon,
   drawMusicIcon,
   drawSaveIcon,
+  drawImportIcon,
   drawBackIcon,
   drawCloseIcon,
   drawLampIcon,
@@ -282,4 +357,7 @@ module.exports = {
   drawPawIcon,
   drawCameraIcon,
   drawSparkleIcon,
+  drawPaletteIcon,
+  drawBowIcon,
+  drawPlusIcon,
 };

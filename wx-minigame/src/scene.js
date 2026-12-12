@@ -1,10 +1,19 @@
 /**
  * 《星星小园》微信小游戏核心场景渲染与纯 Canvas UI（零 DOM 依赖）
- * 支持：封面与角色选择、春樱园全景漫步、50 纪念石位、点亮星灯、献花、进屋探望、上传照片、心愿小屋、全园缩略图。
+ * 支持：封面与角色选择、春樱园全景漫步、50 纪念石位、登记自家宝贝、点亮星灯、献花、
+ * 进屋探望、照片相框、149 套花色与 6 种配饰换装、心愿小屋、全园缩略图、存档导出与安全导入。
  */
 
 const wxAdapter = require('./wx-adapter');
 const icons = require('./icons');
+const {
+  COAT_LABEL,
+  OUTFIT_LIST,
+  SPECIES_LIST,
+  DEFAULT_COAT,
+  getSpeciesCoats,
+} = require('./coats');
+const { drawHousePet } = require('./pet-renderer');
 const {
   WORLD,
   WISH_HOUSE,
@@ -16,6 +25,9 @@ const {
   onWishHouse,
   isMine,
   myHomePet,
+  parseSave,
+  saveSignature,
+  describeSave,
 } = require('./state');
 const { clamp, buildPath } = require('./pathfinding');
 
@@ -54,6 +66,11 @@ function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function applyImportedState(target, imported) {
+  for (const key of Object.keys(target)) delete target[key];
+  Object.assign(target, imported);
+}
+
 function createGameScene(canvas, state, audio) {
   const ctx = canvas.getContext('2d');
   const vp = wxAdapter.getViewport();
@@ -68,7 +85,10 @@ function createGameScene(canvas, state, audio) {
   let activePet = null;
   let selectedPlot = null;
   let selectedPet = null;
-  let buttons = []; // 每帧重建的可点击按钮热区
+  let saveModalOpen = false;
+  let coatModalOpen = false;
+  let coatSpeciesTab = 'cat';
+  let buttons = [];
 
   const player = {
     x: 3050,
@@ -79,11 +99,19 @@ function createGameScene(canvas, state, audio) {
     destQ: [],
   };
 
-  const home = myHomePet(state);
-  if (home) {
-    player.x = home.x;
-    player.y = home.y + 56;
+  function resetPlayerToHome() {
+    const home = myHomePet(state);
+    if (home) {
+      player.x = home.x;
+      player.y = home.y + 56;
+    } else {
+      player.x = 3050;
+      player.y = 1990;
+    }
+    player.destQ = [];
+    player.moving = false;
   }
+  resetPlayerToHome();
 
   // 主包资源
   const imgCover = wxAdapter.loadImage('assets/v65/cover.webp');
@@ -95,6 +123,18 @@ function createGameScene(canvas, state, audio) {
   const imgDog = wxAdapter.loadImage('assets/v65/pets/dog.webp');
   const imgBird = wxAdapter.loadImage('assets/v65/pets/bird.webp');
   const imgLegacy = wxAdapter.loadImage('assets/v65/pets/legacy.webp');
+  const imgCatOutfit = wxAdapter.loadImage('assets/v65/pets/cat-outfit.webp');
+  const imgOutfit = wxAdapter.loadImage('assets/v65/outfits.webp');
+  const imgPhotoFrame = wxAdapter.loadImage('assets/v65/photo-frame.webp');
+
+  const houseAssets = {
+    imgCat,
+    imgDog,
+    imgBird,
+    imgLegacy,
+    imgCatOutfit,
+    imgOutfit,
+  };
 
   const avatarImgs = {
     a1: wxAdapter.loadImage('assets/v65/avatars/a1.webp'),
@@ -103,7 +143,7 @@ function createGameScene(canvas, state, audio) {
     a4: wxAdapter.loadImage('assets/v65/avatars/a4.webp'),
   };
 
-  // 分包资源（加载完 extras 分包后自动可用）
+  // 分包资源
   let imgWishExt = null;
   let imgWishRoom = null;
   function refreshExtraImages() {
@@ -148,8 +188,55 @@ function createGameScene(canvas, state, audio) {
     ctx.restore();
   }
 
+  async function handleImportFromClipboard() {
+    try {
+      const raw = await wxAdapter.readClipboard();
+      let imported;
+      try {
+        imported = parseSave(raw);
+      } catch (_) {
+        wxAdapter.showToast('剪贴板里不是有效的园子存档');
+        return;
+      }
+
+      if (saveSignature(imported) === saveSignature(state)) {
+        wxAdapter.showToast('剪贴板和当前存档一样，无需导入');
+        return;
+      }
+
+      const summary = describeSave(imported);
+      const ok = await wxAdapter.showConfirm(
+        '确认替换当前存档？',
+        `即将导入：${summary}\n原存档会自动备份，是否继续？`
+      );
+      if (!ok) return;
+
+      // 将网页版导出的 data:image/... 转存进 USER_DATA_PATH，避免超过 Storage 单键 1MB 限制
+      for (const pet of imported.pets) {
+        if (!pet.photoPath && pet.photo) {
+          const savedPath = wxAdapter.persistDataUrlPhoto(pet.photo);
+          if (savedPath) pet.photoPath = savedPath;
+        }
+        delete pet.photo;
+      }
+
+      applyImportedState(state, imported);
+      selectedPet = myHomePet(state);
+      selectedPlot = null;
+      activePet = null;
+      saveModalOpen = false;
+      resetPlayerToHome();
+      audio.setMuted(!!state.muted);
+      mode = state.avatarChosen ? 'park' : 'title';
+      persist();
+      wxAdapter.showToast('园子存档已成功恢复');
+    } catch (_) {
+      wxAdapter.showToast('读取剪贴板失败，请先复制存档串');
+    }
+  }
+
   function update(dt) {
-    if (mode !== 'park') return;
+    if (mode !== 'park' || saveModalOpen) return;
     if (player.destQ.length > 0) {
       const target = player.destQ[0];
       const dx = target.x - player.x;
@@ -260,12 +347,10 @@ function createGameScene(canvas, state, audio) {
     ctx.scale(ZOOM, ZOOM);
     ctx.translate(-cam.x, -cam.y);
 
-    // 1. 园区全景底图
     if (wxAdapter.isImageReady(imgPark)) {
       ctx.drawImage(imgPark, 0, 0, WORLD.w, WORLD.h);
     }
 
-    // 2. 按 Y 排序绘制空纪念石位与已登记纪念石
     const occ = new Map();
     for (const p of state.pets) {
       if (p.status !== 'memorial') continue;
@@ -318,7 +403,6 @@ function createGameScene(canvas, state, audio) {
           ctx.ellipse(pet.x, pet.y + 15, 44, 11, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // 星灯火焰（最多 5 盏）
         const lampCount = Math.min(5, (pet.counts && pet.counts.starLamp) || 0);
         if (lampCount > 0 && wxAdapter.isImageReady(imgCandle)) {
           for (let i = 0; i < lampCount; i++) {
@@ -333,7 +417,6 @@ function createGameScene(canvas, state, audio) {
       }
     }
 
-    // 3. 心愿小屋（位于东南角樱花树旁）
     if (wxAdapter.isImageReady(imgWishExt)) {
       const w = 390;
       const h = (imgWishExt.height / imgWishExt.width) * w;
@@ -343,7 +426,6 @@ function createGameScene(canvas, state, audio) {
       ctx.fillRect(WISH_HOUSE.x - 120, WISH_HOUSE.y - 180, 240, 180);
     }
 
-    // 4. 主角四向动画
     ctx.fillStyle = 'rgba(60, 50, 20, 0.22)';
     ctx.beginPath();
     ctx.ellipse(player.x, player.y + 17, 15, 5, 0, 0, Math.PI * 2);
@@ -359,7 +441,6 @@ function createGameScene(canvas, state, audio) {
 
     ctx.restore();
 
-    // 5. 清晰叠加文字（不受低倍缩影响）
     ctx.textAlign = 'center';
     ctx.font = '700 14px sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
@@ -386,7 +467,7 @@ function createGameScene(canvas, state, audio) {
       }
     }
 
-    // 6. 顶部单排极简图标 HUD（避开右上角微信胶囊按钮，一排整齐排列）
+    // 顶部单排极简图标 HUD（避开右上角微信胶囊按钮，一排整齐排列）
     const topY = view.safeTop + 6;
     const pillH = 34;
     const badgeW = 62;
@@ -441,17 +522,80 @@ function createGameScene(canvas, state, audio) {
     });
     bx += iconSize + gap;
 
-    addButton(bx, topY, iconSize, iconSize, '', async () => {
-      const ok = await wxAdapter.exportSaveToClipboard(state);
-      wxAdapter.showToast(ok ? '存档已复制到剪贴板' : '复制失败，请重试');
+    addButton(bx, topY, iconSize, iconSize, '', () => {
+      saveModalOpen = !saveModalOpen;
     }, {
       radius: 17,
-      bg: 'rgba(255, 250, 238, 0.9)',
+      bg: saveModalOpen ? '#eef6e5' : 'rgba(255, 250, 238, 0.9)',
+      border: saveModalOpen ? '#6f9c54' : '#c9be9e',
       drawIcon: (c, cx, cy, s, col) => icons.drawSaveIcon(c, cx, cy, s, col),
     });
 
-    // 7. 底部上下文交互条
-    drawBottomActionBar();
+    if (saveModalOpen) {
+      drawSaveModal();
+    } else {
+      drawBottomActionBar();
+    }
+  }
+
+  function drawSaveModal() {
+    ctx.fillStyle = 'rgba(28, 36, 26, 0.48)';
+    ctx.fillRect(0, 0, view.w, view.h);
+    // 拦截点击透传到底层园区
+    buttons.push({ x: 0, y: 0, w: view.w, h: view.h, onClick: () => { saveModalOpen = false; } });
+
+    const mw = view.w - 40;
+    const mh = 188;
+    const mx = 20;
+    const my = (view.h - mh) / 2;
+
+    buttons.push({ x: mx, y: my, w: mw, h: mh, onClick: () => {} });
+    drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fillStyle = '#fffbf1';
+    ctx.fill();
+    ctx.strokeStyle = '#d7cda9';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    addButton(mx + mw - 42, my + 12, 30, 30, '', () => {
+      saveModalOpen = false;
+    }, {
+      radius: 15,
+      iconSize: 9,
+      drawIcon: (c, cx, cy, s, col) => icons.drawCloseIcon(c, cx, cy, s, col),
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#33482b';
+    ctx.font = '700 16px sans-serif';
+    ctx.fillText('园子存档', mx + 18, my + 30);
+
+    ctx.fillStyle = '#6c7660';
+    ctx.font = '400 12px sans-serif';
+    ctx.fillText(describeSave(state), mx + 18, my + 58);
+    ctx.fillText('左导出到剪贴板 · 右从剪贴板恢复', mx + 18, my + 78);
+
+    const bw = (mw - 48) / 2;
+    const by = my + 106;
+    addButton(mx + 18, by, bw, 56, '', async () => {
+      const ok = await wxAdapter.exportSaveToClipboard(state);
+      wxAdapter.showToast(ok ? '存档已复制到剪贴板' : '复制失败，请重试');
+      if (ok) saveModalOpen = false;
+    }, {
+      bg: '#eef7e7',
+      border: '#8cb76f',
+      iconSize: 15,
+      drawIcon: (c, cx, cy, s, col) => icons.drawSaveIcon(c, cx, cy, s, col),
+    });
+
+    addButton(mx + 30 + bw, by, bw, 56, '', () => {
+      handleImportFromClipboard();
+    }, {
+      bg: '#fff4d6',
+      border: '#dfb95e',
+      iconSize: 15,
+      drawIcon: (c, cx, cy, s, col) => icons.drawImportIcon(c, cx, cy, s, col),
+    });
   }
 
   function drawBottomActionBar() {
@@ -504,6 +648,8 @@ function createGameScene(canvas, state, audio) {
 
       addButton(44 + bw * 2, by, bw, 36, '', () => {
         activePet = pet;
+        coatModalOpen = false;
+        coatSpeciesTab = pet.species || 'cat';
         pet.counts.visits += 1;
         mode = 'house';
         persist();
@@ -532,37 +678,138 @@ function createGameScene(canvas, state, audio) {
       ctx.fillText(`一园 · ${pl.no} 号空纪念石`, 28, barY + 28);
       ctx.fillStyle = '#6c7660';
       ctx.font = '400 12px sans-serif';
-      ctx.fillText('这里安安静静的，可以登记你的小动物', 28, barY + 48);
+      ctx.fillText('这里安安静静的，点下方图标登记你的小动物', 28, barY + 48);
 
-      addButton(24, barY + 60, view.w - 48, 34, '在此登记我的宝贝', async () => {
+      addButton(view.w / 2 - 44, barY + 58, 88, 36, '', async () => {
         const name = await wxAdapter.promptText('', 12);
         if (!name) return;
         const pet = mkPet(name, 'cat', 'memorial', '#d9a45b', pl.x, pl.y, '思念长存', '永远记得你的样子。', true);
         pet.plot = pl.no;
+        pet.coat = DEFAULT_COAT.cat;
         state.pets.push(pet);
         state.myPetId = pet.id;
         selectedPlot = null;
         selectedPet = pet;
         persist();
         wxAdapter.showToast(`${name} 已住进 ${pl.no} 号纪念石`);
-      }, { bg: '#6f9c54', border: '#598241', color: '#ffffff', fontSize: 13 });
+      }, {
+        bg: '#6f9c54',
+        border: '#598241',
+        color: '#ffffff',
+        radius: 18,
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawPlusIcon(c, cx, cy, s, col),
+      });
     }
   }
 
-  function drawHouse() {
+  function drawCoatModal(pet) {
+    ctx.fillStyle = 'rgba(28, 36, 26, 0.5)';
+    ctx.fillRect(0, 0, view.w, view.h);
+    buttons.push({ x: 0, y: 0, w: view.w, h: view.h, onClick: () => { coatModalOpen = false; } });
+
+    const mw = view.w - 28;
+    const mh = Math.min(430, view.h - view.safeTop - view.safeBottom - 100);
+    const mx = 14;
+    const my = Math.max(view.safeTop + 56, (view.h - mh) / 2);
+
+    buttons.push({ x: mx, y: my, w: mw, h: mh, onClick: () => {} });
+    drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fillStyle = '#fffbf1';
+    ctx.fill();
+    ctx.strokeStyle = '#d7cda9';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    addButton(mx + mw - 42, my + 12, 30, 30, '', () => {
+      coatModalOpen = false;
+    }, {
+      radius: 15,
+      iconSize: 9,
+      drawIcon: (c, cx, cy, s, col) => icons.drawCloseIcon(c, cx, cy, s, col),
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#33482b';
+    ctx.font = '700 15px sans-serif';
+    const curLabel = (pet.coat && COAT_LABEL[pet.coat]) ? ` · ${COAT_LABEL[pet.coat]}` : '';
+    ctx.fillText(`品种与花色${curLabel}`, mx + 16, my + 28);
+
+    // 12 物种双排标签切换（紧贴顶部）
+    const tabCols = 6;
+    const tabW = (mw - 32 - (tabCols - 1) * 6) / tabCols;
+    const tabH = 26;
+    SPECIES_LIST.forEach((sp, idx) => {
+      const col = idx % tabCols;
+      const row = Math.floor(idx / tabCols);
+      const tx = mx + 16 + col * (tabW + 6);
+      const ty = my + 48 + row * (tabH + 6);
+      const active = coatSpeciesTab === sp.key;
+      addButton(tx, ty, tabW, tabH, sp.label, () => {
+        coatSpeciesTab = sp.key;
+      }, {
+        radius: 8,
+        fontSize: 11,
+        bg: active ? '#6f9c54' : '#f4eedb',
+        border: active ? '#598241' : '#dfd5b8',
+        color: active ? '#ffffff' : '#4e5d44',
+      });
+    });
+
+    // 该物种下的全部花色色块（最多展示 24 个）
+    const coats = getSpeciesCoats(coatSpeciesTab).slice(0, 24);
+    const cols = 6;
+    const cellSize = 42;
+    const gapX = (mw - 32 - cols * cellSize) / (cols - 1);
+    const gridY = my + 118;
+
+    coats.forEach((item, idx) => {
+      const c = idx % cols;
+      const r = Math.floor(idx / cols);
+      const cx = mx + 16 + c * (cellSize + gapX);
+      const cy = gridY + r * (cellSize + 10);
+      if (cy + cellSize > my + mh - 14) return;
+      const selected = pet.coat === item.key;
+
+      addButton(cx, cy, cellSize, cellSize, '', () => {
+        pet.species = coatSpeciesTab;
+        pet.coat = item.key;
+        persist();
+        wxAdapter.showToast(`已换为：${item.label}`);
+      }, {
+        radius: 21,
+        bg: item.hex,
+        border: selected ? '#3f692b' : '#cfc5a7',
+        borderWidth: selected ? 3 : 1.5,
+      });
+
+      if (selected) {
+        ctx.fillStyle = '#3f692b';
+        ctx.beginPath();
+        ctx.arc(cx + cellSize - 6, cy + 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  function drawHouse(now) {
     ctx.fillStyle = '#f5ecd5';
     ctx.fillRect(0, 0, view.w, view.h);
 
+    let roomTop = view.safeTop + 56;
+    let roomH = view.h * 0.45;
     if (wxAdapter.isImageReady(imgRoom)) {
-      const scale = Math.min(view.w / imgRoom.width, (view.h * 0.58) / imgRoom.height);
+      const scale = Math.min(view.w / imgRoom.width, (view.h * 0.56) / imgRoom.height);
       const dw = imgRoom.width * scale;
       const dh = imgRoom.height * scale;
-      ctx.drawImage(imgRoom, (view.w - dw) / 2, view.safeTop + 56, dw, dh);
+      roomH = dh;
+      ctx.drawImage(imgRoom, (view.w - dw) / 2, roomTop, dw, dh);
     }
 
     const pet = activePet || state.pets[0];
     const topY = view.safeTop + 8;
     addButton(12, topY, 36, 36, '', () => {
+      coatModalOpen = false;
       mode = 'park';
     }, {
       radius: 18,
@@ -575,24 +822,38 @@ function createGameScene(canvas, state, audio) {
     ctx.font = '700 17px sans-serif';
     ctx.fillText(`${pet.name} 的小屋`, view.w / 2, topY + 22);
 
-    // 若已上传本地照片则显示在画框区，否则绘制默认宠物精灵
-    const centerY = view.safeTop + view.h * 0.36;
+    // 1. 墙面正中相框区（只展示已上传照片，绝不遮挡地毯上的活宠物）
+    const frameSize = 76;
+    const frameX = view.w / 2 - frameSize / 2;
+    const frameY = roomTop + 18;
     if (pet.photoPath) {
       const pImg = wxAdapter.loadImage(pet.photoPath);
+      drawRoundRect(ctx, frameX - 5, frameY - 5, frameSize + 10, frameSize + 10, 10);
+      ctx.fillStyle = '#e7d5b1';
+      ctx.fill();
+      ctx.strokeStyle = '#a88d62';
+      ctx.lineWidth = 2;
+      ctx.stroke();
       if (wxAdapter.isImageReady(pImg)) {
         ctx.save();
-        drawRoundRect(ctx, view.w / 2 - 58, centerY - 58, 116, 116, 16);
+        drawRoundRect(ctx, frameX, frameY, frameSize, frameSize, 6);
         ctx.clip();
-        ctx.drawImage(pImg, view.w / 2 - 58, centerY - 58, 116, 116);
+        ctx.drawImage(pImg, frameX, frameY, frameSize, frameSize);
         ctx.restore();
       }
-    } else {
-      const spImg = pet.species === 'dog' ? imgDog : pet.species === 'bird' ? imgBird : pet.species === 'cat' ? imgCat : imgLegacy;
-      if (wxAdapter.isImageReady(spImg)) {
-        ctx.drawImage(spImg, 0, 0, Math.min(80, spImg.width), Math.min(96, spImg.height), view.w / 2 - 44, centerY - 44, 88, 96);
-      }
+    } else if (wxAdapter.isImageReady(imgPhotoFrame)) {
+      ctx.save();
+      ctx.globalAlpha = 0.86;
+      ctx.drawImage(imgPhotoFrame, frameX, frameY, frameSize, frameSize);
+      ctx.restore();
     }
 
+    // 2. 地毯上的宠物（花色分包 + 6 种配饰 + 姿势切换）
+    const footX = view.w / 2;
+    const footY = roomTop + roomH - 12;
+    drawHousePet(ctx, pet, footX, footY, now, houseAssets);
+
+    // 3. 底部互动与换装面板
     const panelY = view.h - view.safeBottom - 178;
     drawRoundRect(ctx, 16, panelY, view.w - 32, 160, 18);
     ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
@@ -603,14 +864,26 @@ function createGameScene(canvas, state, audio) {
     ctx.fillStyle = '#4e5d44';
     ctx.font = '400 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`“${pet.line || '一直在花园里等你来看我。'}”`, view.w / 2, panelY + 34);
+    ctx.fillText(`“${pet.line || '一直在花园里等你来看我。'}”`, view.w / 2, panelY + 32);
+
+    const coatName = pet.coat && COAT_LABEL[pet.coat] ? COAT_LABEL[pet.coat] : '';
+    const outfitText = pet.outfit ? ` · ${pet.outfit}` : '';
     ctx.fillStyle = '#7b856f';
     ctx.font = '400 12px sans-serif';
-    ctx.fillText(`喂食 ${pet.counts.fed} 次 · 陪玩 ${pet.counts.interact} 次 · 探望 ${pet.counts.visits} 次`, view.w / 2, panelY + 58);
+    ctx.fillText(
+      `喂食 ${pet.counts.fed} · 陪玩 ${pet.counts.interact} · 探望 ${pet.counts.visits}${coatName ? ' · ' + coatName : ''}${outfitText}`,
+      view.w / 2,
+      panelY + 56
+    );
 
-    const bw = (view.w - 72) / 3;
+    const mine = isMine(state, pet);
+    const btnCount = mine ? 5 : 3;
+    const gap = 8;
+    const bw = (view.w - 52 - (btnCount - 1) * gap) / btnCount;
     const by = panelY + 86;
-    addButton(26, by, bw, 44, '', () => {
+    let bx = 26;
+
+    addButton(bx, by, bw, 44, '', () => {
       pet.counts.fed += 1;
       grantCredit(state, 1);
       persist();
@@ -618,11 +891,12 @@ function createGameScene(canvas, state, audio) {
     }, {
       bg: '#fff4d6',
       border: '#dfb95e',
-      iconSize: 13,
+      iconSize: 12,
       drawIcon: (c, cx, cy, s, col) => icons.drawBowlIcon(c, cx, cy, s, col),
     });
+    bx += bw + gap;
 
-    addButton(36 + bw, by, bw, 44, '', () => {
+    addButton(bx, by, bw, 44, '', () => {
       pet.counts.interact += 1;
       grantCredit(state, 1);
       persist();
@@ -630,11 +904,39 @@ function createGameScene(canvas, state, audio) {
     }, {
       bg: '#eef7e7',
       border: '#8cb76f',
-      iconSize: 13,
+      iconSize: 12,
       drawIcon: (c, cx, cy, s, col) => icons.drawPawIcon(c, cx, cy, s, col),
     });
+    bx += bw + gap;
 
-    addButton(46 + bw * 2, by, bw, 44, '', async () => {
+    if (mine) {
+      addButton(bx, by, bw, 44, '', () => {
+        coatSpeciesTab = pet.species || 'cat';
+        coatModalOpen = true;
+      }, {
+        bg: '#e9f3fb',
+        border: '#9cc1df',
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawPaletteIcon(c, cx, cy, s, col),
+      });
+      bx += bw + gap;
+
+      addButton(bx, by, bw, 44, '', () => {
+        const curIdx = OUTFIT_LIST.indexOf(pet.outfit || '');
+        const nextOutfit = OUTFIT_LIST[(curIdx + 1) % OUTFIT_LIST.length];
+        pet.outfit = nextOutfit;
+        persist();
+        wxAdapter.showToast(nextOutfit ? `已戴上：${nextOutfit}` : '已取下配饰');
+      }, {
+        bg: '#fdf0f4',
+        border: '#e2b2c0',
+        iconSize: 12,
+        drawIcon: (c, cx, cy, s, col) => icons.drawBowIcon(c, cx, cy, s, col),
+      });
+      bx += bw + gap;
+    }
+
+    addButton(bx, by, bw, 44, '', async () => {
       try {
         const savedPath = await wxAdapter.pickAndSavePhoto();
         pet.photoPath = savedPath;
@@ -646,9 +948,13 @@ function createGameScene(canvas, state, audio) {
     }, {
       bg: '#f4eefc',
       border: '#b8a0d9',
-      iconSize: 13,
+      iconSize: 12,
       drawIcon: (c, cx, cy, s, col) => icons.drawCameraIcon(c, cx, cy, s, col),
     });
+
+    if (coatModalOpen) {
+      drawCoatModal(pet);
+    }
   }
 
   function drawWishHouse() {
@@ -742,7 +1048,6 @@ function createGameScene(canvas, state, audio) {
       ctx.fillRect(mapX, mapY, mapW, mapH);
     }
 
-    // 标出已登记纪念石、心愿小屋和玩家当前位置
     for (const pet of state.pets) {
       if (pet.status !== 'memorial') continue;
       const px = mapX + (pet.x / WORLD.w) * mapW;
@@ -767,7 +1072,6 @@ function createGameScene(canvas, state, audio) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 地图点击跳转区域
     buttons.push({
       x: mapX,
       y: mapY,
@@ -789,13 +1093,12 @@ function createGameScene(canvas, state, audio) {
 
     if (mode === 'title') drawTitle();
     else if (mode === 'park') drawPark(now);
-    else if (mode === 'house') drawHouse();
+    else if (mode === 'house') drawHouse(now);
     else if (mode === 'wishHouse') drawWishHouse();
     else if (mode === 'map') drawMiniMap();
   }
 
   function handleTap(x, y) {
-    // 优先命中 UI 按钮（倒序命中顶层）
     for (let i = buttons.length - 1; i >= 0; i--) {
       const b = buttons[i];
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
@@ -804,12 +1107,11 @@ function createGameScene(canvas, state, audio) {
       }
     }
 
-    if (mode !== 'park') return;
+    if (mode !== 'park' || saveModalOpen) return;
     const cam = camera();
     const wx = cam.x + x / ZOOM;
     const wy = cam.y + y / ZOOM;
 
-    // 1. 点击心愿小屋
     if (onWishHouse(wx, wy)) {
       if (Math.hypot(player.x - WISH_HOUSE.x, player.y - WISH_HOUSE.y) < 360) {
         mode = 'wishHouse';
@@ -822,7 +1124,6 @@ function createGameScene(canvas, state, audio) {
       return;
     }
 
-    // 2. 点击已登记纪念石
     const hitPet = state.pets.find((p) => p.status === 'memorial' && Math.hypot(p.x - wx, p.y - wy) < 68);
     if (hitPet) {
       selectedPet = hitPet;
@@ -831,7 +1132,6 @@ function createGameScene(canvas, state, audio) {
       return;
     }
 
-    // 3. 点击空纪念石位
     const occNos = new Set(state.pets.filter((p) => p.status === 'memorial').map((p) => p.plot));
     const hitPlot = PLOTS.find((pl) => !occNos.has(pl.no) && Math.hypot(pl.x - wx, pl.y - wy) < 58);
     if (hitPlot) {
@@ -841,7 +1141,6 @@ function createGameScene(canvas, state, audio) {
       return;
     }
 
-    // 4. 点击普通地面行走
     selectedPet = null;
     selectedPlot = null;
     player.destQ = buildPath(player.x, player.y, wx, wy);

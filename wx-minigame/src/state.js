@@ -52,6 +52,8 @@ function mkPet(name, species, status, color, x, y, dates, line, mine = false) {
     line,
     mine,
     plot: null,
+    coat: '',
+    outfit: '',
     photoPath: null, // 微信本地用户目录文件路径，不塞 Base64 进 Storage
     stoneTier: 0,
     lastWishDate: '',
@@ -124,6 +126,9 @@ function normalizeState(raw) {
       p.counts = { fed: 0, starLamp: 0, flower: 0, wish: 0, interact: 0, visits: 0 };
     }
     if (p.counts.candle && !p.counts.starLamp) p.counts.starLamp = p.counts.candle;
+    if (typeof p.coat !== 'string') p.coat = '';
+    if (typeof p.outfit !== 'string') p.outfit = '';
+    if (typeof p.species !== 'string' || !p.species) p.species = 'cat';
     if (p.status !== 'memorial') continue;
     if (p.plot && PLOTS[p.plot - 1] && !used.has(p.plot)) {
       const pl = PLOTS[p.plot - 1];
@@ -181,6 +186,83 @@ function myHomePet(state) {
   return ms.find((p) => p.id === state.myPetId) || ms[0];
 }
 
+function safeNonNegInt(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function validateSave(obj) {
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.pets)) {
+    throw new Error('bad save');
+  }
+  const clean = JSON.parse(JSON.stringify(obj));
+  clean.pets = clean.pets.filter((pet) => pet && typeof pet === 'object');
+  const ids = new Set();
+  if (!clean.pets.length || !clean.pets.every((pet) => {
+    if ((typeof pet.id !== 'string' && !Number.isSafeInteger(pet.id)) || pet.id === '' || ids.has(pet.id)) return false;
+    ids.add(pet.id);
+    return ['alive', 'prereg', 'memorial'].includes(pet.status);
+  })) {
+    throw new Error('invalid pet records');
+  }
+  const invSrc = (clean.inv && typeof clean.inv === 'object' && !Array.isArray(clean.inv)) ? clean.inv : {};
+  clean.inv = {
+    food: safeNonNegInt(invSrc.food !== undefined ? invSrc.food : 5),
+    starLamp: safeNonNegInt(invSrc.starLamp !== undefined ? invSrc.starLamp : invSrc.candle),
+    flower: safeNonNegInt(invSrc.flower !== undefined ? invSrc.flower : 5),
+  };
+  clean.playerTotal = safeNonNegInt(clean.playerTotal);
+  clean.creditToday = safeNonNegInt(clean.creditToday);
+  clean.creditDate = typeof clean.creditDate === 'string' ? clean.creditDate.slice(0, 20) : '';
+  clean.wishHouseDate = typeof clean.wishHouseDate === 'string' ? clean.wishHouseDate.slice(0, 20) : '';
+  clean.avatar = ['a1', 'a2', 'a3', 'a4'].includes(clean.avatar) ? clean.avatar : 'a1';
+  clean.avatarChosen = !!clean.avatarChosen;
+  clean.muted = !!clean.muted;
+
+  for (const pet of clean.pets) {
+    const c = (pet.counts && typeof pet.counts === 'object') ? pet.counts : {};
+    pet.counts = {
+      fed: safeNonNegInt(c.fed),
+      starLamp: safeNonNegInt(c.starLamp !== undefined ? c.starLamp : c.candle),
+      flower: safeNonNegInt(c.flower),
+      wish: safeNonNegInt(c.wish !== undefined ? c.wish : (c.pray || c.bless)),
+      interact: safeNonNegInt(c.interact),
+      visits: safeNonNegInt(c.visits),
+    };
+    for (const key of ['name', 'line', 'dates', 'species', 'coat', 'outfit']) {
+      pet[key] = String(pet[key] ?? '').slice(0, 120);
+    }
+    if (!pet.name) pet.name = '未命名的宝贝';
+    if (!pet.species) pet.species = 'cat';
+    if (pet.photoPath != null && typeof pet.photoPath !== 'string') pet.photoPath = null;
+    if (pet.photo != null && (typeof pet.photo !== 'string' || !pet.photo.startsWith('data:image/'))) {
+      pet.photo = null;
+    }
+    delete pet._img;
+  }
+  return normalizeState(clean);
+}
+
+function parseSave(rawText) {
+  if (typeof rawText !== 'string' || rawText.trim().length < 2) {
+    throw new Error('empty save');
+  }
+  return validateSave(JSON.parse(rawText));
+}
+
+function saveSignature(state) {
+  return JSON.stringify(state, (key, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map((k) => [k, value[k]]));
+  });
+}
+
+function describeSave(state) {
+  const own = state.pets.filter((p) => isMine(state, p)).map((p) => p.name);
+  const lamps = state.pets.reduce((sum, p) => sum + ((p.counts && p.counts.starLamp) || 0), 0);
+  return `${own.length ? own.join('、') : '暂未登记自家宝贝'} · ${state.pets.length} 位宝贝 · 星灯 ${lamps} 次 · 心意 ${state.playerTotal || 0}`;
+}
+
 module.exports = {
   WORLD,
   BRIDGE,
@@ -196,4 +278,8 @@ module.exports = {
   onWishHouse,
   isMine,
   myHomePet,
+  validateSave,
+  parseSave,
+  saveSignature,
+  describeSave,
 };

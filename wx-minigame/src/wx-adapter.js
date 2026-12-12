@@ -203,6 +203,16 @@ function pickAndSavePhoto() {
           reject(new Error('未获取到照片文件'));
           return;
         }
+        const saveLocal = (srcPath) => {
+          try {
+            const fs = wx.getFileSystemManager();
+            const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}.jpg`;
+            fs.saveFileSync(srcPath, targetPath);
+            resolve(targetPath);
+          } catch (err) {
+            reject(err);
+          }
+        };
         const img = wx.createImage();
         img.onload = () => {
           const w = img.width || 480;
@@ -215,6 +225,19 @@ function pickAndSavePhoto() {
           g.fillStyle = '#ffffff';
           g.fillRect(0, 0, tw, th);
           g.drawImage(img, 0, 0, tw, th);
+          if (typeof off.toTempFilePath === 'function') {
+            off.toTempFilePath({
+              fileType: 'jpg',
+              quality: 0.85,
+              width: tw,
+              height: th,
+              destWidth: tw,
+              destHeight: th,
+              success: (out) => saveLocal((out && out.tempFilePath) || tempFilePath),
+              fail: () => saveLocal(tempFilePath),
+            });
+            return;
+          }
           try {
             const compressedTmp = off.toTempFilePathSync({
               fileType: 'jpg',
@@ -224,25 +247,44 @@ function pickAndSavePhoto() {
               destWidth: tw,
               destHeight: th,
             });
-            const fs = wx.getFileSystemManager();
-            const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}.jpg`;
-            fs.saveFileSync(compressedTmp, targetPath);
-            resolve(targetPath);
+            saveLocal(compressedTmp);
           } catch (_) {
-            // 兜底直接保存原压缩图
-            try {
-              const fs = wx.getFileSystemManager();
-              const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}.jpg`;
-              fs.saveFileSync(tempFilePath, targetPath);
-              resolve(targetPath);
-            } catch (err) {
-              reject(err);
-            }
+            saveLocal(tempFilePath);
           }
         };
         img.onerror = () => reject(new Error('照片读取失败，请换一张 JPG/PNG 照片'));
         img.src = tempFilePath;
       },
+      fail: (err) => reject(err),
+    });
+  });
+}
+
+function persistDataUrlPhoto(dataUrl) {
+  if (!hasWx || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return null;
+  const b64 = dataUrl.slice(comma + 1);
+  if (!b64 || b64.length > 900 * 1024) return null;
+  try {
+    const fs = wx.getFileSystemManager();
+    const ext = dataUrl.indexOf('image/png') >= 0 ? 'png' : 'jpg';
+    const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`;
+    fs.writeFileSync(targetPath, b64, 'base64');
+    return targetPath;
+  } catch (_) {
+    return null;
+  }
+}
+
+function readClipboard() {
+  return new Promise((resolve, reject) => {
+    if (!hasWx || typeof wx.getClipboardData !== 'function') {
+      reject(new Error('当前环境不支持读取剪贴板'));
+      return;
+    }
+    wx.getClipboardData({
+      success: (res) => resolve((res && res.data) || ''),
       fail: (err) => reject(err),
     });
   });
@@ -377,6 +419,8 @@ module.exports = {
   writeSave,
   initPrivacyListener,
   pickAndSavePhoto,
+  persistDataUrlPhoto,
+  readClipboard,
   showToast,
   showConfirm,
   promptText,
