@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: game-regression-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +20,7 @@ concurrency:
 jobs:
   regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       TZ: Asia/Shanghai
       GARDEN_EVIDENCE: regression-evidence
@@ -34,10 +38,11 @@ jobs:
           node --test tests/*.test.js | tee "$GARDEN_EVIDENCE/node.log"
           node tests/wx_save_transactions.js "$GARDEN_EVIDENCE/transactions" | tee "$GARDEN_EVIDENCE/transactions.log"
       - name: Install isolated browser test runtime
+        id: browser_runtime
         run: |
           python3 -m venv "$RUNNER_TEMP/star-garden-python"
           "$RUNNER_TEMP/star-garden-python/bin/python" -m pip install playwright==1.62.0
-          "$RUNNER_TEMP/star-garden-python/bin/python" -m playwright install --with-deps chromium chrome
+          "$RUNNER_TEMP/star-garden-python/bin/python" -m playwright install --with-deps chromium chrome webkit
       - name: Dialog interaction and compact-screen regressions
         run: |
           source "$RUNNER_TEMP/star-garden-python/bin/activate"
@@ -68,6 +73,40 @@ jobs:
           python -B tests/h5_park_saves.py | tee "$GARDEN_EVIDENCE/park-saves.log"
           python -B tests/wish_export.py --out "$GARDEN_EVIDENCE/wish-export" --browser chrome | tee "$GARDEN_EVIDENCE/wish-export.log"
           python -B tests/test_h5_wx_roundtrip.py --output "$GARDEN_EVIDENCE/roundtrip" | tee "$GARDEN_EVIDENCE/roundtrip.log"
+      - name: Mobile WebKit and Chromium touch simulation
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/h5_mobile_simulation.py --out "$GARDEN_EVIDENCE/mobile" | tee "$GARDEN_EVIDENCE/mobile.log"
+      - name: WeChat Canvas gameplay simulation
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/wx_play.py "$GARDEN_EVIDENCE/wx-play" | tee "$GARDEN_EVIDENCE/wx-play.log"
+      - name: WeChat compact-screen UI simulation
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/wx_release_ui.py "$GARDEN_EVIDENCE/wx-ui" | tee "$GARDEN_EVIDENCE/wx-ui.log"
+      - name: WeChat process-restart simulation
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/wx_cold_journey.py "$GARDEN_EVIDENCE/wx-cold" | tee "$GARDEN_EVIDENCE/wx-cold.log"
+      - name: Current release touch layout regression
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/h5_touch_layout.py --out "$GARDEN_EVIDENCE/touch-layout" | tee "$GARDEN_EVIDENCE/touch-layout.log"
+      - name: Current release WeChat hit target regression
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/wx_ui_polish.py "$GARDEN_EVIDENCE/wx-hit-targets" | tee "$GARDEN_EVIDENCE/wx-hit-targets.log"
+      - name: Verify both production sites match the tested source
+        if: github.ref == 'refs/heads/main'
+        run: |
+          python -B tests/verify_web_release.py --out "$GARDEN_EVIDENCE/production" | tee "$GARDEN_EVIDENCE/production.log"
       - name: Retain regression evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
