@@ -5,11 +5,28 @@
 
 const SAVE_KEY = 'star_garden_wx_save_v1';
 const BACKUP_KEY = 'star_garden_wx_backup_v1';
+const RESTORE_KEY = 'star_garden_wx_before_import_v1';
 const PHOTO_SAVED_EDGE = 480;
 
 const hasWx = typeof wx !== 'undefined';
 
 const imageCache = new Map();
+const recentTextures = new Map();
+let photoSerial = 0;
+const failedPackages = new Set();
+let blockedSave = false;
+let backupInUse = false;
+let saveFailed = false;
+
+function menuRect() {
+  try {
+    if (hasWx && wx.getMenuButtonBoundingClientRect) {
+      const r = wx.getMenuButtonBoundingClientRect();
+      if (r && r.left > 0 && r.bottom > r.top) return r;
+    }
+  } catch (_) {}
+  return null;
+}
 const subpackageState = {
   extras: false,
   coats: false,
@@ -73,96 +90,237 @@ function createOffscreenCanvas(w, h) {
 
 function loadImage(rawPath, onLoad) {
   const resolved = resolveAssetPath(rawPath);
+  // Only the currently visible swatches and a few recently worn coats need decoded textures.
+  if (resolved.startsWith('subpackages/coats/') || isLocalPhoto(resolved)) {
+    recentTextures.delete(resolved);
+    recentTextures.set(resolved, true);
+    if (recentTextures.size > 32) {
+      const oldest = recentTextures.keys().next().value;
+      recentTextures.delete(oldest);
+      imageCache.delete(oldest);
+    }
+  }
   if (imageCache.has(resolved)) {
     const cached = imageCache.get(resolved);
     if (cached._loaded && onLoad) onLoad(cached);
     return cached;
   }
   const img = hasWx ? wx.createImage() : {};
+  img._path = resolved;
   img._loaded = false;
   img._failed = false;
   img._retries = 0;
-  img._path = resolved;
-  img.onload = () => {
-    img._loaded = true;
-    img._failed = false;
-    if (onLoad) onLoad(img);
+  let timer, generation = 0;
+  function request() {
+    const seq = ++generation;
+    clearTimeout(timer);
+    img._failed = img._loaded = false;
+    const done = () => {
+      if (seq !== generation) return false;
+      generation++;
+      clearTimeout(timer);
+      return true;
+    };
+    img.onload = () => {
+      if (!done()) return;
+      img._loaded = true;
+      if (onLoad) onLoad(img);
+    };
+    img.onerror = () => {
+      if (!done()) return;
+      if (img._retries < 2 && imageCache.get(resolved)===img) {
+        timer = setTimeout(request, 250 * ++img._retries);
+      } else img._failed = true;
+    };
+    // 某些解码失败没有回调。留给用户一次主动重试，不让旧计时器重写新状态。
+    timer = setTimeout(() => { if (done()) img._failed = true; }, 12000);
+    try { img.src = resolved; } catch (_) { img.onerror(); }
+  }
+  img._retry = () => {
+    if (!img._failed) return;
+    img._retries = 0;
+    request();
   };
-  img.onerror = () => {
-    if (img._retries < 2) {
-      img._retries += 1;
-      setTimeout(() => { img.src = resolved; }, 250 * img._retries);
-    } else {
-      img._failed = true;
-    }
-  };
-  img.src = resolved;
   imageCache.set(resolved, img);
+  request();
   return img;
 }
 
 function isImageReady(img) {
+  if (img && img._failed && !isLocalPhoto(img._path)) frameFailures.add(img);
   return !!(img && img._loaded && img.width > 0 && img.height > 0);
 }
 
-function loadSubpackages(onEachLoaded) {
+const frameFailures = new Set();
+const inFlight = new Map();
+function loadSubpackages(onEachLoaded, retry = false, only = '') {
   if (!hasWx || typeof wx.loadSubpackage !== 'function') {
-    subpackageState.extras = true;
-    subpackageState.coats = true;
+    subpackageState.extras = subpackageState.coats = true;
     if (onEachLoaded) onEachLoaded('all');
     return Promise.resolve();
   }
-  const loadOne = (name) => new Promise((resolve) => {
-    wx.loadSubpackage({
-      name,
-      success: () => {
+  const loadOne = name => {
+    if ((only && only!==name) || subpackageState[name]) return Promise.resolve(true);
+    if (inFlight.has(name)) return inFlight.get(name);
+    let resolve;
+    const task = new Promise(done => { resolve = done; });
+    inFlight.set(name, task);
+    const finish = success => {
+      if (inFlight.get(name)!==task) return;
+      inFlight.delete(name);
+      clearTimeout(timer);
+      if (success) {
         subpackageState[name] = true;
-        // 清理之前因分包未就绪而失败的图片缓存，便于自动重试
-        for (const [k, v] of imageCache.entries()) {
-          if (v._failed && k.startsWith(`subpackages/${name}/`)) {
-            imageCache.delete(k);
-          }
+        failedPackages.delete(name);
+        for (const [k, v] of imageCache) {
+          if (v._failed && k.startsWith('subpackages/'+name+'/')) v._retry();
         }
         if (onEachLoaded) onEachLoaded(name);
-        resolve(true);
-      },
-      fail: () => resolve(false),
-    });
-  });
-  return Promise.all([loadOne('extras'), loadOne('coats')]);
+      } else {
+        failedPackages.add(name);
+        if (!retry) setTimeout(() => {
+          if (failedPackages.has(name)) loadSubpackages(onEachLoaded,true,name);
+        },1500);
+      }
+      resolve(success);
+    };
+    const timer = setTimeout(() => finish(false), 15000);
+    try {
+      wx.loadSubpackage({ name, success:()=>finish(true), fail:()=>finish(false) });
+    } catch (_) { finish(false); }
+    return task;
+  };
+  return Promise.all([loadOne('extras'),loadOne('coats')]);
+}
+
+function isLocalPhoto(path) {
+  if (!hasWx || !wx.env || !wx.env.USER_DATA_PATH || typeof path !== 'string') return false;
+  const dir = wx.env.USER_DATA_PATH + '/';
+  return path.startsWith(dir) && /^pet_(?:photo|import)_\d+(?:_\d+)?\.(?:jpg|png|webp)$/.test(path.slice(dir.length));
+}
+
+function decodeStored(raw) {
+  const data = require('./state').validateSave(typeof raw === 'string' ? JSON.parse(raw) : raw);
+  for (const p of data.pets) {
+    if (p.photoPath && !isLocalPhoto(p.photoPath)) throw Error('Invalid local photo');
+  }
+  return data;
 }
 
 function readSave() {
   if (!hasWx) return null;
-  try {
-    const raw = wx.getStorageSync(SAVE_KEY);
-    if (raw && typeof raw === 'string') return JSON.parse(raw);
-    if (raw && typeof raw === 'object') return raw;
-  } catch (_) {
+  let invalid = false;
+  for (const key of [SAVE_KEY, BACKUP_KEY, RESTORE_KEY]) {
     try {
-      const bak = wx.getStorageSync(BACKUP_KEY);
-      if (bak && typeof bak === 'string') return JSON.parse(bak);
-    } catch (__) {}
+      const raw = wx.getStorageSync(key);
+      if (raw === '' || raw == null) continue;
+      const data = decodeStored(raw);
+      backupInUse = key !== SAVE_KEY;
+      blockedSave = false;
+      if (backupInUse) showToast('主存档异常，已从本机备份恢复');
+      return data;
+    } catch (_) { invalid = true; }
   }
+  blockedSave = invalid;
+  if (invalid) showToast('本机存档异常，已暂停覆盖，请导入备份');
   return null;
 }
 
-function writeSave(stateObj) {
-  if (!hasWx) return false;
+function readBeforeImport() {
+  try {
+    const raw = wx.getStorageSync(RESTORE_KEY);
+    return raw ? decodeStored(raw) : null;
+  } catch (_) { return null; }
+}
+
+function byteCount(text) {
+  let bytes = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    bytes += code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+  }
+  return bytes;
+}
+
+// Keep a distinct pre-import snapshot. A routine save must never rotate it away.
+function writeSave(stateObj, beforeImport = null) {
+  if (!hasWx || (blockedSave && !beforeImport)) { saveFailed = true; return false; }
   try {
     const raw = JSON.stringify(stateObj);
-    // 微信单 Key 上限 1MB，预留安全阈值 900KB
-    if (raw.length > 900 * 1024) {
-      return false;
-    }
+    if (byteCount(raw) > 900 * 1024) throw Error('Save too large');
     const prev = wx.getStorageSync(SAVE_KEY);
-    if (prev) {
-      try { wx.setStorageSync(BACKUP_KEY, prev); } catch (_) {}
+    const pendingKey = beforeImport ? RESTORE_KEY : BACKUP_KEY;
+    const previousSnapshot = beforeImport ? wx.getStorageSync(pendingKey) : null;
+    if (beforeImport) {
+      const snapshot = blockedSave && prev ? prev : JSON.stringify(beforeImport);
+      wx.setStorageSync(pendingKey, snapshot);
+    } else if (prev && !backupInUse && prev !== raw) {
+      wx.setStorageSync(pendingKey, prev);
     }
-    wx.setStorageSync(SAVE_KEY, raw);
+    try {
+      wx.setStorageSync(SAVE_KEY, raw);
+    } catch (e) {
+      if (beforeImport) wx.setStorageSync(pendingKey, previousSnapshot || '');
+      throw e;
+    }
+    backupInUse = blockedSave = saveFailed = false;
     return true;
   } catch (_) {
+    saveFailed = true;
     return false;
+  }
+}
+
+function discardNewPhoto(path) {
+  if (!isLocalPhoto(path)) return;
+  try { wx.getFileSystemManager().unlinkSync(path); } catch (_) {}
+  imageCache.delete(path);
+  recentTextures.delete(path);
+}
+
+function portableSave(state) {
+  const copy = JSON.parse(JSON.stringify(state));
+  for (const pet of copy.pets) {
+    if (pet.photoPath) {
+      if (!isLocalPhoto(pet.photoPath)) throw Error('Invalid photo');
+      const data = wx.getFileSystemManager().readFileSync(pet.photoPath, 'base64');
+      if (!data || data.length > 900 * 1024) throw Error('Photo unavailable');
+      const ext = pet.photoPath.split('.').pop();
+      pet.photo = 'data:image/' + (ext === 'jpg' ? 'jpeg' : ext) + ';base64,' + data;
+    }
+    delete pet.photoPath;
+  }
+  return copy;
+}
+
+async function stagePhotos(imported) {
+  const created = [];
+  try {
+    for (const pet of imported.pets) {
+      if (pet.photoPath && !pet.photo) throw Error('Missing image data');
+      pet.photoPath = null;
+      if (!pet.photo) continue;
+      const file = persistDataUrlPhoto(pet.photo);
+      if (!file) throw Error('Photo write failed');
+      created.push(file);
+      await new Promise((resolve, reject) => {
+        const img = wx.createImage();
+        const timer = setTimeout(() => reject(Error('Photo timeout')), 6000);
+        img.onload = () => {
+          clearTimeout(timer);
+          if (img.width && img.height) resolve();
+          else reject(Error('Empty image'));
+        };
+        img.onerror = () => { clearTimeout(timer); reject(Error('Invalid image')); };
+        img.src = file;
+      });
+      pet.photoPath = file;
+      delete pet.photo;
+    }
+    return created;
+  } catch (e) {
+    created.forEach(discardNewPhoto);
+    throw e;
   }
 }
 
@@ -171,7 +329,7 @@ function initPrivacyListener() {
   wx.onNeedPrivacyAuthorization((resolve) => {
     wx.showModal({
       title: '隐私保护提示',
-      content: '《星星小园》仅在您主动上传纪念照片时使用相册权限，照片只保存在本机小游戏目录，不上传至任何服务器。是否同意继续？',
+      content: '选择照片会访问相册，导入或导出存档会使用剪贴板。照片保存在本机，导出时会随存档复制。可在右上角菜单查看隐私保护指引。是否继续？',
       confirmText: '同意',
       cancelText: '暂不',
       success: (res) => {
@@ -188,17 +346,19 @@ function initPrivacyListener() {
 
 function pickAndSavePhoto() {
   return new Promise((resolve, reject) => {
-    if (!hasWx || typeof wx.chooseMedia !== 'function') {
+    if (!hasWx || (typeof wx.chooseMedia !== 'function' && typeof wx.chooseImage !== 'function')) {
       reject(new Error('当前环境不支持选图'));
       return;
     }
-    wx.chooseMedia({
+    const choose = typeof wx.chooseMedia === 'function' ? wx.chooseMedia : wx.chooseImage;
+    choose.call(wx, {
       count: 1,
       mediaType: ['image'],
-      sourceType: ['album', 'camera'],
+      sourceType: ['album'],
       sizeType: ['compressed'],
       success: (res) => {
-        const tempFilePath = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
+        const tempFilePath = (res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath) ||
+          (res.tempFilePaths && res.tempFilePaths[0]);
         if (!tempFilePath) {
           reject(new Error('未获取到照片文件'));
           return;
@@ -206,7 +366,7 @@ function pickAndSavePhoto() {
         const saveLocal = (srcPath) => {
           try {
             const fs = wx.getFileSystemManager();
-            const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}.jpg`;
+            const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}_${++photoSerial}.jpg`;
             fs.saveFileSync(srcPath, targetPath);
             resolve(targetPath);
           } catch (err) {
@@ -215,42 +375,28 @@ function pickAndSavePhoto() {
         };
         const img = wx.createImage();
         img.onload = () => {
-          const w = img.width || 480;
-          const h = img.height || 480;
-          const scale = Math.min(1, PHOTO_SAVED_EDGE / Math.max(w, h));
-          const tw = Math.max(1, Math.round(w * scale));
-          const th = Math.max(1, Math.round(h * scale));
-          const off = createOffscreenCanvas(tw, th);
-          const g = off.getContext('2d');
-          g.fillStyle = '#ffffff';
-          g.fillRect(0, 0, tw, th);
-          g.drawImage(img, 0, 0, tw, th);
-          if (typeof off.toTempFilePath === 'function') {
-            off.toTempFilePath({
-              fileType: 'jpg',
-              quality: 0.85,
-              width: tw,
-              height: th,
-              destWidth: tw,
-              destHeight: th,
-              success: (out) => saveLocal((out && out.tempFilePath) || tempFilePath),
-              fail: () => saveLocal(tempFilePath),
-            });
-            return;
-          }
           try {
-            const compressedTmp = off.toTempFilePathSync({
-              fileType: 'jpg',
-              quality: 0.85,
-              width: tw,
-              height: th,
-              destWidth: tw,
-              destHeight: th,
-            });
-            saveLocal(compressedTmp);
-          } catch (_) {
-            saveLocal(tempFilePath);
-          }
+            const w = img.width, h = img.height;
+            if (!w || !h) throw Error('无效图片');
+            const scale = Math.min(1, PHOTO_SAVED_EDGE / Math.max(w, h));
+            const tw = Math.max(1, Math.round(w * scale));
+            const th = Math.max(1, Math.round(h * scale));
+            const off = createOffscreenCanvas(tw, th);
+            const g = off.getContext('2d');
+            g.fillStyle = '#ffffff';
+            g.fillRect(0, 0, tw, th);
+            g.drawImage(img, 0, 0, tw, th);
+            const opts = {fileType: 'jpg', quality: 0.85, width: tw, height: th, destWidth: tw, destHeight: th};
+            if (typeof off.toTempFilePath === 'function') {
+              off.toTempFilePath({
+                ...opts,
+                success: out => out && out.tempFilePath ? saveLocal(out.tempFilePath) : reject(Error('图片压缩失败')),
+                fail: reject,
+              });
+            } else {
+              saveLocal(off.toTempFilePathSync(opts));
+            }
+          } catch (e) { reject(e); }
         };
         img.onerror = () => reject(new Error('照片读取失败，请换一张 JPG/PNG 照片'));
         img.src = tempFilePath;
@@ -261,15 +407,15 @@ function pickAndSavePhoto() {
 }
 
 function persistDataUrlPhoto(dataUrl) {
-  if (!hasWx || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+  if (!hasWx || typeof dataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(dataUrl)) return null;
   const comma = dataUrl.indexOf(',');
   if (comma < 0) return null;
   const b64 = dataUrl.slice(comma + 1);
   if (!b64 || b64.length > 900 * 1024) return null;
   try {
     const fs = wx.getFileSystemManager();
-    const ext = dataUrl.indexOf('image/png') >= 0 ? 'png' : 'jpg';
-    const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`;
+    const ext = dataUrl.startsWith('data:image/png') ? 'png' : dataUrl.startsWith('data:image/webp') ? 'webp' : 'jpg';
+    const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${++photoSerial}.${ext}`;
     fs.writeFileSync(targetPath, b64, 'base64');
     return targetPath;
   } catch (_) {
@@ -315,8 +461,9 @@ function showConfirm(title, content) {
 
 function promptText(defaultValue = '', maxLength = 20) {
   return new Promise((resolve) => {
-    if (!hasWx || typeof wx.showKeyboard !== 'function') {
-      resolve(defaultValue);
+    if (!hasWx || typeof wx.showKeyboard !== 'function' || typeof wx.onKeyboardConfirm !== 'function' || typeof wx.onKeyboardComplete !== 'function') {
+      showToast('当前环境不支持键盘输入');
+      resolve(null);
       return;
     }
     let finished = false;
@@ -328,7 +475,7 @@ function promptText(defaultValue = '', maxLength = 20) {
       if (finished) return;
       finished = true;
       cleanup();
-      wx.hideKeyboard();
+      if (typeof wx.hideKeyboard === 'function') wx.hideKeyboard();
       resolve((res && typeof res.value === 'string') ? res.value.trim() : '');
     };
     const onComplete = () => {
@@ -345,6 +492,7 @@ function promptText(defaultValue = '', maxLength = 20) {
       multiple: false,
       confirmHold: false,
       confirmType: 'done',
+      fail: onComplete,
     });
   });
 }
@@ -355,8 +503,10 @@ function exportSaveToClipboard(stateObj) {
       resolve(false);
       return;
     }
+    const data = JSON.stringify(portableSave(stateObj));
+    if (data.length > 8 * 1024 * 1024) { resolve(false); return; }
     wx.setClipboardData({
-      data: JSON.stringify(stateObj),
+      data,
       success: () => resolve(true),
       fail: () => resolve(false),
     });
@@ -370,6 +520,7 @@ function createAudioManager() {
   function startBgm() {
     if (!hasWx || muted || !subpackageState.extras) return;
     if (!bgm) {
+      if (typeof wx.createInnerAudioContext !== 'function') return;
       bgm = wx.createInnerAudioContext();
       bgm.src = resolveAssetPath('assets/v65/music.mp3');
       bgm.loop = true;
@@ -384,8 +535,6 @@ function createAudioManager() {
     if (!bgm) return;
     if (muted) {
       try { bgm.pause(); } catch (_) {}
-    } else {
-      startBgm();
     }
   }
 
@@ -407,6 +556,14 @@ function createAudioManager() {
 
 module.exports = {
   hasWx,
+  menuRect,
+  failedPackages,
+  frameFailures,
+  readBeforeImport,
+  discardNewPhoto,
+  portableSave,
+  stagePhotos,
+  saveFailed: () => saveFailed,
   subpackageState,
   resolveAssetPath,
   getViewport,

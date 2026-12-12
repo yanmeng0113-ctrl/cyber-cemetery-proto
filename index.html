@@ -149,6 +149,29 @@
   #houseActions { display:grid; grid-template-columns:1fr 1fr; }
   #houseActions button { width:100%; }
   #houseActions button:last-child { grid-column:span 2; }
+  #house { background:var(--card); }
+  #house .houseHead { padding:14px 18px; gap:12px; background:linear-gradient(120deg,#fffdf7,#f4ead6); }
+  #house .houseHead > div { min-width:0; }
+  #house .houseHead h3 { margin-bottom:5px; color:var(--pine); }
+  #house .houseHead p { max-width:610px; overflow-wrap:anywhere; }
+  #house #houseStats { padding:12px 18px; gap:6px; border-top:1px solid var(--line); }
+  #house #houseStats .chip { padding:4px 8px; font-size:12px; line-height:1.5; }
+  #houseStats .houseMemories { flex:1 0 100%; border-top:1px solid #ede3cd; margin-top:3px; padding-top:7px; }
+  #houseStats .houseMemories summary { color:var(--pine); font-size:12px; cursor:pointer; padding:3px 0; }
+  #houseStats .houseMemories > div { display:flex; flex-wrap:wrap; gap:6px; padding-top:7px; }
+  #house #houseActions { padding:10px 18px 18px; gap:8px; border-top:1px solid var(--line); background:#f7f2e6; }
+  #house #houseActions button { min-height:48px; background:#fffaf0; color:var(--pine); border:1px solid #d6c9aa; box-shadow:0 1px 2px #78634412; }
+  #house #houseActions button[data-act="feed"], #house #houseActions button[data-act="play"] { background:#e5eddd; border-color:#b9c8aa; }
+  .roomActionIcon { display:inline-block; width:32px; height:32px; flex:none; background-image:url("assets/v65/room-actions.webp"); background-size:300% 200%; background-repeat:no-repeat; }
+  #houseActions button[data-act="feed"], #houseActions button[data-act="play"] { background:#3e6046; }
+  .houseSceneHint { padding:9px 18px; font-size:12px; line-height:1.6; color:#665b43; background:#f5ecd9; border-top:1px solid #dfceb0; }
+  #soul { cursor:pointer; touch-action:pan-y; }
+  .houseStage { position:relative; background:#f4ead5; aspect-ratio:880/660; }
+  #house[data-room-ready="false"] #soul { visibility:hidden; }
+  #houseLoading { position:absolute; inset:0; margin:0; text-align:center; line-height:1.8; display:flex; align-items:center; justify-content:center; padding:24px; color:var(--pine); font:15px var(--serif); background:radial-gradient(ellipse at center,#fffaf0,#eee1c6); }
+  #houseLoading[hidden] { display:none; }
+  @media(min-width:700px) { #house #houseActions { grid-template-columns:repeat(3,minmax(0,1fr)); } #house #houseActions button:last-child { grid-column:auto; } }
+  @media(max-width:480px) { #house .houseHead { padding:12px; gap:9px; align-items:flex-start; } #house .houseHead img, #house .houseHead .emojiAvatar { width:44px!important; height:44px!important; border-radius:10px!important; font-size:22px; } #house .houseHead h3 { font-size:15px; line-height:1.5; } #house .houseHead p { font-size:11px; } #btnLeave { padding:8px 10px; min-height:40px; font-size:12px; } #house #houseStats { padding:10px 12px; } #houseActions { padding:10px 12px 16px; } .houseSceneHint { padding:8px 12px; } }
   #btnLeave { white-space:nowrap; }
   .setGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 6px; }
   .setGrid > button { width:100%; margin:0; }
@@ -237,6 +260,56 @@
   .mapTagSolo { position:absolute; transform:translate(-50%,-50%); font-size:10px; line-height:1.3; white-space:nowrap; background:rgba(253,246,233,.85); color:#5a6a58; padding:1px 6px; border-radius:7px; pointer-events:none; }
   #artRetry { position:fixed; z-index:240; right:12px; top:calc(8px + env(safe-area-inset-top)); }
   #artRetry[hidden] { display:none; }
+
+  #furnOverlay .furnCard {max-width:750px; padding:12px; max-height:94dvh;}
+  #layoutPreview {display:block;width:100%;height:auto;border-radius:12px;background:#f4ead5;cursor:pointer;touch-action:pan-y;}
+  #layoutHelp {font-size:13px;color:#665739;margin:8px 0;min-height:1.5em;}
+  #toySlots {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;}
+  #toySlots button, #furnList button {color:#344d32;background:#fffdf5;border:1px solid #d6c8a9;}
+  #toySlots button {min-width:0;min-height:48px;padding:4px;font-size:12px;line-height:1.5;}
+  #toySlots button[aria-pressed="true"],.furnOpt[aria-pressed="true"],.furnRemove[aria-pressed="true"] {outline:2px solid #547646;background:#e5efd8;}
+  #furnList fieldset {border:1px solid #d6c8a9;border-radius:10px;margin:10px 0;padding:8px;}
+  #furnList legend {font-size:13px;color:#4d6845;}
+  #furnList button {font-size:12px;min-height:44px;margin:3px;padding:6px 10px;}
+  #furnList .lockedFurn {font-size:12px;color:#837456;display:block;padding:5px;}
+
+  /* Keep logical 880x660 hit coordinates; show only the unchanged 660-square spring room. */
+  .houseStage {aspect-ratio:1;width:100%;max-width:660px;align-self:center;overflow:hidden;flex-shrink:0;}
+  .houseStage canvas#soul {width:133.333333%;max-width:none;margin-left:-16.666667%;}
+  #furnOverlay {padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+  #furnOverlay .furnCard {max-width:560px;width:100%;max-height:calc(100dvh - 16px - env(safe-area-inset-bottom));padding:12px;scroll-padding-bottom:82px;}
+  .layoutViewport {width:min(100%,50dvh);aspect-ratio:1;overflow:hidden;border-radius:12px;margin:0 auto;box-shadow:0 0 0 1px #d7c29a;}
+  #layoutPreview {width:133.333333%;max-width:none;margin-left:-16.666667%;border-radius:0;}
+  #layoutHelp {font-size:13px;font-weight:600;line-height:1.6;}
+  #toySlots {gap:6px;}
+  #toySlots button {font-size:12px;font-weight:600;min-height:54px;}
+  #toySlots button[aria-pressed="true"] {color:#fffef3;background:#496d3a;outline:2px solid #304c24;outline-offset:1px;}
+  #furnList button[aria-pressed="true"] {color:#304d25;font-weight:700;border-color:#4d703c;box-shadow:inset 0 0 0 1px #4d703c;}
+  .layoutActions {display:grid;grid-template-columns:1fr 1.4fr;gap:16px;position:sticky;bottom:-12px;margin:10px -12px -12px;padding:12px;background:#faf5e8;border-top:1px solid #e1d3b7;z-index:2;}
+  .layoutActions button {min-height:48px;font-size:14px;font-weight:600;}
+  #btnFurnClose {background:#fffdf5;color:#4c5a40;border:1px solid #c8bd9e;box-shadow:none;}
+  #btnFurnSave {background:#496d3a;color:#fffef3;border:1px solid #3a5b2e;}
+
+  #toySlots button {padding:4px 2px;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;}
+  #toySlots button br {display:none;}
+  .toySlotName {font-size:11px;white-space:nowrap;}
+  .gardenDialog { box-sizing:border-box; position:fixed; inset:0; width:min(94vw,480px); max-width:94vw; max-height:90vh; max-height:90dvh; margin:auto; padding:0; border:1px solid #cfbea0; border-radius:20px; background:#fffaee; color:#443a2e; box-shadow:0 20px 70px #20342055; overscroll-behavior:contain; }
+  .gardenDialog::backdrop { background:rgba(26,42,28,.64); }
+  .gardenDialog header { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1; padding:8px 14px; background:#f1efdb; border-bottom:1px solid #ded0ae; }
+  .gardenDialog h2 { font-size:18px; margin:0; color:#34593c; }
+  .gardenDialog p { font-size:13px; line-height:1.55; margin:10px 14px; }
+  .gardenDialog button { min-width:44px; min-height:44px; font-size:14px; cursor:pointer; border:1px solid #d6c8ac; border-radius:12px; color:#38563c; background:#fffdf6; padding:6px; }
+  .gardenDialog :focus-visible { outline:3px solid #8e611d; outline-offset:-3px; }
+  #coatSpecies,#coatSwatches { display:grid; gap:6px; margin:10px 12px 14px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #coatSwatches { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #coatSwatches canvas { display:block; flex:none; width:100%; height:68px; object-fit:contain; image-rendering:pixelated; margin:0 auto 4px; }
+  #coatSwatches button { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-width:0; padding:7px 4px; gap:2px; font-size:13px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; text-align:center; }
+  #coatSwatches button:disabled { opacity:.65; }
+  #coatSpecies [aria-pressed=true],#coatSwatches [aria-pressed=true],.gardenDialog .confirm { color:white; background:#416749; border-color:#416749; }
+  #transferText { width:calc(100% - 28px); margin:0 14px; resize:vertical; box-sizing:border-box; border:1px solid #d6c8ac; background:#fff; color:#403323; border-radius:10px; font-size:16px; padding:10px; height:clamp(92px,25vh,210px); overflow-wrap:anywhere; }
+  #transferAction { width:calc(100% - 28px); margin:0 14px 14px; }
+  #transferStatus { min-height:20px; color:#743f23; }
+  @media(max-height:480px) { #loadChoiceOverlay>div { max-height:80vh; overflow:auto; } }
 </style>
 </head>
 <body>
@@ -263,20 +336,23 @@
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心意 <b id="playerTotal">0</b> 次</span>
     <div class="msRow"><span id="msText">里程碑</span><div id="milestoneBar"><div id="milestoneFill"></div></div></div>
     <div class="drawerLabel">去处</div>
-    <button class="ghost" id="btnDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12.5v17H6z"/><path d="M9.5 7.5h6"/><path d="M9.5 11h6"/></svg> 碑名录</button>
+    <button class="ghost" id="btnDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12.5v17H6z"/><path d="M9.5 7.5h6"/><path d="M9.5 11h6"/></svg> 园友名录</button>
     <button class="ghost" id="btnMap"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 全园地图</button>
     <button class="ghost" id="btnBlessGo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg> 心愿小屋</button>
     <div class="drawerLabel">礼包与设置</div>
     <div class="setGrid">
     <button class="ghost span2" id="btnLoginGift"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5h15V20h-15z"/><path d="M3.5 6.5h17v4h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-3.8 0-4.8-1.1-4.8-2.4C7.2 2.6 9 2.2 10.2 3c1 .7 1.8 3.5 1.8 3.5z"/><path d="M12 6.5c3.8 0 4.8-1.1 4.8-2.4C16.8 2.6 15 2.2 13.8 3c-1 .7-1.8 3.5-1.8 3.5z"/></svg> <span id="giftLabel">领今日物资</span> · 粮×2 烛×2 花×1</button>
     <button class="ghost span2" id="btnCheckin"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16"/><path d="M8.5 3.8v3.4M15.5 3.8v3.4"/><path d="M9 15.2l2.2 2.2 4-4.2"/></svg> <span id="checkinLabel">陪伴签到</span> · <span id="tierProgress"></span></button>
-    <button class="ghost" id="btnPioneer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 21.5v-17"/><path d="M5.5 5h11l-2.6 3.5 2.6 3.5h-11"/></svg> 领创始礼包</button>
+    <button class="ghost" id="btnPioneer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 21.5v-17"/><path d="M5.5 5h11l-2.6 3.5 2.6 3.5h-11"/></svg> 领入园礼包</button>
     <button class="ghost" id="btnAvatar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg> 我的造型</button>
     <button class="ghost" id="btnMute" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.8v4.4h3.2L12 18.5v-13L7.2 9.8H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/></svg> <span id="muteLabel">声音开</span></button>
+    <p class="hintText span2" id="pioneerContents">入园礼包：粮×20、烛×20、衣服×3、玩具×1，每份存档可领一次。</p>
     </div><!-- /setGrid -->
     <details id="saveManagement"><summary>存档管理</summary><div class="setGrid">
         <button class="ghost" id="btnExport">导出存档（备份）</button>
         <button class="ghost" id="btnImport">导入存档文件</button>
+        <button class="ghost" id="btnCopyWechat">复制给微信</button>
+        <button class="ghost" id="btnPasteWechat">粘贴微信存档</button>
         <button class="ghost span2" id="btnRestore" hidden>恢复上次替换前的存档</button>
         <p class="sub span2">换设备或游戏入口前，可导出一份备份，到新入口导入。</p>
         <button class="resetLink span2" id="btnReset">重置本机存档…</button>
@@ -393,7 +469,7 @@
       <button class="ghost" id="btnConvert" style="display:none"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5a9 7.5 0 0 1 18 0"/><path d="M5.5 19.5v-2.6"/><path d="M12 19.5v-4"/><path d="M18.5 19.5v-2.6"/><path d="M2.5 19.5h19"/></svg> 送它过桥</button>
       <button id="btnRegHere" style="display:none">登记到这个纪念石位</button>
     </div>
-    <div class="row" id="tierRow" style="display:none;align-items:center;gap:6px"><span style="font-size:12px;color:#57685a">碑材质（签到解锁）</span><span id="tierBtns" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span></div>
+    <div class="row" id="tierRow" style="display:none;align-items:center;gap:6px"><span style="font-size:12px;color:#57685a">纪念石材质（签到解锁）</span><span id="tierBtns" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span></div>
   </div>
 
   <div id="house">
@@ -405,18 +481,19 @@
       </div>
       <button class="ghost" id="btnLeave" style="margin-left:auto">回园子里</button>
     </div>
-    <canvas id="soul" width="880" height="500"></canvas>
+    <div class="houseStage"><canvas id="soul" width="880" height="660" aria-label="宝贝的小屋，点食盆、水盆、玩具或家具可以陪它互动"></canvas><p id="houseLoading" role="status">正在收拾小屋，马上就好…</p></div>
+    <p class="houseSceneHint">点食盆、水盆、玩具或家具，陪它走过去用一用；点墙上的相框看照片。</p>
     <div id="houseStats"></div>
     <div id="houseActions">
-      <button data-act="feed"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.4 1.2-1.6 1.2-3"/><path d="M13.8 8.5c0-1.4 1.2-1.6 1.2-3"/></svg> 添粮</button>
+      <button data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
       <button data-act="candle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg> 点烛</button>
       <button data-act="flower"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg> 献花</button>
       <button data-act="pray"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心愿祝福</button>
-      <button data-act="play"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 2 11 2 15 0"/><path d="M5 15.5c4.5-2.2 9.5-2.2 14 0"/></svg> 陪它玩</button>
-      <button data-act="offer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5h15V20h-15z"/><path d="M3.5 6.5h17v4h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-3.8 0-4.8-1.1-4.8-2.4C7.2 2.6 9 2.2 10.2 3c1 .7 1.8 3.5 1.8 3.5z"/><path d="M12 6.5c3.8 0 4.8-1.1 4.8-2.4C16.8 2.6 15 2.2 13.8 3c-1 .7-1.8 3.5-1.8 3.5z"/></svg> 献上玩具</button>
-      <button data-act="dress" id="btnDress"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5L4 7.5l1.8 3 2.2-1.2v10h8v-10l2.2 1.2L20 7.5l-4.5-3a3.5 3.5 0 0 1-7 0z"/></svg> 换装（主人）</button>
-      <button id="btnFurn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4v7.5h11V4"/><path d="M6.5 11.5V20"/><path d="M17.5 11.5V20"/><path d="M6.5 15.5h11"/></svg> 换家具（主人）</button>
-      <button data-act="coat" id="btnCoat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8s6 6.3 6 10.2a6 6 0 1 1-12 0C6 10.1 12 3.8 12 3.8z"/></svg> 换毛色（主人）</button>
+      <button data-act="play"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 陪它玩</button>
+      <button data-act="offer"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 献上玩具</button>
+      <button data-act="dress" id="btnDress"><span class="roomActionIcon" style="background-position:0% 100%" aria-hidden="true"></span> 换装</button>
+      <button id="btnFurn"><span class="roomActionIcon" style="background-position:50% 100%" aria-hidden="true"></span> 换家具</button>
+      <button data-act="coat" id="btnCoat"><span class="roomActionIcon" style="background-position:100% 0%" aria-hidden="true"></span> 换花色</button>
     </div>
     <div id="blessBar">
       <span>给 <b id="blessName"></b> 送一句祝福：</span>
@@ -447,9 +524,9 @@
   </div>
   <div id="furnOverlay" role="dialog" aria-modal="true" aria-label="家具布置">
     <div class="furnCard">
-      <h2 style="margin:2px 0 6px;font-family:var(--serif);letter-spacing:.03em;display:flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4v7.5h11V4"/><path d="M6.5 11.5V20"/><path d="M17.5 11.5V20"/><path d="M6.5 15.5h11"/></svg> 换家具</h2>
-      <div id="furnList"></div>
-      <div class="row" style="margin-top:12px"><button id="btnFurnClose">完成</button></div>
+      <h2 style="margin:2px 0 6px;font-family:var(--serif);letter-spacing:.03em;display:flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4v7.5h11V4"/><path d="M6.5 11.5V20"/><path d="M17.5 11.5V20"/><path d="M6.5 15.5h11"/></svg> 布置小屋</h2>
+      <div class="layoutViewport"><canvas id="layoutPreview" width="880" height="660" aria-label="小屋布置预览，点击玩具位置移动或互换"></canvas></div><p id="layoutHelp" role="status"></p><div id="toySlots"></div><div id="furnList"></div>
+      <div class="layoutActions"><button id="btnFurnClose">取消</button><button id="btnFurnSave">保存布置</button></div>
     </div>
   </div>
     <div id="mapOverlay" role="dialog" aria-modal="true" aria-labelledby="mapHeading"><div class="mapCard">
@@ -463,12 +540,12 @@
   </div></div>
 
 
-  
+
 </div>
 
-  <div id="dirOverlay" role="dialog" aria-modal="true" aria-label="碑名录">
+  <div id="dirOverlay" role="dialog" aria-modal="true" aria-label="园友名录">
     <div class="furnCard">
-      <h2 style="margin:2px 0 6px;font-family:var(--serif);letter-spacing:.03em;display:flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12.5v17H6z"/><path d="M9.5 7.5h6"/><path d="M9.5 11h6"/></svg> 碑名录</h2>
+      <h2 style="margin:2px 0 6px;font-family:var(--serif);letter-spacing:.03em;display:flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12.5v17H6z"/><path d="M9.5 7.5h6"/><path d="M9.5 11h6"/></svg> 园友名录</h2>
       <input type="text" id="dirSearch" placeholder="搜名字…" maxlength="12" style="width:100%;box-sizing:border-box;margin-bottom:6px">
       <div id="dirList"></div>
       <div class="row" style="margin-top:12px"><button id="btnDirClose">关上名录</button></div>
@@ -513,12 +590,27 @@
     </div>
   </div>
 </div>
+<dialog class="gardenDialog" id="coatPicker" aria-labelledby="coatHeading">
+  <header><h2 id="coatHeading">选择花色</h2><button type="button" aria-label="关闭花色选择" id="coatClose">关闭</button></header>
+  <p id="coatHint">同物种换色保留家具。换物种会换成对应的基础家具，照片和玩具保留。</p>
+  <div id="coatSpecies" role="group" aria-label="物种"></div>
+  <div id="coatSwatches" role="group" aria-label="花色"></div>
+  <p id="coatStatus" role="status"></p>
+</dialog>
+<dialog class="gardenDialog" id="transferDialog" aria-labelledby="transferHeading">
+  <header><h2 id="transferHeading"></h2><button type="button" id="transferClose">关闭</button></header>
+  <p id="transferHelp"></p>
+  <textarea id="transferText" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="存档文本"></textarea>
+  <p role="status" id="transferStatus"></p>
+  <button type="button" id="transferAction" class="confirm"></button>
+</dialog>
 <div id="loadChoiceOverlay" style="display:none;position:fixed;inset:0;background:rgba(24,32,24,.55);z-index:87;align-items:center;justify-content:center;padding:18px">
   <div style="background:#fdf6e9;border-radius:18px;max-width:400px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)">
     <div style="font-size:19px;font-weight:700;color:#4a3826;margin-bottom:8px">这台设备上还没有存档</div>
     <div style="font-size:14px;line-height:1.65;color:#6b5844">游戏进度平时会自动保存在这台设备的浏览器里，不用手动读取。<br>如果你的存档在另一个入口或另一台设备上，先在那边「导出存档」，再回到这里从文件导入。</div>
     <button id="btnLoadNew" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:#7ba05b;color:#fff;font-size:16px;font-weight:700">开始新游戏</button>
     <button id="btnLoadImport" style="margin-top:10px;width:100%;padding:12px;border:1.5px solid #b39b72;border-radius:12px;background:#fff;color:#6b5844;font-size:15px">从存档文件导入</button>
+    <button id="btnLoadPaste" class="ghost" style="margin-top:10px;width:100%;min-height:44px">粘贴微信存档</button>
     <button id="btnLoadClose" style="margin-top:10px;width:100%;padding:10px;border:none;border-radius:12px;background:transparent;color:#9a8a76;font-size:14px">返回</button>
   </div>
 </div>
@@ -559,7 +651,7 @@
     <div id="regTint"><label for="regColor">毛色</label><input type="color" id="regColor" value="#e8a04c"></div>
     </details>
     <div id="regMemorialOnly">
-    <label for="regLine">想写在碑上的话（选填）</label>
+    <label for="regLine">想写在纪念石上的话（选填）</label>
     <input type="text" id="regLine" placeholder="比如：慢慢来，我们不赶时间" maxlength="30">
     <label for="regPhoto">小屋里的照片（选填，只存本机）</label>
     <input type="file" id="regPhoto" accept="image/*" aria-describedby="regPhotoStatus"><span class="fileName" id="regPhotoName"></span>
@@ -591,8 +683,17 @@ function gameArt(path){
   image.dataset.source = path;
   return watchArt(image);
 }
+const ART_WAIT_MS = 12000;
 function requestArt(image){
-  if(!image.hasAttribute("src") && image.dataset.source) image.src = image.dataset.source;
+  if(!image.hasAttribute("src") && image.dataset.source){
+    image._artRequestedAt = performance.now();
+    image.src = image.dataset.source;
+  }
+  // A stalled connection emits neither load nor error. Offer recovery without
+  // automatic request loops, and keep the room hidden until its art is ready.
+  if(!image.complete && image._artRequestedAt != null && performance.now()-image._artRequestedAt > ART_WAIT_MS){
+    failedArt.add(image); artRetry.hidden = false;
+  }
   return image;
 }
 function artReady(image){
@@ -608,6 +709,8 @@ function retryArt(){
   for(const image of retry){
     const url = new URL(image.dataset.source || image.src, document.baseURI);
     url.searchParams.set("retry", attempt);
+    image._artRequestedAt = performance.now();
+    image._roomDecodingSrc = image._roomDecodedSrc = image._roomDecodeFailedSrc = null;
     image.src = url.href;
   }
 }
@@ -648,6 +751,7 @@ function activeReplacement(){
 }
 const SPECIES_EMOJI = { cat:"🐱", dog:"🐶", bird:"🐦", rabbit:"🐰", hamster:"🐹", turtle:"🐢", lizard:"🦎", chinchilla:"🐭", guineapig:"🐹", hedgehog:"🦔", ferret:"🦡", snake:"🐍", other:"🐾" };
 const FOOD_LABEL = { cat:"猫粮", dog:"狗粮", bird:"鸟食", other:"小食" };
+const PLOTS = (()=>{ const rows=[[470,[560,1240,1920,3280,3960]],[730,[560,900,1240,1580,1920,2260,2600,2940,3280,3620,3960,4300]],[990,[730,1410,2090,2770,3450,4130]],[2330,[560,900,1240,1580,1920,3960,4300]],[2590,[560,900,1240,1580,1920,4300]],[2850,[560,900,1240,1580,1920]],[3070,[560,900,1240,1580,1920,2260,2600,2940,3280]]]; const out=[]; for(const [y,xs] of rows) for(const x of xs){ const n=out.length; out.push({ no:n+1, x:x+(((n*67)%53)-26), y:y+(((n*41)%33)-16) }); } return out; })();
 let S = load() || freshState();
 function dayKey(year, month, day){ return year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"); }
 function todayStr(){ const d = new Date(); return dayKey(d.getFullYear(), d.getMonth()+1, d.getDate()); }
@@ -657,27 +761,20 @@ function migrateDayKeys(obj, fields){
     if(m) obj[k] = dayKey(m[1], m[2], m[3]);
   }
 }
-/* 食盆按时间戳结算（报告2）：每 20 秒吃掉一格，刷新/重进都按真实时间算 */
-function settleBowl(pet){
-  if(pet.bowl > 0){
-    if(!pet.bowlAt) pet.bowlAt = Date.now();
-    const dec = Math.floor((Date.now()-pet.bowlAt)/20000);
-    if(dec > 0){ pet.bowl = Math.max(0, pet.bowl-dec); pet.bowlAt = pet.bowl > 0 ? pet.bowlAt + dec*20000 : 0; }
-  }
-}
+// 与微信共用同一结算时点。到食盆才吃一份，重新打开存档不会重复扣粮。
+function settleBowl(pet){ if(!pet.bowl) pet.bowlAt=0; }
 function rollDay(){ const t = todayStr(); if(S.pickDate !== t){ S.pickDate = t; S.pickToday = 0; } if(S.blobDate !== t){ S.blobDate = t; S.blobSpawned = 0; S.blobDrops = 0; } }
 /* ============ 纪念石位系统（v0.31）：一园 · 春樱园，50 个纪念石位，带门牌号 ============ */
-const PLOTS = (()=>{ const rows=[[470,[560,1240,1920,3280,3960]],[730,[560,900,1240,1580,1920,2260,2600,2940,3280,3620,3960,4300]],[990,[730,1410,2090,2770,3450,4130]],[2330,[560,900,1240,1580,1920,3960,4300]],[2590,[560,900,1240,1580,1920,4300]],[2850,[560,900,1240,1580,1920]],[3070,[560,900,1240,1580,1920,2260,2600,2940,3280]]]; const out=[]; for(const [y,xs] of rows) for(const x of xs){ const n=out.length; out.push({ no:n+1, x:x+(((n*67)%53)-26), y:y+(((n*41)%33)-16) }); } return out; })();
 function plotOf(pet){ if(pet.plot) return PLOTS[pet.plot-1] || null; let best=null, bd=1e9; for(const pl of PLOTS){ const d=Math.hypot(pet.x-pl.x, pet.y-pl.y); if(d<bd){ bd=d; best=pl; } } return bd<160 ? best : null; }
 let selPlot = null, pendingPlot = null, walkPlotTarget = null;
 function normalizeSave(){
-  S.lastGiftDate = S.lastGiftDate || ""; S.pickDate = S.pickDate || "";
-  if(!S.claimed || typeof S.claimed !== "object") S.claimed = { loginSession:false, pioneer:false }; // v0.35 审查修复④：缺字段不再让游戏起不来
+  S.lastGiftDate = S.lastGiftDate || ""; S.pickDate = S.pickDate || ""; S.loginDays = Number.isSafeInteger(S.loginDays) && S.loginDays>0 ? S.loginDays : 0;
+  if(!S.claimed || typeof S.claimed !== "object" || Array.isArray(S.claimed)) S.claimed = { loginSession:false, pioneer:false }; // v0.35 审查修复④：缺字段不再让游戏起不来
   if(S.saveV === undefined) S.saveV = 36; // v0.36：存档版本号
   S.saveV = 36;
   if(!S.inv || typeof S.inv !== "object") S.inv = { food:3, candle:3, flower:2, toy:0, clothes:0 };
   for(const _ik of ["food","candle","flower","toy","clothes"]){ const _n = Number(S.inv[_ik]); S.inv[_ik] = Number.isFinite(_n) && _n > 0 ? Math.floor(_n) : 0; } /* v0.50：数值字段一律转数，堵注入通道 */
-  if(!Array.isArray(S.milestonesHit)) S.milestonesHit = [];
+  S.milestonesHit = [...new Set((Array.isArray(S.milestonesHit)?S.milestonesHit:[]).map(Number).filter(Number.isSafeInteger))];
   if(!["a1","a2","a3","a4"].includes(S.avatar)) S.avatar = "a1"; /* v0.63：造型/签到（旧档迁移：造型视为已选，不打扰老玩家） */
   if(S.avatarChosen === undefined) S.avatarChosen = true;
   if(!S.checkin || typeof S.checkin.total !== "number" || typeof S.checkin.last !== "string") S.checkin = { total:0, last:"" };
@@ -685,14 +782,16 @@ function normalizeSave(){
   if(!Array.isArray(S.petMilestonesHit)) S.petMilestonesHit = [];
   S.petMilestonesHit = S.petMilestonesHit.map(k => (typeof k === "string" && k.indexOf("@") < 0) ? k + "@" + (S.myPetId || "x") : k); // 旧档里程碑键迁移到主宠物名下
   S.disperseTotal = S.disperseTotal || 0; S.blobDate = S.blobDate || ""; S.blobSpawned = S.blobSpawned || 0; S.blobDrops = S.blobDrops || 0; S.guardDays = S.guardDays || 0; S.lastGuardDate = S.lastGuardDate || "";
-  if(!Array.isArray(S.titles)) S.titles = [];
+  S.titles = [...new Set((Array.isArray(S.titles)?S.titles:[]).filter(t=>typeof t==="string").map(t=>t==="守烛人"?"守灯人":t))];
   for(const p of S.pets){
     if(!Number.isInteger(p.stoneTier) || p.stoneTier < 0 || p.stoneTier > 4) p.stoneTier = 0;
     if(!p.counts || typeof p.counts !== "object") p.counts = {}; p.counts.fed = p.counts.fed || 0; p.counts.candle = p.counts.candle || 0; p.counts.flower = p.counts.flower || 0; p.counts.pray = p.counts.pray || 0; p.counts.interact = p.counts.interact || 0; p.counts.visits = p.counts.visits || 0;
     p.counts.bless = p.counts.bless || 0; p.counts.incense = p.counts.incense || 0;
     for(const _ck of ["fed","candle","flower","pray","interact","visits","bless","incense"]){ const _n = Number(p.counts[_ck]); p.counts[_ck] = Number.isFinite(_n) && _n > 0 ? Math.floor(_n) : 0; } /* v0.50：计数转数 */
     { const _bn = Number(p.bowl); p.bowl = Number.isFinite(_bn) && _bn > 0 ? Math.min(3, Math.floor(_bn)) : 0; } p.keepsakes = p.keepsakes || [];
-    if(!p.daily || typeof p.daily !== "object") p.daily = { d:"", pray:0, play:0 }; p.bowlAt = p.bowlAt || 0;
+    if(!p.daily || typeof p.daily !== "object" || Array.isArray(p.daily)) p.daily = { d:"", pray:0, play:0 };
+    for(const key of ["pray","play"]) p.daily[key]=Math.min(3,Math.max(0,Math.floor(Number(p.daily[key])||0)));
+    p.bowlAt = 0;
     p.lastBlessDate = p.lastBlessDate || ""; p.blessWish = p.blessWish || "";
     if(!Array.isArray(p.offerings)) p.offerings = []; else p.offerings = p.offerings.filter(o => o && typeof o === "object" && typeof o.kind === "string"); // v0.60 外审P1-4：献供必须是对象数组
     if(p.photo && (typeof p.photo !== "string" || p.photo.indexOf("data:image/") !== 0)) p.photo = null; // v0.60：照片只收 data 图，外链一律剥掉
@@ -716,10 +815,20 @@ function normalizeSave(){
     }
     S.mapV = 3;
   }
+  // Reserve valid assignments before repairing duplicate or empty legacy plots.
+  const usedPlots=new Set();
+  for(const p of S.pets){
+    if(p.status!=="memorial" || !Number.isInteger(p.plot) || !PLOTS[p.plot-1] || usedPlots.has(p.plot)) p.plot=null;
+    else usedPlots.add(p.plot);
+  }
+  for(const p of S.pets.filter(p=>p.status==="memorial")){
+    const pl=PLOTS[p.plot-1] || PLOTS.filter(q=>!usedPlots.has(q.no)).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+    if(pl){p.plot=pl.no;p.x=pl.x;p.y=pl.y;usedPlots.add(pl.no);}
+  }
   if(S.incenseDate === undefined) S.incenseDate = "";
    if(S.creditDate === undefined){ S.creditDate = ""; S.creditToday = 0; S.creditNoteDate = ""; } /* v0.43：心意入账日额 */
   /* v0.41：噗噗认领——传了照片、名叫「噗噗」的猫改走内置专属包（按它的照片单独生成的那套），不再走照片贴图 */
-  for(const p of S.pets){ if(p.species === "cat" && p.photo && p.name === "噗噗" && p.pack !== "photo") p.pack = "photo"; }
+  for(const p of S.pets){ if(p.species === "cat" && p.photo && p.name === "噗噗" && !p.customCoat && p.pack !== "photo") p.pack = "photo"; }
    for(const p of S.pets){ if(p.coat === undefined) p.coat = ""; } /* v0.42：花色包字段补默认 */
   migrateDayKeys(S, ["lastGiftDate","pickDate","blobDate","lastGuardDate","incenseDate","creditDate","creditNoteDate"]);
   migrateDayKeys(S.checkin, ["last"]);
@@ -734,7 +843,7 @@ catch(_){
 function freshState(){
   return {
     mapV:2, saveV:36, playerTotal:0, creditDate:"", creditToday:0, creditNoteDate:"", loginDays:0, pickToday:0, lastGiftDate:"", pickDate:"", disperseTotal:0, guardDays:0, lastGuardDate:"", blobDate:"", blobSpawned:0, blobDrops:0, muted:false, musicOff:false, avatar:"a1", avatarChosen:false, checkin:{ total:0, last:"" },
-    inv:{ food:3, candle:3, flower:2, toy:0, clothes:0 },
+    inv:{ food:5, candle:5, flower:5, toy:3, clothes:2 },
     claimed:{ loginSession:false, pioneer:false },
     milestonesHit:[], petMilestonesHit:[], titles:[],
     myPetId:null,
@@ -820,7 +929,7 @@ const PLAYER_MS = [
   { n:50,  reward:{candle:5}, title:"常来看看的人",          label:"蜡烛×5＋称号「常来看看的人」" },
   { n:100, reward:{clothes:2},         label:"衣服×2" },
   { n:200, reward:{toy:2},             label:"玩具×2" },
-  { n:365, reward:{clothes:1}, title:"守烛人",         label:"称号「守烛人」＋衣服一件" }
+  { n:365, reward:{clothes:1}, title:"守灯人",         label:"称号「守灯人」＋衣服一件" }
 ];
 function grantReward(r){ for(const k in r){ S.inv[k] = (S.inv[k]||0) + r[k]; } }
 function grantCredit(){ /* v0.43：心意入账每日上限 36（创作者裁决）——动作与宠物计数照常，只封顶玩家心意入账 */
@@ -851,7 +960,7 @@ function checkMilestones(){
     const blessTiers = [ [7,"bless7","心愿祝福牌"], [30,"bless30","长寿结"], [100,"bless100","金铃铛"] ];
     for(const bt of blessTiers){
       if((mine.counts.bless||0) >= bt[0] && !S.petMilestonesHit.includes(bt[1] + "@" + mine.id)){
-        S.petMilestonesHit.push(bt[1] + "@" + mine.id); mine.keepsakes = mine.keepsakes || []; mine.keepsakes.push(bt[2]);
+        S.petMilestonesHit.push(bt[1] + "@" + mine.id); mine.keepsakes = mine.keepsakes || []; if(!mine.keepsakes.includes(bt[2])) mine.keepsakes.push(bt[2]);
         toast("🎐 祝福满 "+bt[0]+" 句，"+mine.name+" 得到了「"+bt[2]+"」——会一直陪着它");
       }
     }
@@ -882,7 +991,7 @@ window.addEventListener("resize", () => {
 });
 
 const player = { x:3050, y:1990, tx:3050, ty:1990, speed:340, face:"down", moving:false, destQ:[] };
-/* ============ v0.63：出生点回家 + 一键回小屋 + 碑材质阶梯 ============ */
+/* ============ v0.63：出生点回家 + 一键回小屋 + 纪念石材质阶梯 ============ */
 let pendingHomePet = null;
 function myHomePet(){ const ms = S.pets.filter(p => p.status === "memorial" && isMine(p)); if(!ms.length) return null; return ms.find(p => p.id === S.myPetId) || ms[0]; }
 function spawnHome(){ const pet = myHomePet(); if(!pet) return; player.x = pet.x; player.y = pet.y + 56; player.tx = player.x; player.ty = player.y; }
@@ -1210,7 +1319,7 @@ function photoTexCanvas(pet, atlas, rects, pose){
   return null; // v0.42 口径（创作者裁决）：照片不作贴图压进轮廓（串色）——灵魂体走预制花色包；旧贴图实现 v0.54 已删（此前是 return 之后的死代码，外审建议清理）
 }
 /* ===== v0.42 花色包图集（图集在同目录 packs.js，121 套，rects 内嵌；比例已按定版烤进包，绘制走统一比例、不再过 poseK） ===== */
-const COATPACKS = {"cat-fold-blue":{"stand":[6,0,81,96,90],"walk1":[93,0,85,96,90],"walk2":[184,0,86,96,90],"standUp":[276,0,79,96,90],"lie":[361,0,71,96,90],"eat":[438,0,84,96,90],"sit":[528,0,86,96,90]},"cat-hairless-gray":{"stand":[6,0,82,96,90],"walk1":[94,0,86,96,90],"walk2":[186,0,87,96,90],"standUp":[279,0,82,96,90],"lie":[367,0,76,96,90],"eat":[449,0,74,96,90],"sit":[529,0,78,96,90]},"cat-hairless-pink":{"stand":[6,0,79,96,90],"walk1":[91,0,80,96,90],"walk2":[177,0,78,96,90],"standUp":[261,0,84,96,90],"lie":[351,0,75,96,90],"eat":[432,0,78,96,90],"sit":[516,0,93,96,90]},"cat-long-colorpointwhite":{"stand":[6,0,89,96,90],"walk1":[101,0,89,96,90],"walk2":[196,0,90,96,90],"standUp":[292,0,93,96,90],"lie":[391,0,76,96,90],"eat":[473,0,122,96,90],"sit":[601,0,111,96,90]},"cat-long-cow":{"stand":[6,0,88,96,90],"walk1":[100,0,94,96,90],"walk2":[200,0,97,96,90],"standUp":[303,0,92,96,90],"lie":[401,0,74,96,90],"eat":[481,0,79,96,90],"sit":[566,0,85,96,90]},"cat-long-orangewhite":{"stand":[6,0,84,96,90],"walk1":[96,0,77,96,90],"walk2":[179,0,77,96,90],"standUp":[262,0,98,96,90],"lie":[366,0,77,96,90],"eat":[449,0,84,96,90],"sit":[539,0,86,96,90]},"cat-long-silver":{"stand":[6,0,84,96,90],"walk1":[96,0,87,96,90],"walk2":[189,0,86,96,90],"standUp":[281,0,81,96,90],"lie":[368,0,72,96,90],"eat":[446,0,77,96,90],"sit":[529,0,87,96,90]},"cat-long-white":{"stand":[6,0,85,96,90],"walk1":[97,0,92,96,90],"walk2":[195,0,91,96,90],"standUp":[292,0,85,96,90],"lie":[383,0,76,96,90],"eat":[465,0,79,96,90],"sit":[550,0,93,96,90]},"cat-munchkin-cow":{"stand":[6,0,86,96,90],"walk1":[98,0,89,96,90],"walk2":[193,0,90,96,90],"standUp":[289,0,83,96,90],"lie":[378,0,79,96,90],"eat":[463,0,77,96,90],"sit":[546,0,82,96,90]},"cat-short-black":{"stand":[6,0,83,96,90],"walk1":[95,0,88,96,90],"walk2":[189,0,87,96,90],"standUp":[282,0,81,96,90],"lie":[369,0,70,96,90],"eat":[445,0,82,96,90],"sit":[533,0,78,96,90]},"cat-short-blue":{"stand":[6,0,85,96,90],"walk1":[97,0,89,96,90],"walk2":[192,0,89,96,90],"standUp":[287,0,83,96,90],"lie":[376,0,78,96,90],"eat":[460,0,82,96,90],"sit":[548,0,82,96,90]},"cat-short-bluewhite":{"stand":[6,0,82,96,90],"walk1":[94,0,84,96,90],"walk2":[184,0,87,96,90],"standUp":[277,0,81,96,90],"lie":[364,0,72,96,90],"eat":[442,0,82,96,90],"sit":[530,0,79,96,90]},"cat-short-calico":{"stand":[6,0,85,96,90],"walk1":[97,0,87,96,90],"walk2":[190,0,87,96,90],"standUp":[283,0,82,96,90],"lie":[371,0,73,96,90],"eat":[450,0,83,96,90],"sit":[539,0,78,96,90]},"cat-short-colorpoint":{"stand":[6,0,85,96,90],"walk1":[97,0,87,96,90],"walk2":[190,0,87,96,90],"standUp":[283,0,82,96,90],"lie":[371,0,73,96,90],"eat":[450,0,81,96,90],"sit":[537,0,82,96,90]},"cat-short-cow":{"stand":[6,0,86,96,90],"walk1":[98,0,87,96,90],"walk2":[191,0,89,96,90],"standUp":[286,0,82,96,90],"lie":[374,0,72,96,90],"eat":[452,0,82,96,90],"sit":[540,0,81,96,90]},"cat-short-orange":{"stand":[6,0,85,96,90],"walk1":[97,0,88,96,90],"walk2":[191,0,90,96,90],"standUp":[287,0,83,96,90],"lie":[376,0,72,96,90],"eat":[454,0,81,96,90],"sit":[541,0,78,96,90]},"cat-short-orangewhite":{"stand":[6,0,83,96,90],"walk1":[95,0,88,96,90],"walk2":[189,0,89,96,90],"standUp":[284,0,84,96,90],"lie":[374,0,78,96,90],"eat":[458,0,84,96,90],"sit":[548,0,82,96,90]},"cat-short-silvertabby":{"stand":[6,0,85,96,90],"walk1":[97,0,87,96,90],"walk2":[190,0,88,96,90],"standUp":[284,0,83,96,90],"lie":[373,0,72,96,90],"eat":[451,0,80,96,90],"sit":[537,0,80,96,90]},"cat-short-tabby":{"stand":[6,0,81,96,90],"walk1":[93,0,84,96,90],"walk2":[183,0,83,96,90],"standUp":[272,0,79,96,90],"lie":[357,0,73,96,90],"eat":[436,0,77,96,90],"sit":[519,0,78,96,90]},"cat-short-tortoise":{"stand":[6,0,84,96,90],"walk1":[96,0,87,96,90],"walk2":[189,0,88,96,90],"standUp":[283,0,81,96,90],"lie":[370,0,66,96,90],"eat":[442,0,108,96,90],"sit":[556,0,78,96,90]},"cat-short-white":{"stand":[6,0,84,96,90],"walk1":[96,0,87,96,90],"walk2":[189,0,87,96,90],"standUp":[282,0,83,96,90],"lie":[371,0,75,96,90],"eat":[452,0,83,96,90],"sit":[541,0,81,96,90]},"dog-curly-redbrown":{"stand":[6,0,78,96,90],"walk1":[90,0,83,96,90],"walk2":[179,0,84,96,90],"standUp":[269,0,80,96,90],"lie":[355,0,70,96,90],"eat":[431,0,68,96,90],"sit":[505,0,86,96,90]},"dog-curly-white":{"stand":[6,0,76,96,90],"walk1":[88,0,82,96,90],"walk2":[176,0,82,96,90],"standUp":[264,0,78,96,90],"lie":[348,0,69,96,90],"eat":[423,0,69,96,90],"sit":[498,0,93,96,90]},"dog-flatface-brindle":{"stand":[6,0,78,96,90],"walk1":[90,0,82,96,90],"walk2":[178,0,84,96,90],"standUp":[268,0,81,96,90],"lie":[355,0,74,96,90],"eat":[435,0,81,96,90],"sit":[522,0,86,96,90]},"dog-flatface-cream":{"stand":[6,0,70,96,90],"walk1":[82,0,69,96,90],"walk2":[157,0,67,96,90],"standUp":[230,0,69,96,90],"lie":[305,0,67,96,90],"eat":[378,0,55,96,90],"sit":[439,0,67,96,90]},"dog-fluffy-graywhite":{"stand":[6,0,78,96,90],"walk1":[90,0,82,96,90],"walk2":[178,0,82,96,90],"standUp":[266,0,79,96,90],"lie":[351,0,68,96,90],"eat":[425,0,94,96,90],"sit":[525,0,91,96,90]},"dog-fluffy-white":{"stand":[6,0,78,96,90],"walk1":[90,0,80,96,90],"walk2":[176,0,80,96,90],"standUp":[262,0,81,96,90],"lie":[349,0,69,96,90],"eat":[424,0,92,96,90],"sit":[522,0,80,96,90]},"dog-giant-tricolor":{"stand":[6,0,77,96,90],"walk1":[89,0,82,96,90],"walk2":[177,0,83,96,90],"standUp":[266,0,78,96,90],"lie":[350,0,65,96,90],"eat":[421,0,56,96,90],"sit":[483,0,79,96,90]},"dog-shortleg-tricolor":{"stand":[6,0,111,96,90],"walk1":[123,0,100,96,90],"walk2":[229,0,100,96,90],"standUp":[335,0,118,96,90],"lie":[459,0,87,96,90],"eat":[552,0,78,96,90],"sit":[636,0,84,96,90]},"dog-shortleg-yellow":{"stand":[6,0,115,96,90],"walk1":[127,0,97,96,90],"walk2":[230,0,94,96,90],"standUp":[330,0,117,96,90],"lie":[453,0,89,96,90],"eat":[548,0,95,96,90],"sit":[649,0,88,96,90]},"dog-std-black":{"stand":[6,0,77,96,90],"walk1":[89,0,82,96,90],"walk2":[177,0,83,96,90],"standUp":[266,0,78,96,90],"lie":[350,0,68,96,90],"eat":[424,0,97,96,90],"sit":[527,0,86,96,90]},"dog-std-blackwhite":{"stand":[6,0,75,96,90],"walk1":[87,0,81,96,90],"walk2":[174,0,82,96,90],"standUp":[262,0,77,96,90],"lie":[345,0,67,96,90],"eat":[418,0,68,96,90],"sit":[492,0,88,96,90]},"dog-std-gold":{"stand":[6,0,77,96,90],"walk1":[89,0,81,96,90],"walk2":[176,0,82,96,90],"standUp":[264,0,78,96,90],"lie":[348,0,69,96,90],"eat":[423,0,69,96,90],"sit":[498,0,93,96,90]},"dog-std-graywhite":{"stand":[6,0,75,96,90],"walk1":[87,0,80,96,90],"walk2":[173,0,82,96,90],"standUp":[261,0,77,96,90],"lie":[344,0,69,96,90],"eat":[419,0,68,96,90],"sit":[493,0,94,96,90]},"dog-std-redbrown":{"stand":[6,0,78,96,90],"walk1":[90,0,82,96,90],"walk2":[178,0,84,96,90],"standUp":[268,0,80,96,90],"lie":[354,0,71,96,90],"eat":[431,0,68,96,90],"sit":[505,0,89,96,90]},"dog-std-spotted":{"stand":[6,0,78,96,90],"walk1":[90,0,82,96,90],"walk2":[178,0,83,96,90],"standUp":[267,0,79,96,90],"lie":[352,0,70,96,90],"eat":[428,0,85,96,90],"sit":[519,0,96,96,90]},"dog-std-tricolor":{"stand":[6,0,75,96,90],"walk1":[87,0,79,96,90],"walk2":[172,0,78,96,90],"standUp":[256,0,74,96,90],"lie":[336,0,66,96,90],"eat":[408,0,93,96,90],"sit":[507,0,90,96,90]},"dog-std-white":{"stand":[6,0,77,96,90],"walk1":[89,0,81,96,90],"walk2":[176,0,83,96,90],"standUp":[265,0,78,96,90],"lie":[349,0,69,96,90],"eat":[424,0,88,96,90],"sit":[518,0,90,96,90]},"dog-std-yellow":{"stand":[6,0,78,96,90],"walk1":[90,0,81,96,90],"walk2":[177,0,82,96,90],"standUp":[265,0,79,96,90],"lie":[350,0,68,96,90],"eat":[424,0,69,96,90],"sit":[499,0,94,96,90]},"bird-cockatiel-gray":{"side0":[6,0,62,80,74],"hop":[74,0,69,80,74],"peck":[149,0,49,80,74],"front":[204,0,61,80,74],"puff":[271,0,82,80,74],"sit":[359,0,64,80,74]},"bird-cockatiel-pearl":{"side0":[6,0,62,80,74],"hop":[74,0,68,80,74],"peck":[148,0,48,80,74],"front":[202,0,58,80,74],"puff":[266,0,88,80,74],"sit":[360,0,70,80,74]},"bird-large-colorful":{"side0":[6,0,73,80,74],"hop":[85,0,58,80,74],"peck":[149,0,84,80,74],"front":[239,0,37,80,74],"puff":[282,0,67,80,74],"sit":[355,0,66,80,74]},"bird-medium-green":{"side0":[6,0,65,80,74],"hop":[77,0,62,80,74],"peck":[145,0,72,80,74],"front":[223,0,58,80,74],"puff":[287,0,83,80,74],"sit":[376,0,70,80,74]},"bird-medium-peach":{"side0":[6,0,64,80,74],"hop":[76,0,60,80,74],"peck":[142,0,70,80,74],"front":[218,0,57,80,74],"puff":[281,0,91,80,74],"sit":[378,0,73,80,74]},"bird-small-blue":{"side0":[6,0,63,80,74],"hop":[75,0,66,80,74],"peck":[147,0,66,80,74],"front":[219,0,61,80,74],"puff":[286,0,62,80,74],"sit":[354,0,79,80,74]},"bird-small-green":{"side0":[6,0,63,80,74],"hop":[75,0,63,80,74],"peck":[144,0,65,80,74],"front":[215,0,60,80,74],"puff":[281,0,57,80,74],"sit":[344,0,78,80,74]},"bird-small-yellow":{"side0":[6,0,63,80,74],"hop":[75,0,64,80,74],"peck":[145,0,65,80,74],"front":[216,0,61,80,74],"puff":[283,0,60,80,74],"sit":[349,0,79,80,74]},"hamster-dwarf-purple":{"stand":[6,0,94,96,90],"walk1":[106,0,96,96,90],"walk2":[208,0,97,96,90],"lie":[311,0,64,96,90],"eat":[381,0,69,96,90],"standUp":[456,0,72,96,90]},"hamster-dwarf-silver":{"stand":[6,0,82,96,90],"walk1":[94,0,95,96,90],"walk2":[195,0,101,96,90],"lie":[302,0,63,96,90],"eat":[371,0,67,96,90],"standUp":[444,0,70,96,90]},"hamster-dwarf-spots":{"stand":[6,0,94,96,90],"walk1":[106,0,97,96,90],"walk2":[209,0,96,96,90],"lie":[311,0,64,96,90],"eat":[381,0,68,96,90],"standUp":[455,0,74,96,90]},"hamster-dwarf-white":{"stand":[6,0,96,96,90],"walk1":[108,0,96,96,90],"walk2":[210,0,100,96,90],"lie":[316,0,64,96,90],"eat":[386,0,67,96,90],"standUp":[459,0,74,96,90]},"hamster-golden-cream":{"stand":[6,0,71,96,90],"walk1":[83,0,85,96,90],"walk2":[174,0,89,96,90],"lie":[269,0,50,96,90],"eat":[325,0,66,96,90],"standUp":[397,0,68,96,90]},"hamster-golden-tiger":{"stand":[6,0,83,96,90],"walk1":[95,0,83,96,90],"walk2":[184,0,77,96,90],"lie":[267,0,53,96,90],"eat":[326,0,67,96,90],"standUp":[399,0,68,96,90]},"lizard-beardie-orange":{"stand":[6,0,104,96,90],"walk1":[116,0,92,96,90],"walk2":[214,0,89,96,90],"lie":[309,0,92,96,90],"eat":[407,0,84,96,90],"standUp":[497,0,101,96,90]},"lizard-beardie-tan":{"stand":[6,0,108,96,90],"walk1":[120,0,93,96,90],"walk2":[219,0,90,96,90],"lie":[315,0,91,96,90],"eat":[412,0,70,96,90],"standUp":[488,0,100,96,90]},"lizard-gecko-albino":{"stand":[6,0,96,96,90],"walk1":[108,0,95,96,90],"walk2":[209,0,95,96,90],"lie":[310,0,77,96,90],"eat":[393,0,70,96,90],"standUp":[469,0,98,96,90]},"lizard-gecko-tan":{"stand":[6,0,108,96,90],"walk1":[120,0,95,96,90],"walk2":[221,0,99,96,90],"lie":[326,0,92,96,90],"eat":[424,0,82,96,90],"standUp":[512,0,88,96,90]},"lizard-iguana-green":{"stand":[6,0,106,96,90],"walk1":[118,0,104,96,90],"walk2":[228,0,104,96,90],"lie":[338,0,89,96,90],"eat":[433,0,100,96,90],"standUp":[539,0,94,96,90]},"rabbit-longhair-white":{"stand":[6,0,76,96,90],"walk1":[88,0,75,96,90],"walk2":[169,0,74,96,90],"lie":[249,0,52,96,90],"eat":[307,0,50,96,90],"standUp":[363,0,55,96,90]},"rabbit-lop-orangewhite":{"stand":[6,0,61,96,90],"walk1":[73,0,62,96,90],"walk2":[141,0,93,96,90],"lie":[240,0,55,96,90],"eat":[301,0,70,96,90],"standUp":[377,0,70,96,90]},"rabbit-lop-panda":{"stand":[6,0,96,96,90],"walk1":[108,0,91,96,90],"walk2":[205,0,95,96,90],"lie":[306,0,68,96,90],"eat":[380,0,66,96,90],"standUp":[452,0,55,96,90]},"rabbit-lop-white":{"stand":[6,0,92,96,90],"walk1":[104,0,102,96,90],"walk2":[212,0,92,96,90],"lie":[310,0,53,96,90],"eat":[369,0,71,96,90],"standUp":[446,0,69,96,90]},"rabbit-upright-agouti":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,72,96,90],"lie":[241,0,59,96,90],"eat":[306,0,57,96,90],"standUp":[369,0,54,96,90]},"rabbit-upright-brown":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,67,96,90],"lie":[234,0,57,96,90],"eat":[297,0,54,96,90],"standUp":[357,0,53,96,90]},"rabbit-upright-gray":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,72,96,90],"lie":[241,0,55,96,90],"eat":[302,0,55,96,90],"standUp":[363,0,53,96,90]},"rabbit-upright-orangewhite":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,70,96,90],"lie":[239,0,53,96,90],"eat":[298,0,55,96,90],"standUp":[359,0,52,96,90]},"rabbit-upright-white":{"stand":[6,0,64,96,90],"walk1":[76,0,72,96,90],"walk2":[154,0,68,96,90],"lie":[228,0,58,96,90],"eat":[292,0,52,96,90],"standUp":[350,0,51,96,90]},"turtle-land-leopard":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,74,96,90],"lie":[243,0,46,96,90],"eat":[295,0,54,96,90],"standUp":[355,0,62,96,90]},"turtle-land-radial":{"stand":[6,0,72,96,90],"walk1":[84,0,74,96,90],"walk2":[164,0,74,96,90],"lie":[244,0,46,96,90],"eat":[296,0,58,96,90],"standUp":[360,0,65,96,90]},"turtle-water-flame":{"stand":[6,0,73,96,90],"walk1":[85,0,76,96,90],"walk2":[167,0,77,96,90],"lie":[250,0,50,96,90],"eat":[306,0,61,96,90],"standUp":[373,0,54,96,90]},"turtle-water-map":{"stand":[6,0,72,96,90],"walk1":[84,0,75,96,90],"walk2":[165,0,76,96,90],"lie":[247,0,49,96,90],"eat":[302,0,60,96,90],"standUp":[368,0,55,96,90]},"turtle-water-yellow":{"stand":[6,0,73,96,90],"walk1":[85,0,76,96,90],"walk2":[167,0,77,96,90],"lie":[250,0,50,96,90],"eat":[306,0,61,96,90],"standUp":[373,0,56,96,90]},"bird-cockatiel-lutino":{"side0":[6,0,58,80,74],"hop":[70,0,65,80,74],"peck":[141,0,46,80,74],"front":[193,0,58,80,74],"puff":[257,0,78,80,74],"sit":[341,0,63,80,74]},"bird-large-gray":{"side0":[6,0,86,80,74],"hop":[98,0,56,80,74],"peck":[160,0,80,80,74],"front":[246,0,37,80,74],"puff":[289,0,67,80,74],"sit":[362,0,74,80,74]},"bird-large-white":{"side0":[6,0,79,80,74],"hop":[91,0,55,80,74],"peck":[152,0,63,80,74],"front":[221,0,53,80,74],"puff":[280,0,61,80,74],"sit":[347,0,66,80,74]},"bird-medium-blue":{"side0":[6,0,65,80,74],"hop":[77,0,62,80,74],"peck":[145,0,73,80,74],"front":[224,0,59,80,74],"puff":[289,0,86,80,74],"sit":[381,0,73,80,74]},"bird-small-colorful":{"side0":[6,0,61,80,74],"hop":[73,0,63,80,74],"peck":[142,0,64,80,74],"front":[212,0,54,80,74],"puff":[272,0,63,80,74],"sit":[341,0,72,80,74]},"cat-bobtail-calico":{"stand":[6,0,88,96,90],"walk1":[100,0,78,96,90],"walk2":[184,0,79,96,90],"standUp":[269,0,55,96,90],"lie":[330,0,66,96,90],"eat":[402,0,90,96,90],"sit":[498,0,82,96,90]},"cat-bobtail-tabby":{"stand":[6,0,86,96,90],"walk1":[98,0,79,96,90],"walk2":[183,0,140,96,90],"standUp":[329,0,129,96,90],"lie":[464,0,68,96,90],"eat":[538,0,87,96,90],"sit":[631,0,77,96,90]},"cat-curl-orange":{"stand":[6,0,83,96,90],"walk1":[95,0,86,96,90],"walk2":[187,0,86,96,90],"standUp":[279,0,80,96,90],"lie":[365,0,74,96,90],"eat":[445,0,141,96,90],"sit":[592,0,81,96,90]},"cat-curl-tabby":{"stand":[6,0,79,96,90],"walk1":[91,0,68,96,90],"walk2":[165,0,55,96,90],"standUp":[226,0,129,96,90],"lie":[361,0,62,96,90],"eat":[429,0,78,96,90],"sit":[513,0,78,96,90]},"cat-curl-white":{"stand":[6,0,81,96,90],"walk1":[93,0,77,96,90],"walk2":[176,0,53,96,90],"standUp":[235,0,129,96,90],"lie":[370,0,62,96,90],"eat":[438,0,89,96,90],"sit":[533,0,78,96,90]},"cat-fold-cow":{"stand":[6,0,78,96,90],"walk1":[90,0,79,96,90],"walk2":[175,0,123,96,90],"standUp":[304,0,128,96,90],"lie":[438,0,101,96,90],"eat":[545,0,98,96,90],"sit":[649,0,80,96,90]},"cat-fold-white":{"stand":[6,0,77,96,90],"walk1":[89,0,97,96,90],"walk2":[192,0,100,96,90],"standUp":[298,0,126,96,90],"lie":[430,0,104,96,90],"eat":[540,0,105,96,90],"sit":[651,0,83,96,90]},"cat-long-black":{"stand":[6,0,87,96,90],"walk1":[99,0,85,96,90],"walk2":[190,0,88,96,90],"standUp":[284,0,83,96,90],"lie":[373,0,71,96,90],"eat":[450,0,141,96,90],"sit":[597,0,77,96,90]},"cat-long-calico":{"stand":[6,0,86,96,90],"walk1":[98,0,86,96,90],"walk2":[190,0,89,96,90],"standUp":[285,0,84,96,90],"lie":[375,0,74,96,90],"eat":[455,0,141,96,90],"sit":[602,0,82,96,90]},"cat-long-cream":{"stand":[6,0,85,96,90],"walk1":[97,0,93,96,90],"walk2":[196,0,94,96,90],"standUp":[296,0,88,96,90],"lie":[390,0,75,96,90],"eat":[471,0,141,96,90],"sit":[618,0,89,96,90]},"cat-long-goldshade":{"stand":[6,0,89,96,90],"walk1":[101,0,90,96,90],"walk2":[197,0,92,96,90],"standUp":[295,0,92,96,90],"lie":[393,0,81,96,90],"eat":[480,0,141,96,90],"sit":[627,0,93,96,90]},"cat-munchkin-calico":{"stand":[6,0,87,96,90],"walk1":[99,0,79,96,90],"walk2":[184,0,76,96,90],"standUp":[266,0,77,96,90],"lie":[349,0,74,96,90],"eat":[429,0,141,96,90],"sit":[576,0,81,96,90]},"cat-munchkin-orangewhite":{"stand":[6,0,86,96,90],"walk1":[98,0,79,96,90],"walk2":[183,0,73,96,90],"standUp":[262,0,75,96,90],"lie":[343,0,74,96,90],"eat":[423,0,141,96,90],"sit":[570,0,84,96,90]},"cat-short-colorpointwhite":{"stand":[6,0,83,96,90],"walk1":[95,0,86,96,90],"walk2":[187,0,86,96,90],"standUp":[279,0,80,96,90],"lie":[365,0,71,96,90],"eat":[442,0,141,96,90],"sit":[589,0,83,96,90]},"cat-short-cream":{"stand":[6,0,78,96,90],"walk1":[90,0,83,96,90],"walk2":[179,0,83,96,90],"standUp":[268,0,76,96,90],"lie":[350,0,67,96,90],"eat":[423,0,83,96,90],"sit":[512,0,86,96,90]},"cat-short-goldshade":{"stand":[6,0,84,96,90],"walk1":[96,0,87,96,90],"walk2":[189,0,88,96,90],"standUp":[283,0,82,96,90],"lie":[371,0,77,96,90],"eat":[454,0,141,96,90],"sit":[601,0,95,96,90]},"cat-short-goldtabby":{"stand":[6,0,82,96,90],"walk1":[94,0,86,96,90],"walk2":[186,0,85,96,90],"standUp":[277,0,79,96,90],"lie":[362,0,70,96,90],"eat":[438,0,141,96,90],"sit":[585,0,75,96,90]},"dog-curly-chocolate":{"stand":[6,0,82,96,90],"walk1":[94,0,83,96,90],"walk2":[183,0,75,96,90],"standUp":[264,0,71,96,90],"lie":[341,0,73,96,90],"eat":[420,0,110,96,90],"sit":[536,0,92,96,90]},"dog-curly-cream":{"stand":[6,0,80,96,90],"walk1":[92,0,80,96,90],"walk2":[178,0,80,96,90],"standUp":[264,0,80,96,90],"lie":[350,0,69,96,90],"eat":[425,0,114,96,90],"sit":[545,0,90,96,90]},"dog-flatface-black":{"stand":[6,0,79,96,90],"walk1":[91,0,74,96,90],"walk2":[171,0,77,96,90],"standUp":[254,0,75,96,90],"lie":[335,0,75,96,90],"eat":[416,0,96,96,90],"sit":[518,0,87,96,90]},"dog-flatface-white":{"stand":[6,0,73,96,90],"walk1":[85,0,60,96,90],"walk2":[151,0,68,96,90],"standUp":[225,0,70,96,90],"lie":[301,0,67,96,90],"eat":[374,0,65,96,90],"sit":[445,0,123,96,90]},"dog-fluffy-gold":{"stand":[6,0,79,96,90],"walk1":[91,0,79,96,90],"walk2":[176,0,77,96,90],"standUp":[259,0,75,96,90],"lie":[340,0,67,96,90],"eat":[413,0,105,96,90],"sit":[524,0,83,96,90]},"dog-giant-black":{"stand":[6,0,78,96,90],"walk1":[90,0,77,96,90],"walk2":[173,0,75,96,90],"standUp":[254,0,68,96,90],"lie":[328,0,62,96,90],"eat":[396,0,114,96,90],"sit":[516,0,79,96,90]},"dog-giant-white":{"stand":[6,0,78,96,90],"walk1":[90,0,79,96,90],"walk2":[175,0,77,96,90],"standUp":[258,0,77,96,90],"lie":[341,0,64,96,90],"eat":[411,0,114,96,90],"sit":[531,0,82,96,90]},"dog-shortleg-blackwhite":{"stand":[6,0,114,96,90],"walk1":[126,0,100,96,90],"walk2":[232,0,89,96,90],"standUp":[327,0,114,96,90],"lie":[447,0,85,96,90],"eat":[538,0,90,96,90],"sit":[634,0,89,96,90]},"dog-std-brindle":{"stand":[6,0,79,96,90],"walk1":[91,0,83,96,90],"walk2":[180,0,85,96,90],"standUp":[271,0,80,96,90],"lie":[357,0,72,96,90],"eat":[435,0,94,96,90],"sit":[535,0,92,96,90]},"dog-std-chocolate":{"stand":[6,0,78,96,90],"walk1":[90,0,83,96,90],"walk2":[179,0,84,96,90],"standUp":[269,0,78,96,90],"lie":[353,0,68,96,90],"eat":[427,0,106,96,90],"sit":[539,0,92,96,90]},"dog-std-cream":{"stand":[6,0,76,96,90],"walk1":[88,0,82,96,90],"walk2":[176,0,83,96,90],"standUp":[265,0,79,96,90],"lie":[350,0,71,96,90],"eat":[427,0,99,96,90],"sit":[532,0,92,96,90]},"dog-std-merle":{"stand":[6,0,77,96,90],"walk1":[89,0,81,96,90],"walk2":[176,0,82,96,90],"standUp":[264,0,79,96,90],"lie":[349,0,69,96,90],"eat":[424,0,99,96,90],"sit":[529,0,88,96,90]},"hamster-dwarf-black":{"stand":[6,0,95,96,90],"walk1":[107,0,76,96,90],"walk2":[189,0,85,96,90],"lie":[280,0,58,96,90],"eat":[344,0,61,96,90],"standUp":[411,0,73,96,90]},"hamster-dwarf-cream":{"stand":[6,0,95,96,90],"walk1":[107,0,86,96,90],"walk2":[199,0,83,96,90],"lie":[288,0,56,96,90],"eat":[350,0,60,96,90],"standUp":[416,0,73,96,90]},"hamster-golden-white":{"stand":[6,0,81,96,90],"walk1":[93,0,85,96,90],"walk2":[184,0,85,96,90],"lie":[275,0,50,96,90],"eat":[331,0,61,96,90],"standUp":[398,0,66,96,90]},"lizard-beardie-red":{"stand":[6,0,108,96,90],"walk1":[120,0,74,96,90],"walk2":[200,0,92,96,90],"lie":[298,0,93,96,90],"eat":[397,0,81,96,90],"standUp":[484,0,103,96,90]},"lizard-gecko-orange":{"stand":[6,0,107,96,90],"walk1":[119,0,68,96,90],"walk2":[193,0,72,96,90],"lie":[271,0,96,96,90],"eat":[373,0,88,96,90],"standUp":[467,0,105,96,90]},"lizard-iguana-blue":{"stand":[6,0,108,96,90],"walk1":[120,0,65,96,90],"walk2":[191,0,73,96,90],"lie":[270,0,95,96,90],"eat":[371,0,70,96,90],"standUp":[447,0,107,96,90]},"rabbit-longhair-brown":{"stand":[6,0,75,96,90],"walk1":[87,0,72,96,90],"walk2":[165,0,70,96,90],"lie":[241,0,47,96,90],"eat":[294,0,52,96,90],"standUp":[352,0,57,96,90]},"rabbit-longhair-gray":{"stand":[6,0,77,96,90],"walk1":[89,0,77,96,90],"walk2":[172,0,72,96,90],"lie":[250,0,49,96,90],"eat":[305,0,53,96,90],"standUp":[364,0,56,96,90]},"rabbit-lop-gray":{"stand":[6,0,92,96,90],"walk1":[104,0,94,96,90],"walk2":[204,0,99,96,90],"lie":[309,0,75,96,90],"eat":[390,0,48,96,90],"standUp":[444,0,67,96,90]},"rabbit-upright-black":{"stand":[6,0,71,96,90],"walk1":[83,0,73,96,90],"walk2":[162,0,72,96,90],"lie":[240,0,54,96,90],"eat":[300,0,54,96,90],"standUp":[360,0,53,96,90]},"rabbit-upright-butterfly":{"stand":[6,0,59,96,90],"walk1":[71,0,72,96,90],"walk2":[149,0,72,96,90],"lie":[227,0,58,96,90],"eat":[291,0,54,96,90],"standUp":[351,0,53,96,90]},"rabbit-upright-colorpoint":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,73,96,90],"lie":[240,0,58,96,90],"eat":[304,0,55,96,90],"standUp":[365,0,54,96,90]},"rabbit-upright-spots":{"stand":[6,0,71,96,90],"walk1":[83,0,72,96,90],"walk2":[161,0,71,96,90],"lie":[238,0,59,96,90],"eat":[303,0,56,96,90],"standUp":[365,0,52,96,90]},"turtle-land-yellow":{"stand":[6,0,71,96,90],"walk1":[83,0,72,96,90],"walk2":[161,0,73,96,90],"lie":[240,0,46,96,90],"eat":[292,0,56,96,90],"standUp":[354,0,63,96,90]},"turtle-water-melan":{"stand":[6,0,73,96,90],"walk1":[85,0,75,96,90],"walk2":[166,0,77,96,90],"lie":[249,0,46,96,90],"eat":[301,0,60,96,90],"standUp":[367,0,56,96,90]},"chinchilla-std-grey":{"stand":[8,0,98,96,90],"walk1":[114,0,89,96,90],"walk2":[211,0,89,96,90],"lie":[308,0,65,96,90],"eat":[381,0,65,96,90],"standUp":[454,0,62,96,90]},"chinchilla-std-beige":{"stand":[8,0,98,96,90],"walk1":[114,0,89,96,90],"walk2":[211,0,89,96,90],"lie":[308,0,65,96,90],"eat":[381,0,65,96,90],"standUp":[454,0,62,96,90]},"chinchilla-std-pinkwhite":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,88,96,90],"lie":[305,0,65,96,90],"eat":[378,0,64,96,90],"standUp":[450,0,61,96,90]},"chinchilla-std-silverwhite":{"stand":[8,0,98,96,90],"walk1":[114,0,90,96,90],"walk2":[212,0,89,96,90],"lie":[309,0,66,96,90],"eat":[383,0,64,96,90],"standUp":[455,0,62,96,90]},"chinchilla-std-black":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,88,96,90],"lie":[305,0,65,96,90],"eat":[378,0,65,96,90],"standUp":[451,0,62,96,90]},"chinchilla-std-violet":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,89,96,90],"lie":[306,0,65,96,90],"eat":[379,0,65,96,90],"standUp":[452,0,62,96,90]},"guineapig-short-solid":{"stand":[8,0,135,96,90],"walk1":[151,0,127,96,90],"walk2":[286,0,125,96,90],"lie":[419,0,98,96,90],"eat":[525,0,84,96,90],"standUp":[617,0,76,96,90]},"guineapig-short-bicolor":{"stand":[8,0,134,96,90],"walk1":[150,0,126,96,90],"walk2":[284,0,125,96,90],"lie":[417,0,98,96,90],"eat":[523,0,84,96,90],"standUp":[615,0,76,96,90]},"guineapig-short-tricolor":{"stand":[8,0,133,96,90],"walk1":[149,0,124,96,90],"walk2":[281,0,124,96,90],"lie":[413,0,97,96,90],"eat":[518,0,84,96,90],"standUp":[610,0,76,96,90]},"guineapig-longhair-longhair":{"stand":[8,0,149,96,90],"walk1":[165,0,131,96,90],"walk2":[304,0,129,96,90],"lie":[441,0,105,96,90],"eat":[554,0,88,96,90],"standUp":[650,0,90,96,90]},"guineapig-hairless-hairless":{"stand":[8,0,132,96,90],"walk1":[148,0,122,96,90],"walk2":[278,0,121,96,90],"lie":[407,0,97,96,90],"eat":[512,0,83,96,90],"standUp":[603,0,73,96,90]},"hedgehog-std-standard":{"stand":[8,0,117,96,90],"walk1":[133,0,107,96,90],"walk2":[248,0,108,96,90],"lie":[364,0,86,96,90],"eat":[458,0,84,96,90],"standUp":[550,0,82,96,90]},"hedgehog-std-albino":{"stand":[8,0,117,96,90],"walk1":[133,0,107,96,90],"walk2":[248,0,108,96,90],"lie":[364,0,86,96,90],"eat":[458,0,84,96,90],"standUp":[550,0,82,96,90]},"hedgehog-std-apricot":{"stand":[8,0,118,96,90],"walk1":[134,0,107,96,90],"walk2":[249,0,108,96,90],"lie":[365,0,86,96,90],"eat":[459,0,84,96,90],"standUp":[551,0,81,96,90]},"hedgehog-std-snowflake":{"stand":[8,0,118,96,90],"walk1":[134,0,107,96,90],"walk2":[249,0,108,96,90],"lie":[365,0,86,96,90],"eat":[459,0,84,96,90],"standUp":[551,0,82,96,90]},"ferret-std-sable":{"stand":[8,0,156,96,90],"walk1":[172,0,121,96,90],"walk2":[301,0,129,96,90],"lie":[438,0,82,96,90],"eat":[528,0,74,96,90],"standUp":[610,0,67,96,90]},"ferret-std-white":{"stand":[8,0,157,96,90],"walk1":[173,0,121,96,90],"walk2":[302,0,128,96,90],"lie":[438,0,81,96,90],"eat":[527,0,74,96,90],"standUp":[609,0,66,96,90]},"ferret-std-panda":{"stand":[8,0,157,96,90],"walk1":[173,0,121,96,90],"walk2":[302,0,127,96,90],"lie":[437,0,81,96,90],"eat":[526,0,74,96,90],"standUp":[608,0,67,96,90]},"ferret-std-blaze":{"stand":[8,0,157,96,90],"walk1":[173,0,122,96,90],"walk2":[303,0,128,96,90],"lie":[439,0,81,96,90],"eat":[528,0,74,96,90],"standUp":[610,0,67,96,90]},"snake-std-classic":{"stand":[8,0,93,96,90],"walk1":[109,0,100,96,90],"walk2":[217,0,84,96,90],"lie":[309,0,73,96,90],"eat":[390,0,71,96,90],"standUp":[469,0,67,96,90]},"snake-std-albino":{"stand":[8,0,93,96,90],"walk1":[109,0,105,96,90],"walk2":[222,0,85,96,90],"lie":[315,0,73,96,90],"eat":[396,0,71,96,90],"standUp":[475,0,67,96,90]},"snake-std-snow":{"stand":[8,0,93,96,90],"walk1":[109,0,105,96,90],"walk2":[222,0,84,96,90],"lie":[314,0,73,96,90],"eat":[395,0,71,96,90],"standUp":[474,0,67,96,90]},"snake-std-anery":{"stand":[8,0,93,96,90],"walk1":[109,0,118,96,90],"walk2":[235,0,74,96,90],"lie":[317,0,69,96,90],"eat":[394,0,64,96,90],"standUp":[466,0,67,96,90]},"bird-small-white":{"side0":[6,0,63,80,74],"hop":[75,0,64,80,74],"peck":[145,0,65,80,74],"front":[216,0,60,80,74],"puff":[282,0,63,80,74],"sit":[351,0,81,80,74]},"rabbit-upright-panda":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,72,96,90],"lie":[239,0,57,96,90],"eat":[302,0,55,96,90],"standUp":[363,0,56,96,90]},"hamster-golden-gold":{"stand":[6,0,82,96,90],"walk1":[94,0,85,96,90],"walk2":[185,0,85,96,90],"lie":[276,0,50,96,90],"eat":[332,0,69,96,90],"standUp":[407,0,75,96,90]},"turtle-water-darkgreen":{"stand":[6,0,74,96,90],"walk1":[86,0,76,96,90],"walk2":[168,0,77,96,90],"lie":[251,0,51,96,90],"eat":[308,0,62,96,90],"standUp":[376,0,57,96,90]},"lizard-gecko-yellow":{"stand":[6,0,109,96,90],"walk1":[121,0,89,96,90],"walk2":[216,0,96,96,90],"lie":[318,0,92,96,90],"eat":[416,0,87,96,90],"standUp":[509,0,104,96,90]}};
+const COATPACKS = {"cat-fold-blue":{"stand":[3,0,81,96,90],"walk1":[90,0,85,96,90],"walk2":[181,0,86,96,90],"standUp":[273,0,79,96,90],"lie":[358,0,71,96,90],"eat":[435,0,84,96,90],"sit":[525,0,86,96,90]},"cat-hairless-gray":{"stand":[3,0,82,96,90],"walk1":[91,0,86,96,90],"walk2":[183,0,87,96,90],"standUp":[276,0,82,96,90],"lie":[364,0,76,96,90],"eat":[446,0,84,96,90],"sit":[536,0,78,96,90]},"cat-hairless-pink":{"stand":[3,0,79,96,90],"walk1":[88,0,80,96,90],"walk2":[174,0,78,96,90],"standUp":[258,0,84,96,90],"lie":[348,0,75,96,90],"eat":[429,0,84,96,90],"sit":[519,0,93,96,90]},"cat-long-colorpointwhite":{"stand":[3,0,89,96,90],"walk1":[98,0,89,96,90],"walk2":[193,0,90,96,90],"standUp":[289,0,93,96,90],"lie":[388,0,76,96,90],"eat":[470,0,90,96,90],"sit":[566,0,111,96,90]},"cat-long-cow":{"stand":[3,0,88,96,90],"walk1":[97,0,94,96,90],"walk2":[197,0,97,96,90],"standUp":[300,0,92,96,90],"lie":[398,0,74,96,90],"eat":[478,0,90,96,90],"sit":[574,0,85,96,90]},"cat-long-orangewhite":{"stand":[3,0,84,96,90],"walk1":[93,0,77,96,90],"walk2":[176,0,77,96,90],"standUp":[259,0,98,96,90],"lie":[363,0,77,96,90],"eat":[446,0,90,96,90],"sit":[542,0,86,96,90]},"cat-long-silver":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,86,96,90],"standUp":[278,0,81,96,90],"lie":[365,0,72,96,90],"eat":[443,0,90,96,90],"sit":[539,0,87,96,90]},"cat-long-white":{"stand":[3,0,85,96,90],"walk1":[94,0,92,96,90],"walk2":[192,0,91,96,90],"standUp":[289,0,85,96,90],"lie":[380,0,76,96,90],"eat":[462,0,90,96,90],"sit":[558,0,93,96,90]},"cat-munchkin-cow":{"stand":[3,0,86,96,90],"walk1":[95,0,89,96,90],"walk2":[190,0,90,96,90],"standUp":[286,0,83,96,90],"lie":[375,0,79,96,90],"eat":[460,0,84,96,90],"sit":[550,0,82,96,90]},"cat-short-black":{"stand":[3,0,83,96,90],"walk1":[92,0,88,96,90],"walk2":[186,0,87,96,90],"standUp":[279,0,81,96,90],"lie":[366,0,70,96,90],"eat":[442,0,84,96,90],"sit":[532,0,78,96,90]},"cat-short-blue":{"stand":[3,0,85,96,90],"walk1":[94,0,89,96,90],"walk2":[189,0,89,96,90],"standUp":[284,0,83,96,90],"lie":[373,0,78,96,90],"eat":[457,0,84,96,90],"sit":[547,0,82,96,90]},"cat-short-bluewhite":{"stand":[3,0,82,96,90],"walk1":[91,0,84,96,90],"walk2":[181,0,87,96,90],"standUp":[274,0,81,96,90],"lie":[361,0,72,96,90],"eat":[439,0,84,96,90],"sit":[529,0,79,96,90]},"cat-short-calico":{"stand":[3,0,85,96,90],"walk1":[94,0,87,96,90],"walk2":[187,0,87,96,90],"standUp":[280,0,82,96,90],"lie":[368,0,73,96,90],"eat":[447,0,84,96,90],"sit":[537,0,78,96,90]},"cat-short-colorpoint":{"stand":[3,0,85,96,90],"walk1":[94,0,87,96,90],"walk2":[187,0,87,96,90],"standUp":[280,0,82,96,90],"lie":[368,0,73,96,90],"eat":[447,0,84,96,90],"sit":[537,0,82,96,90]},"cat-short-cow":{"stand":[3,0,86,96,90],"walk1":[95,0,87,96,90],"walk2":[188,0,89,96,90],"standUp":[283,0,82,96,90],"lie":[371,0,72,96,90],"eat":[449,0,84,96,90],"sit":[539,0,81,96,90]},"cat-short-orange":{"stand":[3,0,85,96,90],"walk1":[94,0,88,96,90],"walk2":[188,0,90,96,90],"standUp":[284,0,83,96,90],"lie":[373,0,72,96,90],"eat":[451,0,84,96,90],"sit":[541,0,78,96,90]},"cat-short-orangewhite":{"stand":[3,0,83,96,90],"walk1":[92,0,88,96,90],"walk2":[186,0,89,96,90],"standUp":[281,0,84,96,90],"lie":[371,0,78,96,90],"eat":[455,0,84,96,90],"sit":[545,0,82,96,90]},"cat-short-silvertabby":{"stand":[3,0,85,96,90],"walk1":[94,0,87,96,90],"walk2":[187,0,88,96,90],"standUp":[281,0,83,96,90],"lie":[370,0,72,96,90],"eat":[448,0,84,96,90],"sit":[538,0,80,96,90]},"cat-short-tabby":{"stand":[3,0,81,96,90],"walk1":[90,0,84,96,90],"walk2":[180,0,83,96,90],"standUp":[269,0,79,96,90],"lie":[354,0,73,96,90],"eat":[433,0,84,96,90],"sit":[523,0,67,96,90]},"cat-short-tortoise":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,81,96,90],"lie":[367,0,66,96,90],"eat":[439,0,84,96,90],"sit":[529,0,78,96,90]},"cat-short-white":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,87,96,90],"standUp":[279,0,83,96,90],"lie":[368,0,75,96,90],"eat":[449,0,84,96,90],"sit":[539,0,81,96,90]},"dog-curly-redbrown":{"stand":[3,0,78,96,90],"walk1":[87,0,83,96,90],"walk2":[176,0,84,96,90],"standUp":[266,0,80,96,90],"lie":[352,0,70,96,90],"eat":[428,0,88,96,90],"sit":[522,0,86,96,90]},"dog-curly-white":{"stand":[3,0,76,96,90],"walk1":[85,0,82,96,90],"walk2":[173,0,82,96,90],"standUp":[261,0,78,96,90],"lie":[345,0,69,96,90],"eat":[420,0,88,96,90],"sit":[514,0,93,96,90]},"dog-flatface-brindle":{"stand":[3,0,78,96,90],"walk1":[87,0,82,96,90],"walk2":[175,0,84,96,90],"standUp":[265,0,81,96,90],"lie":[352,0,74,96,90],"eat":[432,0,88,96,90],"sit":[526,0,86,96,90]},"dog-flatface-cream":{"stand":[3,0,70,96,90],"walk1":[79,0,69,96,90],"walk2":[154,0,67,96,90],"standUp":[227,0,69,96,90],"lie":[302,0,67,96,90],"eat":[375,0,88,96,90],"sit":[469,0,67,96,90]},"dog-fluffy-graywhite":{"stand":[3,0,78,96,90],"walk1":[87,0,82,96,90],"walk2":[175,0,82,96,90],"standUp":[263,0,79,96,90],"lie":[348,0,68,96,90],"eat":[422,0,88,96,90],"sit":[516,0,91,96,90]},"dog-fluffy-white":{"stand":[3,0,78,96,90],"walk1":[87,0,80,96,90],"walk2":[173,0,80,96,90],"standUp":[259,0,81,96,90],"lie":[346,0,69,96,90],"eat":[421,0,88,96,90],"sit":[515,0,80,96,90]},"dog-giant-tricolor":{"stand":[3,0,77,96,90],"walk1":[86,0,82,96,90],"walk2":[174,0,83,96,90],"standUp":[263,0,78,96,90],"lie":[347,0,65,96,90],"eat":[418,0,96,96,90],"sit":[520,0,79,96,90]},"dog-shortleg-tricolor":{"stand":[3,0,111,96,90],"walk1":[120,0,100,96,90],"walk2":[226,0,100,96,90],"standUp":[332,0,118,96,90],"lie":[456,0,87,96,90],"eat":[549,0,88,96,90],"sit":[643,0,84,96,90]},"dog-shortleg-yellow":{"stand":[3,0,115,96,90],"walk1":[124,0,97,96,90],"walk2":[227,0,94,96,90],"standUp":[327,0,117,96,90],"lie":[450,0,89,96,90],"eat":[545,0,88,96,90],"sit":[639,0,88,96,90]},"dog-std-black":{"stand":[3,0,77,96,90],"walk1":[86,0,82,96,90],"walk2":[174,0,83,96,90],"standUp":[263,0,78,96,90],"lie":[347,0,68,96,90],"eat":[421,0,88,96,90],"sit":[515,0,86,96,90]},"dog-std-blackwhite":{"stand":[3,0,75,96,90],"walk1":[84,0,81,96,90],"walk2":[171,0,82,96,90],"standUp":[259,0,77,96,90],"lie":[342,0,67,96,90],"eat":[415,0,88,96,90],"sit":[509,0,88,96,90]},"dog-std-gold":{"stand":[3,0,77,96,90],"walk1":[86,0,81,96,90],"walk2":[173,0,82,96,90],"standUp":[261,0,78,96,90],"lie":[345,0,69,96,90],"eat":[420,0,88,96,90],"sit":[514,0,93,96,90]},"dog-std-graywhite":{"stand":[3,0,75,96,90],"walk1":[84,0,80,96,90],"walk2":[170,0,82,96,90],"standUp":[258,0,77,96,90],"lie":[341,0,69,96,90],"eat":[416,0,88,96,90],"sit":[510,0,94,96,90]},"dog-std-redbrown":{"stand":[3,0,78,96,90],"walk1":[87,0,82,96,90],"walk2":[175,0,84,96,90],"standUp":[265,0,80,96,90],"lie":[351,0,71,96,90],"eat":[428,0,88,96,90],"sit":[522,0,89,96,90]},"dog-std-spotted":{"stand":[3,0,78,96,90],"walk1":[87,0,82,96,90],"walk2":[175,0,83,96,90],"standUp":[264,0,79,96,90],"lie":[349,0,70,96,90],"eat":[425,0,88,96,90],"sit":[519,0,96,96,90]},"dog-std-tricolor":{"stand":[3,0,75,96,90],"walk1":[84,0,79,96,90],"walk2":[169,0,78,96,90],"standUp":[253,0,74,96,90],"lie":[333,0,66,96,90],"eat":[405,0,88,96,90],"sit":[499,0,90,96,90]},"dog-std-white":{"stand":[3,0,77,96,90],"walk1":[86,0,81,96,90],"walk2":[173,0,83,96,90],"standUp":[262,0,78,96,90],"lie":[346,0,69,96,90],"eat":[421,0,88,96,90],"sit":[515,0,90,96,90]},"dog-std-yellow":{"stand":[3,0,78,96,90],"walk1":[87,0,81,96,90],"walk2":[174,0,82,96,90],"standUp":[262,0,79,96,90],"lie":[347,0,68,96,90],"eat":[421,0,88,96,90],"sit":[515,0,94,96,90]},"bird-cockatiel-gray":{"side0":[6,0,62,80,74],"hop":[74,0,69,80,74],"peck":[149,0,49,80,74],"front":[204,0,61,80,74],"puff":[271,0,82,80,74],"sit":[359,0,64,80,74]},"bird-cockatiel-pearl":{"side0":[6,0,62,80,74],"hop":[74,0,68,80,74],"peck":[148,0,48,80,74],"front":[202,0,58,80,74],"puff":[266,0,88,80,74],"sit":[360,0,70,80,74]},"bird-large-colorful":{"side0":[6,0,73,80,74],"hop":[85,0,58,80,74],"peck":[149,0,84,80,74],"front":[239,0,37,80,74],"puff":[282,0,67,80,74],"sit":[355,0,66,80,74]},"bird-medium-green":{"side0":[6,0,65,80,74],"hop":[77,0,62,80,74],"peck":[145,0,72,80,74],"front":[223,0,58,80,74],"puff":[287,0,83,80,74],"sit":[376,0,70,80,74]},"bird-medium-peach":{"side0":[6,0,64,80,74],"hop":[76,0,60,80,74],"peck":[142,0,70,80,74],"front":[218,0,57,80,74],"puff":[281,0,91,80,74],"sit":[378,0,73,80,74]},"bird-small-blue":{"side0":[6,0,63,80,74],"hop":[75,0,66,80,74],"peck":[147,0,66,80,74],"front":[219,0,61,80,74],"puff":[286,0,62,80,74],"sit":[354,0,79,80,74]},"bird-small-green":{"side0":[6,0,63,80,74],"hop":[75,0,63,80,74],"peck":[144,0,65,80,74],"front":[215,0,60,80,74],"puff":[281,0,57,80,74],"sit":[344,0,78,80,74]},"bird-small-yellow":{"side0":[6,0,63,80,74],"hop":[75,0,64,80,74],"peck":[145,0,65,80,74],"front":[216,0,61,80,74],"puff":[283,0,60,80,74],"sit":[349,0,79,80,74]},"hamster-dwarf-purple":{"stand":[6,0,94,96,90],"walk1":[106,0,96,96,90],"walk2":[208,0,97,96,90],"lie":[311,0,64,96,90],"eat":[381,0,69,96,90],"standUp":[456,0,72,96,90]},"hamster-dwarf-silver":{"stand":[6,0,82,96,90],"walk1":[94,0,95,96,90],"walk2":[195,0,101,96,90],"lie":[302,0,63,96,90],"eat":[371,0,67,96,90],"standUp":[444,0,70,96,90]},"hamster-dwarf-spots":{"stand":[6,0,94,96,90],"walk1":[106,0,97,96,90],"walk2":[209,0,96,96,90],"lie":[311,0,64,96,90],"eat":[381,0,68,96,90],"standUp":[455,0,74,96,90]},"hamster-dwarf-white":{"stand":[6,0,96,96,90],"walk1":[108,0,96,96,90],"walk2":[210,0,100,96,90],"lie":[316,0,64,96,90],"eat":[386,0,67,96,90],"standUp":[459,0,74,96,90]},"hamster-golden-cream":{"stand":[6,0,71,96,90],"walk1":[83,0,85,96,90],"walk2":[174,0,89,96,90],"lie":[269,0,50,96,90],"eat":[325,0,66,96,90],"standUp":[397,0,68,96,90]},"hamster-golden-tiger":{"stand":[6,0,83,96,90],"walk1":[95,0,83,96,90],"walk2":[184,0,77,96,90],"lie":[267,0,53,96,90],"eat":[326,0,67,96,90],"standUp":[399,0,68,96,90]},"lizard-beardie-orange":{"stand":[6,0,104,96,90],"walk1":[116,0,92,96,90],"walk2":[214,0,89,96,90],"lie":[309,0,92,96,90],"eat":[407,0,84,96,90],"standUp":[497,0,101,96,90]},"lizard-beardie-tan":{"stand":[6,0,108,96,90],"walk1":[120,0,93,96,90],"walk2":[219,0,90,96,90],"lie":[315,0,91,96,90],"eat":[412,0,70,96,90],"standUp":[488,0,100,96,90]},"lizard-gecko-albino":{"stand":[6,0,96,96,90],"walk1":[108,0,95,96,90],"walk2":[209,0,95,96,90],"lie":[310,0,77,96,90],"eat":[393,0,70,96,90],"standUp":[469,0,98,96,90]},"lizard-gecko-tan":{"stand":[6,0,108,96,90],"walk1":[120,0,95,96,90],"walk2":[221,0,99,96,90],"lie":[326,0,92,96,90],"eat":[424,0,82,96,90],"standUp":[512,0,88,96,90]},"lizard-iguana-green":{"stand":[6,0,106,96,90],"walk1":[118,0,104,96,90],"walk2":[228,0,104,96,90],"lie":[338,0,89,96,90],"eat":[433,0,100,96,90],"standUp":[539,0,94,96,90]},"rabbit-longhair-white":{"stand":[3,0,76,96,90],"walk1":[85,0,75,96,90],"walk2":[166,0,74,96,90],"lie":[246,0,96,96,74],"eat":[348,0,96,96,74],"standUp":[450,0,55,96,90]},"rabbit-lop-orangewhite":{"stand":[6,0,61,96,90],"walk1":[73,0,62,96,90],"walk2":[141,0,93,96,90],"lie":[240,0,55,96,90],"eat":[301,0,70,96,90],"standUp":[377,0,70,96,90]},"rabbit-lop-panda":{"stand":[6,0,96,96,90],"walk1":[108,0,91,96,90],"walk2":[205,0,95,96,90],"lie":[306,0,68,96,90],"eat":[380,0,66,96,90],"standUp":[452,0,55,96,90]},"rabbit-lop-white":{"stand":[6,0,92,96,90],"walk1":[104,0,102,96,90],"walk2":[212,0,92,96,90],"lie":[310,0,53,96,90],"eat":[369,0,71,96,90],"standUp":[446,0,69,96,90]},"rabbit-upright-agouti":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,72,96,90],"lie":[241,0,59,96,90],"eat":[306,0,57,96,90],"standUp":[369,0,54,96,90]},"rabbit-upright-brown":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,67,96,90],"lie":[234,0,57,96,90],"eat":[297,0,54,96,90],"standUp":[357,0,53,96,90]},"rabbit-upright-gray":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,72,96,90],"lie":[241,0,55,96,90],"eat":[302,0,55,96,90],"standUp":[363,0,53,96,90]},"rabbit-upright-orangewhite":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,70,96,90],"lie":[239,0,53,96,90],"eat":[298,0,55,96,90],"standUp":[359,0,52,96,90]},"rabbit-upright-white":{"stand":[6,0,64,96,90],"walk1":[76,0,72,96,90],"walk2":[154,0,68,96,90],"lie":[228,0,58,96,90],"eat":[292,0,52,96,90],"standUp":[350,0,51,96,90]},"turtle-land-leopard":{"stand":[6,0,72,96,90],"walk1":[84,0,73,96,90],"walk2":[163,0,74,96,90],"lie":[243,0,46,96,90],"eat":[295,0,54,96,90],"standUp":[355,0,62,96,90]},"turtle-land-radial":{"stand":[3,0,72,96,90],"walk1":[81,0,75,96,90],"walk2":[162,0,75,96,90],"lie":[243,0,46,96,90],"eat":[295,0,72,96,90],"standUp":[373,0,65,96,90]},"turtle-water-flame":{"stand":[6,0,73,96,90],"walk1":[85,0,76,96,90],"walk2":[167,0,77,96,90],"lie":[250,0,50,96,90],"eat":[306,0,61,96,90],"standUp":[373,0,54,96,90]},"turtle-water-map":{"stand":[6,0,72,96,90],"walk1":[84,0,75,96,90],"walk2":[165,0,76,96,90],"lie":[247,0,49,96,90],"eat":[302,0,60,96,90],"standUp":[368,0,55,96,90]},"turtle-water-yellow":{"stand":[6,0,73,96,90],"walk1":[85,0,76,96,90],"walk2":[167,0,77,96,90],"lie":[250,0,50,96,90],"eat":[306,0,61,96,90],"standUp":[373,0,56,96,90]},"bird-cockatiel-lutino":{"side0":[6,0,58,80,74],"hop":[70,0,65,80,74],"peck":[141,0,46,80,74],"front":[193,0,58,80,74],"puff":[257,0,78,80,74],"sit":[341,0,63,80,74]},"bird-large-gray":{"side0":[6,0,86,80,74],"hop":[98,0,56,80,74],"peck":[160,0,80,80,74],"front":[246,0,37,80,74],"puff":[289,0,67,80,74],"sit":[362,0,74,80,74]},"bird-large-white":{"side0":[6,0,79,80,74],"hop":[91,0,55,80,74],"peck":[152,0,63,80,74],"front":[221,0,53,80,74],"puff":[280,0,61,80,74],"sit":[347,0,66,80,74]},"bird-medium-blue":{"side0":[6,0,65,80,74],"hop":[77,0,62,80,74],"peck":[145,0,73,80,74],"front":[224,0,59,80,74],"puff":[289,0,86,80,74],"sit":[381,0,73,80,74]},"bird-small-colorful":{"side0":[6,0,61,80,74],"hop":[73,0,63,80,74],"peck":[142,0,64,80,74],"front":[212,0,54,80,74],"puff":[272,0,63,80,74],"sit":[341,0,72,80,74]},"cat-bobtail-calico":{"stand":[3,0,88,96,90],"walk1":[97,0,79,96,90],"walk2":[182,0,77,96,90],"standUp":[265,0,59,96,90],"lie":[330,0,66,96,90],"eat":[402,0,84,96,90],"sit":[492,0,82,96,90]},"cat-bobtail-tabby":{"stand":[3,0,86,96,90],"walk1":[95,0,79,96,90],"walk2":[180,0,70,96,90],"standUp":[256,0,64,96,90],"lie":[326,0,68,96,90],"eat":[400,0,84,96,90],"sit":[490,0,77,96,90]},"cat-curl-orange":{"stand":[3,0,83,96,90],"walk1":[92,0,86,96,90],"walk2":[184,0,86,96,90],"standUp":[276,0,80,96,90],"lie":[362,0,74,96,90],"eat":[442,0,84,96,90],"sit":[532,0,81,96,90]},"cat-curl-tabby":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,78,96,90],"lie":[364,0,75,96,90],"eat":[445,0,82,96,90],"sit":[533,0,73,96,90]},"cat-curl-white":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,78,96,90],"lie":[364,0,75,96,90],"eat":[445,0,82,96,90],"sit":[533,0,73,96,90]},"cat-fold-cow":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,78,96,90],"lie":[364,0,75,96,90],"eat":[445,0,82,96,90],"sit":[533,0,73,96,90]},"cat-fold-white":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,78,96,90],"lie":[364,0,75,96,90],"eat":[445,0,82,96,90],"sit":[533,0,73,96,90]},"cat-long-black":{"stand":[3,0,87,96,90],"walk1":[96,0,85,96,90],"walk2":[187,0,88,96,90],"standUp":[281,0,83,96,90],"lie":[370,0,71,96,90],"eat":[447,0,90,96,90],"sit":[543,0,77,96,90]},"cat-long-calico":{"stand":[3,0,86,96,90],"walk1":[95,0,86,96,90],"walk2":[187,0,89,96,90],"standUp":[282,0,84,96,90],"lie":[372,0,74,96,90],"eat":[452,0,90,96,90],"sit":[548,0,82,96,90]},"cat-long-cream":{"stand":[3,0,85,96,90],"walk1":[94,0,93,96,90],"walk2":[193,0,94,96,90],"standUp":[293,0,88,96,90],"lie":[387,0,75,96,90],"eat":[468,0,90,96,90],"sit":[564,0,89,96,90]},"cat-long-goldshade":{"stand":[3,0,89,96,90],"walk1":[98,0,90,96,90],"walk2":[194,0,92,96,90],"standUp":[292,0,92,96,90],"lie":[390,0,81,96,90],"eat":[477,0,90,96,90],"sit":[573,0,93,96,90]},"cat-munchkin-calico":{"stand":[3,0,87,96,90],"walk1":[96,0,79,96,90],"walk2":[181,0,76,96,90],"standUp":[263,0,77,96,90],"lie":[346,0,74,96,90],"eat":[426,0,84,96,90],"sit":[516,0,81,96,90]},"cat-munchkin-orangewhite":{"stand":[3,0,86,96,90],"walk1":[95,0,79,96,90],"walk2":[180,0,73,96,90],"standUp":[259,0,75,96,90],"lie":[340,0,74,96,90],"eat":[420,0,84,96,90],"sit":[510,0,84,96,90]},"cat-short-colorpointwhite":{"stand":[3,0,83,96,90],"walk1":[92,0,86,96,90],"walk2":[184,0,86,96,90],"standUp":[276,0,80,96,90],"lie":[362,0,71,96,90],"eat":[439,0,84,96,90],"sit":[529,0,83,96,90]},"cat-short-cream":{"stand":[3,0,78,96,90],"walk1":[87,0,83,96,90],"walk2":[176,0,83,96,90],"standUp":[265,0,76,96,90],"lie":[347,0,67,96,90],"eat":[420,0,84,96,90],"sit":[510,0,60,96,90]},"cat-short-goldshade":{"stand":[3,0,84,96,90],"walk1":[93,0,87,96,90],"walk2":[186,0,88,96,90],"standUp":[280,0,82,96,90],"lie":[368,0,77,96,90],"eat":[451,0,84,96,90],"sit":[541,0,95,96,90]},"cat-short-goldtabby":{"stand":[3,0,82,96,90],"walk1":[91,0,86,96,90],"walk2":[183,0,85,96,90],"standUp":[274,0,79,96,90],"lie":[359,0,70,96,90],"eat":[435,0,84,96,90],"sit":[525,0,75,96,90]},"dog-curly-chocolate":{"stand":[3,0,82,96,90],"walk1":[91,0,83,96,90],"walk2":[180,0,75,96,90],"standUp":[261,0,71,96,90],"lie":[338,0,73,96,90],"eat":[417,0,88,96,90],"sit":[511,0,92,96,90]},"dog-curly-cream":{"stand":[3,0,80,96,90],"walk1":[89,0,80,96,90],"walk2":[175,0,80,96,90],"standUp":[261,0,80,96,90],"lie":[347,0,69,96,90],"eat":[422,0,88,96,90],"sit":[516,0,90,96,90]},"dog-flatface-black":{"stand":[3,0,79,96,90],"walk1":[88,0,74,96,90],"walk2":[168,0,77,96,90],"standUp":[251,0,75,96,90],"lie":[332,0,75,96,90],"eat":[413,0,88,96,90],"sit":[507,0,87,96,90]},"dog-flatface-white":{"stand":[3,0,73,96,90],"walk1":[82,0,60,96,90],"walk2":[148,0,68,96,90],"standUp":[222,0,70,96,90],"lie":[298,0,67,96,90],"eat":[371,0,88,96,90],"sit":[465,0,54,96,90]},"dog-fluffy-gold":{"stand":[3,0,79,96,90],"walk1":[88,0,79,96,90],"walk2":[173,0,77,96,90],"standUp":[256,0,75,96,90],"lie":[337,0,67,96,90],"eat":[410,0,88,96,90],"sit":[504,0,83,96,90]},"dog-giant-black":{"stand":[3,0,78,96,90],"walk1":[87,0,77,96,90],"walk2":[170,0,75,96,90],"standUp":[251,0,68,96,90],"lie":[325,0,62,96,90],"eat":[393,0,96,96,90],"sit":[495,0,79,96,90]},"dog-giant-white":{"stand":[3,0,78,96,90],"walk1":[87,0,79,96,90],"walk2":[172,0,77,96,90],"standUp":[255,0,77,96,90],"lie":[338,0,64,96,90],"eat":[408,0,96,96,90],"sit":[510,0,82,96,90]},"dog-shortleg-blackwhite":{"stand":[3,0,114,96,90],"walk1":[123,0,100,96,90],"walk2":[229,0,89,96,90],"standUp":[324,0,114,96,90],"lie":[444,0,85,96,90],"eat":[535,0,88,96,90],"sit":[629,0,89,96,90]},"dog-std-brindle":{"stand":[3,0,79,96,90],"walk1":[88,0,83,96,90],"walk2":[177,0,85,96,90],"standUp":[268,0,80,96,90],"lie":[354,0,72,96,90],"eat":[432,0,88,96,90],"sit":[526,0,92,96,90]},"dog-std-chocolate":{"stand":[3,0,78,96,90],"walk1":[87,0,83,96,90],"walk2":[176,0,84,96,90],"standUp":[266,0,78,96,90],"lie":[350,0,68,96,90],"eat":[424,0,88,96,90],"sit":[518,0,92,96,90]},"dog-std-cream":{"stand":[3,0,76,96,90],"walk1":[85,0,82,96,90],"walk2":[173,0,83,96,90],"standUp":[262,0,79,96,90],"lie":[347,0,71,96,90],"eat":[424,0,88,96,90],"sit":[518,0,92,96,90]},"dog-std-merle":{"stand":[3,0,77,96,90],"walk1":[86,0,81,96,90],"walk2":[173,0,82,96,90],"standUp":[261,0,79,96,90],"lie":[346,0,69,96,90],"eat":[421,0,88,96,90],"sit":[515,0,88,96,90]},"hamster-dwarf-black":{"stand":[6,0,95,96,90],"walk1":[107,0,76,96,90],"walk2":[189,0,85,96,90],"lie":[280,0,58,96,90],"eat":[344,0,61,96,90],"standUp":[411,0,73,96,90]},"hamster-dwarf-cream":{"stand":[6,0,95,96,90],"walk1":[107,0,86,96,90],"walk2":[199,0,83,96,90],"lie":[288,0,56,96,90],"eat":[350,0,60,96,90],"standUp":[416,0,73,96,90]},"hamster-golden-white":{"stand":[6,0,81,96,90],"walk1":[93,0,85,96,90],"walk2":[184,0,85,96,90],"lie":[275,0,50,96,90],"eat":[331,0,61,96,90],"standUp":[398,0,66,96,90]},"lizard-beardie-red":{"stand":[6,0,108,96,90],"walk1":[120,0,74,96,90],"walk2":[200,0,92,96,90],"lie":[298,0,93,96,90],"eat":[397,0,81,96,90],"standUp":[484,0,103,96,90]},"lizard-gecko-orange":{"stand":[6,0,107,96,90],"walk1":[119,0,68,96,90],"walk2":[193,0,72,96,90],"lie":[271,0,96,96,90],"eat":[373,0,88,96,90],"standUp":[467,0,105,96,90]},"lizard-iguana-blue":{"stand":[6,0,108,96,90],"walk1":[120,0,65,96,90],"walk2":[191,0,73,96,90],"lie":[270,0,95,96,90],"eat":[371,0,70,96,90],"standUp":[447,0,107,96,90]},"rabbit-longhair-brown":{"stand":[3,0,75,96,90],"walk1":[84,0,72,96,90],"walk2":[162,0,70,96,90],"lie":[238,0,96,96,74],"eat":[340,0,96,96,74],"standUp":[442,0,57,96,90]},"rabbit-longhair-gray":{"stand":[3,0,77,96,90],"walk1":[86,0,77,96,90],"walk2":[169,0,72,96,90],"lie":[247,0,96,96,74],"eat":[349,0,96,96,74],"standUp":[451,0,56,96,90]},"rabbit-lop-gray":{"stand":[6,0,92,96,90],"walk1":[104,0,94,96,90],"walk2":[204,0,99,96,90],"lie":[309,0,75,96,90],"eat":[390,0,48,96,90],"standUp":[444,0,67,96,90]},"rabbit-upright-black":{"stand":[6,0,71,96,90],"walk1":[83,0,73,96,90],"walk2":[162,0,72,96,90],"lie":[240,0,54,96,90],"eat":[300,0,54,96,90],"standUp":[360,0,53,96,90]},"rabbit-upright-butterfly":{"stand":[6,0,59,96,90],"walk1":[71,0,72,96,90],"walk2":[149,0,72,96,90],"lie":[227,0,58,96,90],"eat":[291,0,54,96,90],"standUp":[351,0,53,96,90]},"rabbit-upright-colorpoint":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,73,96,90],"lie":[240,0,58,96,90],"eat":[304,0,55,96,90],"standUp":[365,0,54,96,90]},"rabbit-upright-spots":{"stand":[6,0,71,96,90],"walk1":[83,0,72,96,90],"walk2":[161,0,71,96,90],"lie":[238,0,59,96,90],"eat":[303,0,56,96,90],"standUp":[365,0,52,96,90]},"turtle-land-yellow":{"stand":[6,0,71,96,90],"walk1":[83,0,72,96,90],"walk2":[161,0,73,96,90],"lie":[240,0,46,96,90],"eat":[292,0,56,96,90],"standUp":[354,0,63,96,90]},"turtle-water-melan":{"stand":[6,0,73,96,90],"walk1":[85,0,75,96,90],"walk2":[166,0,77,96,90],"lie":[249,0,46,96,90],"eat":[301,0,60,96,90],"standUp":[367,0,56,96,90]},"chinchilla-std-grey":{"stand":[8,0,98,96,90],"walk1":[114,0,89,96,90],"walk2":[211,0,89,96,90],"lie":[308,0,65,96,90],"eat":[381,0,65,96,90],"standUp":[454,0,62,96,90]},"chinchilla-std-beige":{"stand":[8,0,98,96,90],"walk1":[114,0,89,96,90],"walk2":[211,0,89,96,90],"lie":[308,0,65,96,90],"eat":[381,0,65,96,90],"standUp":[454,0,62,96,90]},"chinchilla-std-pinkwhite":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,88,96,90],"lie":[305,0,65,96,90],"eat":[378,0,64,96,90],"standUp":[450,0,61,96,90]},"chinchilla-std-silverwhite":{"stand":[8,0,98,96,90],"walk1":[114,0,90,96,90],"walk2":[212,0,89,96,90],"lie":[309,0,66,96,90],"eat":[383,0,64,96,90],"standUp":[455,0,62,96,90]},"chinchilla-std-black":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,88,96,90],"lie":[305,0,65,96,90],"eat":[378,0,65,96,90],"standUp":[451,0,62,96,90]},"chinchilla-std-violet":{"stand":[8,0,97,96,90],"walk1":[113,0,88,96,90],"walk2":[209,0,89,96,90],"lie":[306,0,65,96,90],"eat":[379,0,65,96,90],"standUp":[452,0,62,96,90]},"guineapig-short-solid":{"stand":[8,0,135,96,90],"walk1":[151,0,127,96,90],"walk2":[286,0,125,96,90],"lie":[419,0,98,96,90],"eat":[525,0,84,96,90],"standUp":[617,0,76,96,90]},"guineapig-short-bicolor":{"stand":[8,0,134,96,90],"walk1":[150,0,126,96,90],"walk2":[284,0,125,96,90],"lie":[417,0,98,96,90],"eat":[523,0,84,96,90],"standUp":[615,0,76,96,90]},"guineapig-short-tricolor":{"stand":[8,0,133,96,90],"walk1":[149,0,124,96,90],"walk2":[281,0,124,96,90],"lie":[413,0,97,96,90],"eat":[518,0,84,96,90],"standUp":[610,0,76,96,90]},"guineapig-longhair-longhair":{"stand":[8,0,149,96,90],"walk1":[165,0,131,96,90],"walk2":[304,0,129,96,90],"lie":[441,0,105,96,90],"eat":[554,0,88,96,90],"standUp":[650,0,90,96,90]},"guineapig-hairless-hairless":{"stand":[8,0,132,96,90],"walk1":[148,0,122,96,90],"walk2":[278,0,121,96,90],"lie":[407,0,97,96,90],"eat":[512,0,83,96,90],"standUp":[603,0,73,96,90]},"hedgehog-std-standard":{"stand":[8,0,117,96,90],"walk1":[133,0,107,96,90],"walk2":[248,0,108,96,90],"lie":[364,0,86,96,90],"eat":[458,0,84,96,90],"standUp":[550,0,82,96,90]},"hedgehog-std-albino":{"stand":[8,0,117,96,90],"walk1":[133,0,107,96,90],"walk2":[248,0,108,96,90],"lie":[364,0,86,96,90],"eat":[458,0,84,96,90],"standUp":[550,0,82,96,90]},"hedgehog-std-apricot":{"stand":[8,0,118,96,90],"walk1":[134,0,107,96,90],"walk2":[249,0,108,96,90],"lie":[365,0,86,96,90],"eat":[459,0,84,96,90],"standUp":[551,0,81,96,90]},"hedgehog-std-snowflake":{"stand":[8,0,118,96,90],"walk1":[134,0,107,96,90],"walk2":[249,0,108,96,90],"lie":[365,0,86,96,90],"eat":[459,0,84,96,90],"standUp":[551,0,82,96,90]},"ferret-std-sable":{"stand":[8,0,156,96,90],"walk1":[172,0,121,96,90],"walk2":[301,0,129,96,90],"lie":[438,0,82,96,90],"eat":[528,0,74,96,90],"standUp":[610,0,67,96,90]},"ferret-std-white":{"stand":[8,0,157,96,90],"walk1":[173,0,121,96,90],"walk2":[302,0,128,96,90],"lie":[438,0,81,96,90],"eat":[527,0,74,96,90],"standUp":[609,0,66,96,90]},"ferret-std-panda":{"stand":[8,0,157,96,90],"walk1":[173,0,121,96,90],"walk2":[302,0,127,96,90],"lie":[437,0,81,96,90],"eat":[526,0,74,96,90],"standUp":[608,0,67,96,90]},"ferret-std-blaze":{"stand":[8,0,157,96,90],"walk1":[173,0,122,96,90],"walk2":[303,0,128,96,90],"lie":[439,0,81,96,90],"eat":[528,0,74,96,90],"standUp":[610,0,67,96,90]},"snake-std-classic":{"stand":[8,0,93,96,90],"walk1":[109,0,100,96,90],"walk2":[217,0,84,96,90],"lie":[309,0,73,96,90],"eat":[390,0,71,96,90],"standUp":[469,0,67,96,90]},"snake-std-albino":{"stand":[8,0,93,96,90],"walk1":[109,0,105,96,90],"walk2":[222,0,85,96,90],"lie":[315,0,73,96,90],"eat":[396,0,71,96,90],"standUp":[475,0,67,96,90]},"snake-std-snow":{"stand":[8,0,93,96,90],"walk1":[109,0,105,96,90],"walk2":[222,0,84,96,90],"lie":[314,0,73,96,90],"eat":[395,0,71,96,90],"standUp":[474,0,67,96,90]},"snake-std-anery":{"stand":[8,0,93,96,90],"walk1":[109,0,118,96,90],"walk2":[235,0,74,96,90],"lie":[317,0,69,96,90],"eat":[394,0,64,96,90],"standUp":[466,0,67,96,90]},"bird-small-white":{"side0":[6,0,63,80,74],"hop":[75,0,64,80,74],"peck":[145,0,65,80,74],"front":[216,0,60,80,74],"puff":[282,0,63,80,74],"sit":[351,0,81,80,74]},"rabbit-upright-panda":{"stand":[6,0,70,96,90],"walk1":[82,0,73,96,90],"walk2":[161,0,72,96,90],"lie":[239,0,57,96,90],"eat":[302,0,55,96,90],"standUp":[363,0,56,96,90]},"hamster-golden-gold":{"stand":[6,0,82,96,90],"walk1":[94,0,85,96,90],"walk2":[185,0,85,96,90],"lie":[276,0,50,96,90],"eat":[332,0,69,96,90],"standUp":[407,0,75,96,90]},"turtle-water-darkgreen":{"stand":[6,0,74,96,90],"walk1":[86,0,76,96,90],"walk2":[168,0,77,96,90],"lie":[251,0,51,96,90],"eat":[308,0,62,96,90],"standUp":[376,0,57,96,90]},"lizard-gecko-yellow":{"stand":[6,0,109,96,90],"walk1":[121,0,89,96,90],"walk2":[216,0,96,96,90],"lie":[318,0,92,96,90],"eat":[416,0,87,96,90],"standUp":[509,0,104,96,90]}};
 const _coatImg = {}, _coatCvCache = {};
 function coatPackCanvas(packKey, pose){
   if(!Object.prototype.hasOwnProperty.call(COATPACKS, packKey)) return null;
@@ -1222,7 +1331,7 @@ function coatPackCanvas(packKey, pose){
   }
   if(!r) return null;
   let im = _coatImg[packKey];
-  if(!im){ im = gameArt("assets/v65/coats/" + packKey + ".webp"); _coatImg[packKey] = im; }
+  if(!im){ im = gameArt("assets/v65/coats/" + packKey + ".webp" + (HEAD_POINTS[packKey] ? "?v=pose-2" : "")); _coatImg[packKey] = im; }
   if(!artReady(im)) return null;
   const key = packKey + "|" + pose;
   if(_coatCvCache[key]) return [_coatCvCache[key], r];
@@ -1231,12 +1340,16 @@ function coatPackCanvas(packKey, pose){
   sx.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
   _coatCvCache[key] = cv; return [cv, r];
 }
-function defaultPackCanvas(pet, pose){ // v0.55：兜底也走真包——按物种/品种取默认花色包出图，绝不再换色平涂（换色只剩图集未加载完一瞬的过渡）
+function defaultCoatKey(pet){ // v0.55：兜底也走真包——按物种/品种取默认花色包出图，绝不再换色平涂（换色只剩图集未加载完一瞬的过渡）
   try{
     let key = null; if(pet.breed){ const _suf = coatDefaultFor(pet.species, pet.breed); if(_suf) key = COATPACKS[_suf] ? _suf : pet.species + "-" + coatLineFor(pet.species, pet.breed) + "-" + _suf; } /* v0.60 外审P3：后缀要拼成整包 key */
     if(!key) key = { cat:"cat-short-tabby", dog:"dog-std-yellow", bird:"bird-small-blue", rabbit:"rabbit-upright-white", hamster:"hamster-golden-cream", turtle:"turtle-land-yellow", lizard:"lizard-gecko-tan", chinchilla:"chinchilla-std-grey", guineapig:"guineapig-short-solid", hedgehog:"hedgehog-std-standard", ferret:"ferret-std-sable", snake:"snake-std-classic" }[pet.species];
-    return key ? coatPackCanvas(key, pose) : null;
+    return key || null;
   }catch(e){ return null; }
+}
+function defaultPackCanvas(pet,pose){
+  const key=defaultCoatKey(pet);
+  return key ? coatPackCanvas(key,pose) : null;
 }
 function catCanvasFor(pet, pose){
   if(pet.pack === "photo" && (pose === "walk1" || pose === "walk2")){ const wf = walkLoopCanvas(Math.floor(Date.now()/125)%8); if(wf) return [wf, WALK_RECT]; }
@@ -1251,7 +1364,7 @@ function drawCatSprite(c, pet, x, y, now){
   let pose = "stand";
   if(m==="sleep") pose = "lie";
   else if(m==="eat" || m==="drink") pose = "eat";
-  else if(m==="walk" || m==="toBowl" || m==="toBed") pose = pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
+  else if(m==="walk" || m.startsWith("to")) pose = pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
   else if(Math.floor(now/5000)%2===1 && !socksWorn(pet)) pose = "standUp"; /* 待机时偶尔抬头看看（穿袜时不切：穿着版暂无此帧） */
   const worn = socksWorn(pet);
   const cc = worn ? (wornCatCanvas(pose) ? [wornCatCanvas(pose), CATR[pose]] : catCanvasFor(pet, pose)) : catCanvasFor(pet, pose);
@@ -1260,7 +1373,7 @@ function drawCatSprite(c, pet, x, y, now){
   c.save(); c.translate(x, y); if(soulState.dir<0) c.scale(-1,1);
   if(m==="eat") c.translate(0, Math.sin(now/220)>0 ? 3 : 0);
   c.drawImage(cv, -r[2]*K/2, -r[4]*K, r[2]*K, r[3]*K);
-  if(!worn) drawOutfit(c, pet, OUTFIT_ANCH.quad, pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side");
+  if(!worn && pet.outfit) drawOutfit(c, pet, cc[2] ? fittedOutfit(OUTFIT_ANCH.quad,pet.coat || defaultCoatKey(pet),pose,K) : OUTFIT_ANCH.quad, pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side");
   c.restore();
 }
 function recoloredPack(atlas, rects, cache, pose, hex){
@@ -1298,7 +1411,7 @@ function drawDogSprite(c, pet, x, y, now){
   let pose = "stand";
   if(m==="sleep") pose = "lie";
   else if(m==="eat" || m==="drink") pose = "eat";
-  else if(m==="walk" || m==="toBowl" || m==="toBed") pose = ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
+  else if(m==="walk" || m.startsWith("to")) pose = ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
   else if(Math.floor(now/5000)%2===1) pose = "standUp";
   let cv = null, r = DOGR[pose], K = poseK(DOGR, pose, 120/96);
   if(pet.coat){ const pc = coatPackCanvas(pet.coat, pose); if(pc){ cv = pc[0]; r = pc[1]; K = 120/96; } } // v0.42：花色包（比例已烤进包）
@@ -1308,7 +1421,7 @@ function drawDogSprite(c, pet, x, y, now){
   c.save(); c.translate(x, y); if(soulState.dir<0) c.scale(-1,1);
   if(m==="eat") c.translate(0, Math.sin(now/220)>0 ? 3 : 0);
   c.drawImage(cv, -r[2]*K/2, -r[4]*K, r[2]*K, r[3]*K);
-  drawOutfit(c, pet, OUTFIT_ANCH.quad, pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side");
+  if(pet.outfit) drawOutfit(c, pet, fittedOutfit(OUTFIT_ANCH.quad,pet.coat || defaultCoatKey(pet),pose,K), pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side");
   c.restore();
 }
 function drawBirdSprite(c, pet, x, y, now){
@@ -1334,7 +1447,7 @@ function drawBirdSprite(c, pet, x, y, now){
 /* ===== v0.4 素材：手绘场景原画（PLATE/HPLATE）+ 狗/鸟/玩家/道具专属包（生成原画 → forge 后处理 → 图集+rects） ===== */
 const PLATE = gameArt("assets/v65/park.webp");
 
-const HPLATE = gameArt("assets/v65/room.webp");
+const HPLATE = gameArt("assets/v65/room-spring.webp");
 
 const ATLAS4 = gameArt("assets/v65/pets/dog.webp");
 
@@ -1442,7 +1555,7 @@ function drawStone(pet){
   const near = Math.hypot(player.x-pet.x, player.y-pet.y) < 150;
   const x = pet.x, y = pet.y;
   const mem = pet.status==="memorial";
-  const _tier = mem ? (pet.stoneTier|0) : 0; /* v0.63：碑材质（1青铜/2白银/3黄金/4钻石），图集与原碑同尺寸同锚点 */
+  const _tier = mem ? (pet.stoneTier|0) : 0; /* v0.63：纪念石材质（1青铜/2白银/3黄金/4钻石），图集与原碑同尺寸同锚点 */
   const _useTier = _tier > 0 && stoneTierImg().complete && STONE_TIER_IMG.naturalWidth;
   if(_useTier || (artReady(ATLAS7))){
     const r = _useTier ? [_tier * 119, 0, 119, 104, 89] : PROPR[mem ? "stone" : "house"];
@@ -1467,6 +1580,31 @@ function drawStone(pet){
   }
   pR(btx, x-21, y-36, 42, 50, "#b3a67f"); pR(btx, x-19, y-34, 38, 46, "#e3dcc6");
 }
+// Rows at the foot of a side-facing cell contain the hat of the next
+// direction in sheets a2–a4. Reassemble them at draw time, anchored at the feet.
+function drawAvatarFrame(g, img, avatar, key, cx, baseline, height) {
+  const r = PLAYR[key];
+  const [direction, frame] = key.split('_');
+  const layout = {a2:[51,48,2,6,5], a3:[50,46,3,8,2], a4:[47,41,6,10,0]}[avatar];
+  const normal = !layout;
+  const side = direction === 'left' || direction === 'right';
+  const back = direction === 'up';
+  const sy = normal ? 0 : back ? layout[4] : 0;
+  const h = normal ? 64 : side ? layout[direction === 'left' ? 0 : 1] : 64 - sy;
+  const capH = normal ? 0 : back ? layout[3] : direction === 'right' ? layout[2] : 0;
+  const scale = normal ? height / 64 : (height * 52 / 64) / (h + capH);
+  const w = r[2] * scale;
+  const bottom = Math.round(baseline + (normal ? 6 * scale : 0));
+  const y = bottom - Math.round(h * scale);
+  const x = Math.round(cx - w / 2);
+  if (capH) {
+    const cap = PLAYR[(back ? 'right_' : 'left_') + frame];
+    const capPixels = Math.max(1, Math.round(capH * scale));
+    g.drawImage(img, cap[0], 64 - capH, cap[2], capH, x, y - capPixels, w, capPixels);
+  }
+  g.drawImage(img, r[0], sy, r[2], h, x, y, w, bottom - y);
+}
+
 function drawPlayer(now){
   const x = player.x, y = player.y;
   btx.fillStyle = "rgba(60,50,20,.20)";
@@ -1474,9 +1612,8 @@ function drawPlayer(now){
   const key = (player.face||"down") + "_" + (player.moving ? [0,1,0,3][Math.floor(now/140)%4] : 0);
   const _av = avImg(S.avatar || "a1"); const _aim = (_av && _av.complete && _av.naturalWidth) ? _av : ATLAS6;
   if(artReady(_aim) && PLAYR[key]){
-    const r = PLAYR[key], K = 92/64;
     const bob = player.moving ? 0 : Math.sin(now/900)*1.2;
-    btx.drawImage(_aim, r[0], r[1], r[2], r[3], Math.round(x-r[2]*K/2), Math.round(y+18-r[4]*K+bob), r[2]*K, r[3]*K);
+    drawAvatarFrame(btx, _aim, _aim === ATLAS6 ? 'a1' : S.avatar, key, x, y + 18 + bob, 92);
     return;
   }
   btx.fillStyle = "#7a9a5b"; btx.beginPath(); btx.arc(x, y-4, 13, 0, 7); btx.fill();
@@ -1607,7 +1744,7 @@ function openMap(){
     activeZone = zone; selected = null; choices.replaceChildren();
     byId("mapScene").style.transform = "scale(2) translate(" + (zone % 2 ? -50 : 0) + "%," + (zone >= 2 ? -50 : 0) + "%)";
     zones.hidden = true; details.hidden = false; overview.hidden = false;
-    byId("mapSub").textContent = "春樱园 · 点图上的位置或下方碑号选址。";
+    byId("mapSub").textContent = "春樱园 · 点图上的位置或下方编号选址。";
     byId("zoneHeading").textContent = zoneNames[zone] + " · 选一个纪念石位";
     for(const plot of PLOTS.filter(p => plotZone(p) === zone)){
       const button = document.createElement("button"), pet = occupants.get(plot);
@@ -1713,7 +1850,7 @@ function loop(t){
       if(Math.hypot(player.x-p.x, player.y-p.y) < 34){
         S.inv[p.type]++; if(!p.fromBlob) S.pickToday++; FXM.spawn("collectBurst", p.x, p.y-6, 2.2, "park", 0); SFX.pickup(); pickups.splice(i,1); pendingPickup = null; toast(p.fromBlob ? "捡回了 "+p.emoji+"（团子叼走的东西）" : "捡到 "+p.emoji+"（已放进背包）"); refreshHUD(); save();
       } }
-    if(pendingHomePet){ /* v0.63：一键回小屋——走到碑前自动进屋 */
+    if(pendingHomePet){ /* v0.63：一键回小屋——走到纪念石前自动进屋 */
       if(housePet || ceremony) pendingHomePet = null;
       else if((!player.destQ || !player.destQ.length) && Math.hypot(player.x - pendingHomePet.x, player.y - (pendingHomePet.y + 56)) < 58){ enterHouse(pendingHomePet); return; }
     }
@@ -1772,16 +1909,16 @@ function updateInfoPanel(){
   if(ceremony){ hideInfoPanel(); return; }
   if(nearestPet){
     infoPanel.classList.add("show");
-    document.getElementById("infoName").textContent = nearestPet.name + (nearestPet.status==="memorial" ? " 的纪念碑" : " 的小院") + (nearestPet.status==="memorial" && plotOf(nearestPet) ? " · 一园 " + plotOf(nearestPet).no + " 号" : "") + (isMine(nearestPet) ? "（自家）":"");
+    document.getElementById("infoName").textContent = nearestPet.name + (nearestPet.status==="memorial" ? " 的纪念石" : " 的小院") + (nearestPet.status==="memorial" && plotOf(nearestPet) ? " · 一园 " + plotOf(nearestPet).no + " 号" : "") + (isMine(nearestPet) ? "（自家）":"");
     const c = nearestPet.counts;
     const stats = "被投喂 "+c.fed+" 次 · 被点烛 "+c.candle+" 次 · 被献花 "+(c.flower||0)+" 次 · 被心愿祝福 "+c.pray+" 次 · 被陪玩 "+(c.interact||0)+" 次"+((c.bless||0)>0 ? " · 被祝福 "+c.bless+" 次" : "")+" · 来访 "+c.visits+" 次";
-    const candleText = nearestPet.status === "memorial" && c.candle > 0 ? "碑前的烛光亮着。" : "";
+    const candleText = nearestPet.status === "memorial" && c.candle > 0 ? "纪念石前的烛光亮着。" : "";
     document.getElementById("infoText").textContent = [candleText, nearestPet.line ? "「" + nearestPet.line + "」" : nearestPet.dates].filter(Boolean).join(" ");
     document.getElementById("careStats").textContent = [nearestPet.dates,birthdayText(nearestPet),stats].filter(Boolean).join(" · ");
     document.getElementById("btnConvert").style.display = (isMine(nearestPet) && nearestPet.status==="prereg") ? "" : "none";
     document.getElementById("btnEnter").style.display = ""; document.getElementById("btnGuide").style.display = "";
     document.getElementById("btnRegHere").style.display = "none";
-    const _tr = document.getElementById("tierRow"); /* v0.63：自家纪念碑可换材质（签到解锁，不花钱、不能买） */
+    const _tr = document.getElementById("tierRow"); /* v0.63：自家纪念石可换材质（签到解锁，不花钱、不能买） */
     if(nearestPet.status === "memorial" && isMine(nearestPet)){
       const _un = unlockedTier(), _key = nearestPet.id + "|" + (nearestPet.stoneTier|0) + "|" + _un;
       _tr.style.display = "flex";
@@ -1795,7 +1932,7 @@ function updateInfoPanel(){
             nearestPet.stoneTier = i;
             if(!save()){ nearestPet.stoneTier = previous; return; }
             _tr._key = ""; updateInfoPanel();
-            toast(nearestPet.name + " 的碑换成了" + nm + "碑");
+            toast(nearestPet.name + " 的纪念石换成了" + nm + "纪念石");
           };
           _tb.appendChild(b); }); }
     } else _tr.style.display = "none";
@@ -1926,16 +2063,17 @@ function finishCeremony(){
   if(!ceremony) return;
   const pet = ceremony.pet;
   const cerMode = ceremony.mode;
+  pet.firstLightPending=true;pet.stoneTier=Math.max(pet.stoneTier||0,unlockedTier());
   pet.status = "memorial"; if(pet.dates === "还在家里，活蹦乱跳") pet.dates = "它先回星星那儿了"; /* v0.50：过桥后状态文案同步，不再写「还在家里」 */ pet.x = CER_PLOT.x; pet.y = CER_PLOT.y; if(CER_PLOT.no) pet.plot = CER_PLOT.no;
   save();
   ceremony = null; cerTextKey = "";
-  if(pet.plot){ player.x = pet.x; player.y = pet.y + 70; player.tx = player.x; player.ty = player.y; player.destQ = []; } /* v0.60 外审P2：送玩家到自家碑前，面板立刻是它 */
+  if(pet.plot){ player.x = pet.x; player.y = pet.y + 70; player.tx = player.x; player.ty = player.y; player.destQ = []; } /* v0.60 外审P2：送玩家到自家纪念石前，面板立刻是它 */
   document.getElementById("ceremony").classList.remove("show");
   document.body.classList.remove("ceremonyMode"); fitCanvas(); // v0.25：退出全屏
   player.tx = player.x; player.ty = player.y;
   // 跳过仪式时先重绘园景，首烛弹窗会暂停园区循环。
   draw();
-  if(cerMode === "memorial") toast("🕯️ 碑立好了。" + pet.name + " 在园里安顿下来了——想它的时候，就来看看。");
+  if(cerMode === "memorial") toast("🕯️ 纪念石立好了。" + pet.name + " 在园里安顿下来了——想它的时候，就来看看。");
   else toast("🌈 " + pet.name + " 在园里住下了。想它的时候，过桥来看看。");
   refreshHUD();
   SFX.chime(); offerFirstCandle(pet);
@@ -1954,9 +2092,10 @@ document.getElementById("btnFirstCandle").onclick = ()=>{
   const pet = S.pets.find(q=> q.id === firstCandlePetId);
   document.getElementById("firstCandle").classList.remove("show");
   if(!pet) return;
-  pet.counts.candle++; grantCredit(); checkMilestones();
+  if(!pet.firstLightPending) return;
+  if(!commitGarden(()=>{pet.firstLightPending=false;pet.counts.candle++;})){document.getElementById("firstCandle").classList.add("show");return;}
   FXM.spawn("blessing", pet.x, pet.y - 10, 2.3, "park", 3.2);
-  SFX.candle(); save(); refreshHUD();
+  SFX.candle(); refreshHUD();
   toast("已为" + pet.name + "点亮第一支烛。");
 };
 document.getElementById("btnFirstCandleSkip").onclick = ()=>{
@@ -2016,7 +2155,7 @@ function refreshHUD(){
     document.getElementById("milestoneFill").style.width = Math.round((S.playerTotal-base)/(next.n-base)*100)+"%"; }
   else { document.getElementById("msText").textContent = "里程碑已全部点亮 🏆"; document.getElementById("milestoneFill").style.width = "100%"; }
   document.getElementById("btnPioneer").disabled = S.claimed.pioneer;
-  document.getElementById("btnPioneer").textContent = S.claimed.pioneer ? "创始礼包已领 ✓" : "领创始礼包（前20名档）";
+  document.getElementById("btnPioneer").textContent = S.claimed.pioneer ? "入园礼包已领 ✓" : "领入园礼包";
 }
 document.getElementById("btnLoginGift").onclick = ()=>{
   if(S.lastGiftDate === todayStr()){ toast("今天的登录礼包已经领过啦，明天再来 🎁（累计登录 "+S.loginDays+" 天）"); return; }
@@ -2031,9 +2170,11 @@ document.getElementById("btnLoginGift").onclick = ()=>{
 };
 document.getElementById("btnPioneer").onclick = ()=>{
   if(S.claimed.pioneer) return;
+  const previous={...S.inv};
   S.claimed.pioneer = true; S.inv.food+=20; S.inv.candle+=20; S.inv.clothes+=3; S.inv.toy+=1;
-  toast("🌟 创始园民礼包：初园套装＋粮烛各×20＋限定碑形（原型示意）");
-  refreshHUD(); save();
+  if(!save()){ S.claimed.pioneer=false; Object.assign(S.inv,previous);refreshHUD();return; }
+  toast("🌟 入园礼包：粮×20、烛×20、衣服×3、玩具×1，已放进背包。");
+  refreshHUD();
 };
 document.getElementById("btnReset").onclick = ()=> document.getElementById("resetOverlay").classList.add("show");
 document.getElementById("btnResetCancel").onclick = ()=> document.getElementById("resetOverlay").classList.remove("show");
@@ -2053,22 +2194,44 @@ function validateSave(obj){
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   };
-  const starter = {food:3, candle:3, flower:2, toy:0, clothes:0};
+  if(obj.pets.filter(p=>p.status==="memorial").length>PLOTS.length) throw new Error("not enough plots");
+  const starter = {food:5, candle:5, flower:5, toy:3, clothes:2};
+  const received=obj.claimed;
+  obj.claimed={loginSession:received?.loginSession===true,pioneer:received?.pioneer===true};
   if(!obj.inv || typeof obj.inv !== "object" || Array.isArray(obj.inv)) obj.inv = starter;
+  // Mini-game backups use starLamp/wish. Consume the aliases on import so later H5
+  // progress cannot be shadowed by stale fields on a return trip to WeChat.
+  if(obj.inv.starLamp !== undefined) { obj.inv.candle = number(obj.inv.starLamp); delete obj.inv.starLamp; }
+  if(obj.wishHouseDate !== undefined) { obj.incenseDate = obj.wishHouseDate; delete obj.wishHouseDate; }
   for(const key of Object.keys(starter)) obj.inv[key] = number(obj.inv[key]);
   for(const key of ["playerTotal","creditToday","pickToday","disperseTotal","blobSpawned","blobDrops","guardDays","loginDays"]) obj[key] = number(obj[key]);
   for(const pet of obj.pets){
+    // Missing or nonnumeric world positions otherwise poison the camera on the next visit home.
+    if(pet.status === "memorial" && (!Number.isFinite(pet.x) || !Number.isFinite(pet.y))) throw new Error("invalid memorial position");
     if(!pet.counts || typeof pet.counts !== "object" || Array.isArray(pet.counts)) pet.counts = {};
+    if(pet.counts.starLamp !== undefined) { pet.counts.candle = number(pet.counts.starLamp); delete pet.counts.starLamp; }
+    if(pet.counts.wish !== undefined){
+      const total = number(pet.counts.wish);
+      pet.counts.pray = Math.min(total,number(pet.counts.pray));
+      pet.counts.bless = total - pet.counts.pray;
+      delete pet.counts.wish;
+    }
+    if(pet.lastWishDate !== undefined) { pet.lastBlessDate = pet.lastWishDate; delete pet.lastWishDate; }
     for(const key of ["fed","candle","flower","pray","interact","visits","bless","incense"]) pet.counts[key] = number(pet.counts[key]);
     pet.bowl = Math.min(3,number(pet.bowl));
     pet.bowlAt = number(pet.bowlAt);
     pet.offerings = (Array.isArray(pet.offerings) ? pet.offerings : [])
       .filter(item => item && typeof item.kind === "string")
-      .map(item => ({kind:item.kind.slice(0,24),x:Number.isFinite(Number(item.x)) ? Number(item.x) : 120})).slice(0,6);
+      .map(item => ({kind:item.kind.slice(0,24),x:Number.isFinite(Number(item.x)) ? Number(item.x) : 120,...(Number.isInteger(item.roomSlot) && item.roomSlot>=0 && item.roomSlot<6 ? {roomSlot:item.roomSlot} : {})})).slice(0,6);
     if(pet.photo != null && (typeof pet.photo !== "string" || !pet.photo.startsWith("data:image/"))) pet.photo = null;
     for(const key of ["name","breed","line","dates","species"]) pet[key] = String(pet[key] ?? "").slice(0,120);
     if(!pet.name) pet.name = "未命名的宝贝";
-    pet.keepsakes = Array.isArray(pet.keepsakes) ? pet.keepsakes.filter(key => typeof key === "string").slice(0,24) : [];
+    for(const field of ["keepsakes","decor","unlocks"]) pet[field]=Array.isArray(pet[field])?[...new Set(pet[field].filter(k=>typeof k==="string"))]:[];
+    if(pet.photoPath && !pet.photo) throw new Error("missing portable photo");
+    delete pet.photoPath;
+    if(pet.status==="alive")pet.status="prereg";
+    pet.mine=pet.mine===true;pet.firstLightPending=pet.firstLightPending===true;
+    if(!pet.daily || Array.isArray(pet.daily) || typeof pet.daily!=="object")pet.daily={d:"",pray:0,play:0};
     if(pet.outfit != null && typeof pet.outfit !== "string") pet.outfit = null;
   }
   return obj;
@@ -2090,7 +2253,7 @@ function hasProgress(state){
   return ownSavedPets(state).length || state.avatarChosen || state.checkin?.total > 0
     || state.playerTotal || state.loginDays || state.disperseTotal || state.guardDays || state.pickToday
     || state.claimed?.pioneer || state.claimed?.loginSession || state.muted || state.musicOff
-    || state.inv.food !== 3 || state.inv.candle !== 3 || state.inv.flower !== 2 || state.inv.toy || state.inv.clothes
+    || state.inv.food !== 5 || state.inv.candle !== 5 || state.inv.flower !== 5 || state.inv.toy !== 3 || state.inv.clothes !== 2
     || state.pets.some(pet => Object.values(pet.counts).some(Boolean) || pet.offerings.length);
 }
 function describeSave(state){
@@ -2113,7 +2276,7 @@ function chooseImport(event){
   importFileEl.click();
 }
 function cancelTitleImport(){
-  if(importOrigin?.id === "btnLoadImport"){ importRevision++; importOrigin = null; }
+  if(importOrigin?.id === "btnLoadImport" || importOrigin?.id === "btnLoadPaste"){ importRevision++; importOrigin = null; }
 }
 document.getElementById("btnImport").onclick = chooseImport;
 importFileEl.onchange = async () => {
@@ -2123,15 +2286,55 @@ importFileEl.onchange = async () => {
   let state;
   try{ state = parseSave(await file.text()); }
   catch(_){ if(revision === importRevision) toast("无法读取这个园子存档文件，没有导入"); return; }
+  reviewImport(state,origin,revision);
+};
+function reviewImport(state,origin,revision){
   if(revision !== importRevision) return;
   if(currentSaveSignatures().has(saveSignature(state))){
-    toast("这个文件已是当前园子的存档，原有备份已保留。");
+    toast("这份存档已是当前园子的进度，原有备份已保留。");
     return;
   }
   const change = {state, origin, expectedRaw:lastSavedRaw, revision};
   if(hasProgress(S)) openSavePreview(change);
   else applyReplacement(change);
-};
+}
+const transferDialog=document.getElementById("transferDialog"), transferText=document.getElementById("transferText"),
+  transferStatus=document.getElementById("transferStatus"), transferAction=document.getElementById("transferAction");
+document.getElementById("transferClose").onclick=()=>transferDialog.close();
+transferDialog.addEventListener("close",()=>{transferText.value="";transferStatus.textContent="";transferAction.onclick=null;});
+function openTransfer(event){
+  const origin=event.currentTarget, copying=origin.id==="btnCopyWechat";
+  importOrigin=origin;
+  const revision=++importRevision;
+  document.getElementById("transferHeading").textContent=copying?"复制给微信小游戏":"导入微信存档";
+  document.getElementById("transferHelp").textContent=copying?
+    "复制后，在微信小游戏的存档管理中导入。存档可能包含照片和名字，请只在自己的设备间传递。":
+    "在微信小游戏里导出存档，将完整文本粘贴到下方。有本机进度时，会先让你核对两份存档。";
+  transferText.readOnly=copying;transferText.value=copying?JSON.stringify(S):"";
+  transferAction.textContent=copying?"复制存档文本":"核对并导入";
+  transferStatus.textContent="";
+  transferAction.onclick=async()=>{
+    if(copying){
+      transferText.focus();transferText.select();
+      try{
+        await navigator.clipboard.writeText(transferText.value);
+        if(revision===importRevision)transferStatus.textContent="已复制，请到微信小游戏导入。";
+      }catch(_){if(revision===importRevision)transferStatus.textContent="浏览器暂不支持自动复制，已选中文本，请手动复制。";}
+      return;
+    }
+    let state;
+    try{
+      if(transferText.value.length>8*1024*1024)throw new Error();
+      state=parseSave(transferText.value.trim());
+    }catch(_){transferStatus.textContent="无法读取，请检查是否粘贴了完整存档。原来的园子已保留。";return;}
+    if(currentSaveSignatures().has(saveSignature(state))){transferStatus.textContent="两份存档相同，原有备份已保留。";return;}
+    transferDialog.close();
+    reviewImport(state,origin,revision);
+  };
+  transferDialog.showModal();transferDialog.scrollTop=0;
+  if(!copying)transferText.focus({preventScroll:true});
+}
+for(const id of ["btnLoadPaste","btnCopyWechat","btnPasteWechat"]) document.getElementById(id).onclick=openTransfer;
 function updateRestoreAvailability(){
   let available = false;
   try{ available = !!findRecovery(undefined,currentSaveSignatures()); }catch(_){ }
@@ -2260,8 +2463,9 @@ document.getElementById("btnResetGo").onclick = async () => {
 
 document.body.appendChild(document.getElementById("toast")); // 报告3：toast 提到 body 顶层，小屋里也看得见
 let toastTimer = null;
-let toastQ = [], toastBusy = false;
+let toastQ = [], toastBusy = false, gardenNotices = null;
 function toast(msg){ // v0.36：改排队——里程碑提示不再被紧跟的业务提示盖掉
+  if(gardenNotices){ gardenNotices.push(msg); return; }
   toastQ.push(msg); if(toastQ.length > 4) toastQ.splice(0, toastQ.length - 4);
   pumpToast();
 }
@@ -2289,10 +2493,11 @@ function enterHouse(pet){
   document.getElementById("houseDesc").textContent = pet.dates+(pet.line ? " · "+pet.line : "") + (birthdayText(pet) ? " · "+birthdayText(pet) : "") + (pet.status==="memorial" ? " · 它以灵魂体的样子住在这里" : " · 它正在院子里过日子");
   document.getElementById("btnDress").style.display = isMine(pet) ? "" : "none";
   document.getElementById("btnFurn").style.display = isMine(pet) ? "" : "none";
-  document.getElementById("btnCoat").style.display = (isMine(pet) && !pet.photo && (pet.species==="cat"||pet.species==="dog")) ? "" : "none"; // 有照片的宠物：颜色以照片为准，不给换
+  document.getElementById("btnCoat").style.display = isMine(pet) ? "" : "none";
   /* 心愿祝福按钮文案固定（v0.33：旧代码用 textContent 覆盖会把图标抹掉，已去掉） */
   refreshBlessBar();
   refreshHouseStats(); save();
+  houseEl.dataset.roomReady="false"; document.getElementById("houseLoading").hidden=false;
   startSoul(pet);
   window.scrollTo({ top:0, behavior:"smooth" });
 }
@@ -2408,7 +2613,6 @@ housePhotoEl.addEventListener("change", async event => {
     const avatar = document.createElement("img");
     avatar.src = data;
     document.getElementById("houseAvatar").replaceChildren(avatar);
-    document.getElementById("btnCoat").style.display = "none";
     openPhotoViewer();
     setPhotoStatus(housePhotoStatus,"新照片已保存。");
   }catch(error){
@@ -2431,26 +2635,98 @@ function refreshHouseStats(){
   if(!housePet) return; const c = housePet.counts;
   settleBowl(housePet);
   const furnitureNames = Object.values(furnishOf(housePet)).filter(id=>id && id!=="none" && FURN_ITEMS[id]).map(id=>FURN_ITEMS[id].name).join(" · ");
+  const memoriesOpen=!!document.querySelector("#houseStats .houseMemories[open]");
   document.getElementById("houseStats").innerHTML =
     '<span class="chip">粮 '+S.inv.food+' · 烛 '+S.inv.candle+' · 花 '+S.inv.flower+' · 玩具 '+S.inv.toy+' · 衣服 '+S.inv.clothes+'</span>'+
     (housePet.breed ? '<span class="chip">品种 · '+esc(housePet.breed)+'</span>' : '')+
     (housePet.coat && COAT_LABEL[housePet.coat] ? '<span class="chip">花色 · '+COAT_LABEL[housePet.coat]+'</span>' : '')+
     '<span class="chip">'+(furnitureNames ? "家具 "+furnitureNames : "暂无布置")+'</span>'+
     '<span class="chip">食盆 '+housePet.bowl+'/3</span>'+
-    '<span class="chip">被投喂 <b>'+c.fed+'</b></span><span class="chip">被点烛 <b>'+c.candle+'</b></span>'+
+    '<details class="houseMemories"'+(memoriesOpen?' open':'')+'><summary>相伴记录与珍藏</summary><div><span class="chip">被投喂 <b>'+c.fed+'</b></span><span class="chip">被点烛 <b>'+c.candle+'</b></span>'+
     '<span class="chip">被献花 <b>'+c.flower+'</b></span><span class="chip">被心愿祝福 <b>'+c.pray+'</b></span>'+
     '<span class="chip">被陪玩 <b>'+c.interact+'</b></span><span class="chip">被祝福 <b>'+(c.bless||0)+'</b></span>'+
     (housePet.keepsakes && housePet.keepsakes.length ? '<span class="chip">它的宝贝：'+housePet.keepsakes.map(k=>esc(k)).join(" · ")+'</span>' : '')+
     (housePet.offerings && housePet.offerings.length ? '<span class="chip">房间里的玩具 ×'+housePet.offerings.length+'</span>' : '')+
-    (housePet.outfit ? '<span class="chip">正在穿：'+esc(housePet.outfit)+'</span>' : '');
+    (housePet.outfit ? '<span class="chip">正在穿：'+esc(housePet.outfit)+'</span>' : '')+'</div></details>';
 }
 document.querySelectorAll("#houseActions button[data-act]").forEach(btn=>{
   btn.onclick = ()=> houseAction(btn.dataset.act);
 });
-function bump(kind){
-  housePet.counts[kind]++; grantCredit(); checkMilestones(); refreshHUD(); refreshHouseStats(); save();
+// Keep the original pet references used by the room, map and wish shelf.
+function commitGarden(change,credit=true){
+  const previous=typeof structuredClone==="function"?structuredClone(S):JSON.parse(JSON.stringify(S));
+  const notices=gardenNotices=[];
+  try{
+    change();
+    if(credit){ grantCredit();checkMilestones(); }
+  }finally{ gardenNotices=null; }
+  if(save()){ for(const text of notices)toast(text);return true; }
+  function restore(target,source){
+    for(const key of Object.keys(target)) if(!Object.hasOwn(source,key)) delete target[key];
+    Object.assign(target,source);
+  }
+  const pets=S.pets;
+  previous.pets.forEach((old,i)=>restore(pets[i],old));
+  restore(S,{...previous,pets});
+  refreshHUD();if(housePet)refreshHouseStats();
+  return false;
+}
+function bump(kind,change){
+  if(!commitGarden(()=>{change();housePet.counts[kind]++;}))return false;
+  refreshHUD();refreshHouseStats();return true;
 }
 /* 每日计次（报告6）：陪玩/心愿祝福每天每只计前 3 次，陪伴本身不限 */
+const coatPicker=document.getElementById("coatPicker"),coatSpecies=document.getElementById("coatSpecies"),
+  coatSwatches=document.getElementById("coatSwatches"),coatStatus=document.getElementById("coatStatus");
+document.getElementById("coatClose").onclick=()=>coatPicker.close();
+coatPicker.addEventListener("close",()=>{coatSwatches.replaceChildren();coatSpecies.replaceChildren();});
+function openCoatPicker(pet){
+  const choices=Array.from(document.querySelectorAll("#regSpecies option")).filter(o=>Object.hasOwn(COAT_LINES,o.value));
+  const selected=pet.coat||defaultCoatKey(pet);
+  function show(species){
+    coatStatus.textContent="";coatSwatches.replaceChildren();
+    for(const b of coatSpecies.children) b.setAttribute("aria-pressed",String(species===b.dataset.species));
+    for(const key of Object.keys(COATPACKS).filter(k=>k.startsWith(species+"-"))){
+      const button=document.createElement("button"),canvas=document.createElement("canvas");
+      button.type="button";button.dataset.coat=key;button.disabled=true;
+      button.setAttribute("aria-pressed",String(selected===key));
+      canvas.width=128;canvas.height=96;canvas.setAttribute("aria-hidden","true");
+      button.append(canvas,document.createTextNode(COAT_LABEL[key]||key));coatSwatches.appendChild(button);
+      const draw=()=>{
+        if(!button.isConnected)return;
+        const pair=coatPackCanvas(key,"stand");
+        if(!pair)return;
+        const frame=pair[0],scale=Math.min(124/frame.width,92/frame.height),w=frame.width*scale,h=frame.height*scale;
+        const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.drawImage(frame,(128-w)/2,(96-h)/2,w,h);
+        button.disabled=false;
+      };
+      draw();
+      if(button.disabled && _coatImg[key]){
+        const fail=()=>{if(button.isConnected)coatStatus.textContent="部分花色未加载，请关闭后点重试。";};
+        _coatImg[key].addEventListener("load",draw,{once:true});
+        if(_coatImg[key].complete)fail();else _coatImg[key].addEventListener("error",fail,{once:true});
+      }
+      button.onclick=()=>{
+        if(!coatPicker.open || pet!==housePet || !isMine(pet))return;
+        const before={...pet};
+        if(pet.species!==species){pet.furnish=defaultFurnish(species);pet.breed="";}
+        Object.assign(pet,{species,coat:key,customCoat:true,pack:""});
+        if(!save()){
+          for(const k of Object.keys(pet)) if(!(k in before))delete pet[k];
+          Object.assign(pet,before);coatStatus.textContent="未保存，原来的花色和家具已保留。请重试。";return;
+        }
+        coatPicker.close();startSoul(pet);refreshHouseStats();toast("已换为"+(COAT_LABEL[key]||"新花色"));
+      };
+    }
+  }
+  coatSpecies.replaceChildren();
+  for(const o of choices){
+    const b=document.createElement("button");b.type="button";b.dataset.species=o.value;b.textContent=o.textContent.split("（")[0];
+    b.onclick=()=>show(o.value);coatSpecies.appendChild(b);
+  }
+  coatPicker.showModal();coatPicker.scrollTop=0;
+  show(choices.some(o=>o.value===pet.species)?pet.species:"cat");
+}
 function countedToday(pet, kind){
   const t = todayStr();
   if(!pet.daily || pet.daily.d !== t) pet.daily = { d:t, pray:0, play:0 };
@@ -2469,10 +2745,10 @@ function refreshBlessBar(){
 function doBless(wish){
   if(!housePet || housePet.status !== "alive") return;
   if(housePet.lastBlessDate === todayStr()){ toast("今天的祝福已经送到啦，它收到了 💛 明天再来给它攒一句"); return; }
-  housePet.lastBlessDate = todayStr(); housePet.blessWish = wish; housePet.counts.bless = (housePet.counts.bless||0)+1;
-  grantCredit(); checkMilestones(); soulReact("glow"); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); SFX.bless();
+  if(!commitGarden(()=>{housePet.lastBlessDate=todayStr();housePet.blessWish=wish;housePet.counts.bless=(housePet.counts.bless||0)+1;}))return;
+  soulReact("glow"); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); SFX.bless();
   toast("🙏 愿 "+housePet.name+" "+wish+"——第 "+housePet.counts.bless+" 句祝福，它收到了");
-  refreshHUD(); refreshHouseStats(); refreshBlessBar(); save();
+  refreshHUD(); refreshHouseStats(); refreshBlessBar();
 }
 document.querySelectorAll("#blessBar button[data-wish]").forEach(b=>{ b.onclick = ()=> doBless(b.dataset.wish); });
 function houseAction(act){
@@ -2481,52 +2757,56 @@ function houseAction(act){
     settleBowl(housePet);
     if(housePet.bowl>=3) return toast("食盆满啦，等它吃一会儿再来 🍖");
     if(S.inv.food<=0) return toast("背包里没粮了，去园子里捡一点，或领登录礼包");
-    if(housePet.bowl===0) housePet.bowlAt = Date.now();
-    S.inv.food--; housePet.bowl++; bump("fed"); soulReact("eat"); SFX.feed(); toast("给 "+housePet.name+" 添了 "+(FOOD_LABEL[housePet.species] || FOOD_LABEL.other)+" 🍖");
+    if(!bump("fed",()=>{housePet.bowlAt=0;S.inv.food--;housePet.bowl++;}))return;
+    soulReact("eat"); SFX.feed(); toast("给 "+housePet.name+" 添了 "+(FOOD_LABEL[housePet.species] || FOOD_LABEL.other)+" 🍖");
   }
   if(act==="candle"){
-    if(S.inv.candle<=0) return toast("没有蜡烛了，去园子里捡或领礼包吧");
-    S.inv.candle--; bump("candle"); soulReact("glow"); SFX.candle(); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); toast("为 "+housePet.name+" 点了一盏烛 🕯️ 愿它那边不黑");
+    if(!housePet.firstLightPending && S.inv.candle<=0)return toast("没有蜡烛了，去园子里捡或领礼包吧");
+    if(!bump("candle",()=>{if(housePet.firstLightPending)housePet.firstLightPending=false;else S.inv.candle--;}))return;
+    soulReact("glow"); SFX.candle(); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); toast("为 "+housePet.name+" 点了一盏烛 🕯️ 愿它那边不黑");
   }
   if(act==="flower"){
     if(S.inv.flower<=0) return toast("没有鲜花了，园子里花丛边常能捡到");
-    S.inv.flower--; bump("flower"); toast("在 "+housePet.name+" 碑前放了一束花 🌸");
+    if(!bump("flower",()=>S.inv.flower--))return; toast("在 "+housePet.name+" 纪念石前放了一束花 🌸");
   }
   if(act==="pray"){
     if(housePet.status==="alive"){ refreshBlessBar(); document.getElementById("blessBar").scrollIntoView({ behavior:"smooth", block:"nearest" }); toast("给 "+housePet.name+" 选一句祝福吧 👇 每天第一句记入心意"); }
     else if(countedToday(housePet,"pray") >= 3){ soulReact("glow"); toast("今天为 "+housePet.name+" 祈的福已经记满啦（每日计 3 次），心意不会少 💛"); }
-    else { housePet.daily.pray++; bump("pray"); soulReact("glow"); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); toast("🙏 默默为 "+housePet.name+" 心愿祝福（心意 +1）"); }
+    else { if(!bump("pray",()=>housePet.daily.pray++))return; soulReact("glow"); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2); toast("🙏 默默为 "+housePet.name+" 心愿祝福（心意 +1）"); }
   }
   if(act==="play"){
-    if(S.inv.toy<=0) return toast("还没有玩具，园子里偶尔能捡到 🧸");
-    if(countedToday(housePet,"play") >= 3){ soulReact("play"); toast("今天陪 "+housePet.name+" 玩的心意已经记满啦（每日计 3 次），陪伴本身不打折 💛"); return; }
-    housePet.daily.play++; bump("interact"); soulReact("play"); toast("陪 "+housePet.name+" 玩了一会儿 🧸");
+    const placed = housePet.offerings.length;
+    if(placed){
+      const previous = housePet.offerings.findIndex((_,i)=>{
+        const t=roomToy(housePet,i);
+        return t.x===soulState.toyX && t.y===soulState.toyY;
+      });
+      const next=roomToy(housePet,(previous+1)%placed);
+      Object.assign(soulState,{mode:"toToy",toyX:next.x,toyY:next.y,reactUntil:0});
+    } else if(S.inv.toy>0) soulReact("play");
+    else return toast("还没有玩具，园子里偶尔能捡到 🧸");
+    if(countedToday(housePet,"play") >= 3){ toast("今天陪 "+housePet.name+" 玩的心意已经记满啦（每日计 3 次），陪伴本身不打折 💛"); return; }
+    if(!bump("interact",()=>housePet.daily.play++))return; toast("陪 "+housePet.name+" 玩了一会儿 🧸");
   }
   if(act==="offer"){
-    if(S.inv.toy<=0) return toast("背包里没有玩具了——做任务、捡拾、领礼包都能得 🧸");
     if(housePet.offerings.length>=6) return toast(housePet.name+" 的房间地板摆满啦，先陪它玩玩这些吧");
-    S.inv.toy--;
+    if(S.inv.toy<=0) return toast("背包里没有玩具了——做任务、捡拾、领礼包都能得 🧸");
     const kinds = ["yarn","mouse","bell","basket"];
     const kind = kinds[housePet.offerings.length % kinds.length];
-    const slots = [330, 430, 560, 650, 380, 600];
-    housePet.offerings.push({ kind:kind, x:slots[housePet.offerings.length] });
-    bump("interact"); soulReact("play"); refreshHouseStats();
+    const occupied=roomToySlots(housePet), preferred=housePet.offerings.length;
+    const slot=occupied.includes(preferred) ? ROOM.toys.findIndex((_,i)=>!occupied.includes(i)) : preferred;
+    if(!bump("interact",()=>{S.inv.toy--;housePet.offerings.push({kind,x:ROOM.toys[slot].x,roomSlot:slot});}))return;
+    soulReact("play");
     toast("🧶 献上了"+({yarn:"一个线团",mouse:"一只玩具鼠",bell:"一个金铃铛",basket:"一个小篮子"})[kind]+"——它就留在 "+housePet.name+" 的房间里，它玩耍时自己会去扑");
   }
-  if(act==="coat"){
-    if(!isMine(housePet)) return;
-    const coats = [["#f2ede4","奶白"],["#d9a45b","橘"],["#8a6642","棕"],["#33333a","黑"]];
-    let ci = coats.findIndex(k=> k[0]===housePet.color); ci = (ci+1)%coats.length;
-    housePet.color = coats[ci][0];
-    toast("给 "+housePet.name+" 换上了"+coats[ci][1]+"色的毛 🎨"); save();
-  }
+  if(act==="coat"){ if(isMine(housePet)) openCoatPicker(housePet); return; }
   if(act==="dress"){
     if(!isMine(housePet)) return;
-    if(S.inv.clothes<=0) return toast("还没有衣服，捡拾和里程碑会给 🧣");
-    const outfits = ["围巾","小帽子","蝴蝶结","项圈","袜子","星星背饰"]; // v0.37：毛衣下架，换点位配饰
-    const cur = outfits.indexOf(housePet.outfit);
-    housePet.outfit = outfits[(cur+1)%outfits.length];
-    toast("给 "+housePet.name+" 换上："+housePet.outfit+" 🧣"); refreshHouseStats(); save();
+    if(S.inv.clothes<=0 && !housePet.outfit) return toast("还没有衣服，捡拾和里程碑会给 🧣");
+    const outfits = ["","围巾","小帽子","蝴蝶结","项圈","袜子","星星背饰"]; // v0.37：毛衣下架，换点位配饰
+    const cur = Math.max(0,outfits.indexOf(housePet.outfit||""));
+    if(!commitGarden(()=>{housePet.outfit=outfits[(cur+1)%outfits.length];},false))return;
+    toast(housePet.outfit?"给 "+housePet.name+" 换上 "+housePet.outfit+" 🧣":"已取下配饰"); refreshHouseStats();
   }
   refreshHUD();
 }
@@ -2540,14 +2820,23 @@ function soulStepPx(base){ // v0.55：鸟走路一跳一停——跳跃相位快
 }
 function birdHopLift(now){ const ph = now % 460; return ph < 210 ? Math.sin(ph / 210 * Math.PI) * 11 : 0; }
 function soulWalkTo(target, arriveMode, dur){
-  const dx = target - soulState.x; soulState.dir = dx>=0 ? 1 : -1;
-  if(Math.abs(dx)<6){ soulState.mode = arriveMode; soulState.until = performance.now()+dur; return true; }
-  soulState.x += soulState.dir*soulStepPx(2.4); return false;
+  const dx=target-soulState.x;
+  if(dx){
+    soulState.dir=dx>0?1:-1;
+    // Slow down near the destination and clamp the last hop at its edge.
+    const step=soulStepPx(Math.min(14,5+Math.abs(dx)*.1));
+    soulState.x+=soulState.dir*Math.min(Math.abs(dx),step);
+  }
+  if(Math.abs(target-soulState.x)>.01 || Math.abs((soulState.y||ROOM.floorY)-roomPetFloor(housePet))>=4) return false;
+  if(arriveMode==="eat" || arriveMode==="drink") soulState.dir=-1;
+  soulState.mode=arriveMode; soulState.until=performance.now()+dur;
+  soulState.reactUntil=0;
+  return true;
 }
 function soulReact(kind){ if(kind==="eat"){ soulState.mode="toBowl"; return; } soulState.react = kind; soulState.reactUntil = performance.now()+1600; }
 function startSoul(pet){
   stopSoul();
-  soulState = { x:(pet.soulX||440), dir:1, mode: pet.soulMode==="sleep" ? "sleep" : "idle", until:performance.now()+(pet.soulMode==="sleep" ? 3000 : 1200), reactUntil:0, react:"" };
+  soulState = { x:Math.max(110,Math.min(760,pet.soulX||440)), y:ROOM.floorY, dir:1, mode: pet.soulMode==="sleep" ? "sleep" : "idle", until:performance.now()+(pet.soulMode==="sleep" ? 3000 : 1200), reactUntil:0, react:"" };
   soulAnim = setInterval(()=> drawSoul(pet), 50);
 }
 function stopSoul(){ if(soulAnim){ clearInterval(soulAnim); soulAnim = null; } }
@@ -2559,16 +2848,18 @@ soulCanvas.addEventListener("pointerdown", e=>{
   const ly = (e.clientY-rect.top) * soulCanvas.height / rect.height;
   const H = soulCanvas.height, pet = housePet, f = furnishOf(pet);
   const hit = (cx, cy, w, h)=> Math.abs(lx-cx) < w/2 && Math.abs(ly-cy) < h/2;
-  if(hit(440, 110, 184, 184)){ openPhotoViewer(); return; } /* v0.48：点墙上相框（画布 364,34 起 152 见方）看大图/换照片 */
+  if(hit(ROOM.frame.x+ROOM.frame.size/2, ROOM.frame.y+ROOM.frame.size/2, ROOM.frame.size+12, ROOM.frame.size+12)){ openPhotoViewer(); return; } /* 相框绘制和点击共用 ROOM.frame。 */
   const go = (mode)=>{ soulState.mode = mode; soulState.reactUntil = 0; };
-  if(hit(400, H-60, 110, 70)){ if(pet.bowl>0) go("toBowl"); else toast("食盆是空的，先喂点粮吧"); return; }
-  if(hit(478, H-60, 76, 60)){ go("toDrink"); return; }
-  for(const slot of ["A","B"]){ const id = f[slot]; if(!id || id === "none") continue; const it = FURN_ITEMS[id], s = FURN_SLOTS[slot];
-    if(hit(s.x, H - s.base - it.h/2, Math.max(96, it.h*0.62), it.h)){
+  for(let i=0;i<(pet.offerings||[]).length;i++){ const t=roomToy(pet,i); if(hit(t.x,t.y-17,54,54)){ soulState.toyX=t.x; soulState.toyY=t.y; go("toToy"); return; } }
+  if(hit(ROOM.food.x,ROOM.food.y-20,92,58)){ if(pet.bowl>0) go("toBowl"); else toast("食盆是空的，先喂点粮吧"); return; }
+  if(hit(ROOM.water.x,ROOM.water.y-18,76,54)){ go("toDrink"); return; }
+  for(const slot of ["A","B"]){ const id = f[slot]; if(!id || id === "none") continue; const g=roomFurniture(pet,slot);
+    if(g && hit(g.x,g.y-g.h/2,Math.max(64,g.w),g.h+10)){
       if(id==="cat_tree" || id==="cat_tree2" || id==="chin_platform" || id==="chin_tower") go("toTree"); else if(id==="dog_basket" || id==="dog_basket2") go("toBasket");
       else if(id==="bird_swing" || id==="bird_swing2") go("toSwing"); else if(id==="bird_stand" || id==="bird_stand2") go("toStand");
       else if(id==="hay_rack" || id==="gp_hayrack" || id==="gp_haybasket") go("toRack"); else if(id==="wheel" || id==="hh_wheel" || id==="hh_wheel2") go("toWheel");
       else if(id==="pool") go("toPool"); else if(id==="bask" || id==="bask2" || id==="chin_bath" || id==="chin_bathhouse" || id==="fer_hammock" || id==="fer_hammock2") go("toBaskT"); else if(id==="lamp_branch" || id==="snk_branch" || id==="snk_branch2") go("toBaskL");
+      else if(/^(fer|gp)_tunnel2?$/.test(id)) go("toTunnel");
       else go("toBed");
       return; } }
 });
@@ -2794,7 +3085,7 @@ function drawBlobs(now){
     }
   }
 }
-if((S.blobSpawned || 0) < 5){ spawnBlob(); spawnBlob(); }
+for(let i=0;i<2 && (S.blobSpawned||0)<5;i++) spawnBlob();
 
 
 /* ============ v0.11 合成音效（WebAudio 现场合成，无素材；首次点按后启用） ============ */
@@ -2904,7 +3195,53 @@ const FURN_ITEMS = {
   chin_tower:{ name:"多层瞭望台", slot:"A", h:150 }, chin_bathhouse:{ name:"陶土浴房", slot:"B", h:80 }, gp_haybasket:{ name:"双层干草篮", slot:"A", h:150 }, gp_tunnel2:{ name:"花环隧道", slot:"B", h:70 }, hh_wheel2:{ name:"木纹跑轮", slot:"A", h:140 }, hh_house2:{ name:"蘑菇小屋", slot:"B", h:75 }, fer_tunnel2:{ name:"彩虹布隧道", slot:"A", h:90 }, fer_hammock2:{ name:"星星吊床", slot:"B", h:120 }, snk_branch2:{ name:"开花盘枝", slot:"A", h:160 }, snk_cave2:{ name:"苔藓石洞", slot:"B", h:80 },
   decor_tree:{ name:"纪念小树", slot:"D", h:0 }, decor_lamp:{ name:"长明小灯", slot:"D", h:0 }
 };
-const FURN_SLOTS = { A:{ x:262, base:66 }, B:{ x:690, base:62 } };
+// Shared room geometry: image, hit box and pet destination use the same coordinates.
+const ROOM = {
+  frame:{x:365,y:80,size:147}, food:{x:179,y:601.5,w:79.5}, water:{x:266.75,y:608.25,h:48},
+  toys:[[316,696],[596,708],[423,783],[703,821],[303,838],[552,835]].map(([x,y])=>({x:110+x*.75,y:y*.75})),
+  tree:{x:719.75,y:447,h:107.25}, lamp:{x:712.25,y:542.25,h:79.5}, floorY:550
+};
+const FURN_SLOTS = { A:{ x:223.25, base:196.5, maxW:168,maxH:217.5 }, B:{ x:596, base:198,maxW:159,maxH:178.5 } };
+function drawRoomBackground(c){
+  // The 660-square viewport crops the unused logical margins; no art is extended.
+  c.drawImage(HPLATE,110,0,660,660);
+}
+function roomToySlots(pet){
+  const used=new Set();
+  return (pet.offerings||[]).slice(0,ROOM.toys.length).map((o,i)=>{
+    let slot=Number.isInteger(o.roomSlot) && o.roomSlot>=0 && o.roomSlot<ROOM.toys.length && !used.has(o.roomSlot) ? o.roomSlot : i;
+    if(used.has(slot)) slot=ROOM.toys.findIndex((_,j)=>!used.has(j));
+    used.add(slot); return slot;
+  });
+}
+function roomToy(pet,index){ return ROOM.toys[roomToySlots(pet)[index] ?? index % ROOM.toys.length]; }
+function roomFurniture(pet,slot){
+  const id=furnishOf(pet)[slot], it=FURN_ITEMS[id], r=FURNR[id];
+  if(!it || !r) return null;
+  const pos=FURN_SLOTS[slot], natural=it.h>=200?it.h:it.h*(it.h<100?1.44:1.22);
+  const k=Math.min(natural*.75/r[3],pos.maxH/r[3],pos.maxW/r[2]),h=r[3]*k,w=r[2]*k;
+  return {id,r,x:pos.x,y:soulCanvas.height-pos.base,w,h};
+}
+function roomShadow(c,x,y,rx,ry,alpha=.12){ c.save(); c.fillStyle='rgba(72,49,29,'+alpha+')'; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill(); c.restore(); }
+function roomMuzzleOffset(pet){
+  if(/^rabbit-longhair-/.test(pet.coat)) return 53;
+  const pack=COATPACKS[pet.coat || defaultCoatKey(pet)];
+  const frame=pack && (pack.eat || pack.peck);
+  return frame ? Math.max(23,Math.min(65,frame[2]*.52)) : 40;
+}
+function roomPetFloor(pet){
+  const m=soulState.mode;
+  if(m==='toBowl'||m==='eat') return ROOM.food.y-30;
+  if(m==='toDrink'||m==='drink') return ROOM.water.y-18;
+  if(m==='toToy'||m==='playToy') return (soulState.toyY||439)-5;
+  if(m==='toBed'||m==='sleep') return roomFurniture(pet,'B')?.y-10 || ROOM.floorY;
+  if(m.startsWith('to')||m.startsWith('play')) {
+    const slot=['toSwing','playSwing','toBaskT','playBaskT'].includes(m) ||
+      (pet.species==='guineapig' && (m==='toTunnel'||m==='playTunnel')) ? 'B' : 'A';
+    return roomFurniture(pet,slot)?.y-4 || ROOM.floorY;
+  }
+  return ROOM.floorY;
+}
 const FURN_KITS = { cat:["cat_tree","cat_nest"], dog:["dog_basket","dog_bed"], bird:["bird_stand","bird_swing"], rabbit:["hay_rack","grass_nest"], hamster:["wheel","hamster_nest"], turtle:["pool","bask"], lizard:["lamp_branch","cave"] , chinchilla:["chin_platform", "chin_bath"], guineapig:["gp_hayrack", "gp_tunnel"], hedgehog:["hh_wheel", "hh_house"], ferret:["fer_tunnel", "fer_hammock"], snake:["snk_branch", "snk_cave"] };
 function defaultFurnish(species){ const f = {}; for(const id of (FURN_KITS[species]||[])) f[FURN_ITEMS[id].slot] = id; return f; }
 function furnishOf(pet){ if(!pet.furnish) pet.furnish = defaultFurnish(pet.species); else if(typeof pet.furnish === "object"){ for(const k of Object.keys(pet.furnish)){ if(pet.furnish[k] !== "none" && !FURN_ITEMS[pet.furnish[k]]) delete pet.furnish[k]; } } return pet.furnish; } /* v0.47：未知家具 id 一律滤除，防小屋渲染/点击抛错 */
@@ -2922,6 +3259,7 @@ function furnActFor(pet){
   if(pet.species==="guineapig" && (f.A==="gp_hayrack" || f.A==="gp_haybasket")) list.push({ to:"toRack" });
   if(pet.species==="hedgehog" && (f.A==="hh_wheel" || f.A==="hh_wheel2")) list.push({ to:"toWheel" });
   if(pet.species==="ferret" && (f.B==="fer_hammock" || f.B==="fer_hammock2")) list.push({ to:"toBaskT" });
+  if(/^fer_tunnel2?$/.test(f.A) || /^gp_tunnel2?$/.test(f.B)) list.push({ to:"toTunnel" });
   if(pet.species==="snake" && (f.A==="snk_branch" || f.A==="snk_branch2")) list.push({ to:"toBaskL" });
   return list.length ? list[Math.floor(Math.random()*list.length)] : null;
 }
@@ -2931,8 +3269,9 @@ function drawFurniture(c, pet, H){
   for(const slot of ["A","B"]){
     const id = f[slot]; if(!id) continue;
     const it = FURN_ITEMS[id], r = FURNR[id]; if(!it || !r) continue;
-    const s = FURN_SLOTS[slot], dh = it.h, dw = r[2]*dh/r[3];
-    c.drawImage(ATLAS_FURN, r[0], r[1], r[2], r[3], s.x-dw/2, H-s.base-dh, dw, dh);
+    const g=roomFurniture(pet,slot), dh=g.h, dw=g.w;
+    roomShadow(c,g.x,g.y-2,dw*.42,Math.min(10,dw*.09));
+    c.drawImage(ATLAS_FURN, r[0], r[1], r[2], r[3], g.x-dw/2, g.y-dh, dw, dh);
   }
 }
 /* ===== v0.19 新物种形象包：兔/仓鼠/龟/蜥蜴（专属原画→forge 图集，6 姿势：站/走1/走2/睡/吃/坐） ===== */
@@ -2963,64 +3302,123 @@ function drawNewSoul(c, pet, x, y, now){
   c.save(); c.translate(x, y); if(soulState.dir<0) c.scale(-1,1);
   if(m==="eat" || m==="drink") c.translate(0, Math.sin(now/220)>0 ? 2 : 0);
   c.drawImage(cv, -r[2]*K/2, -r[4]*K, r[2]*K, r[3]*K);
-  drawOutfit(c, pet, OUTFIT_ANCH[pet.species] || OUTFIT_ANCH.newp, pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side"); /* v0.50：逐物种锚点 */
+  if(pet.outfit) drawOutfit(c, pet, fittedOutfit(OUTFIT_ANCH[pet.species] || OUTFIT_ANCH.newp,pet.coat || defaultCoatKey(pet),pose,K), pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side"); /* v0.50：逐物种锚点 */
   c.restore();
 }
 /* ===== v0.20 家具解锁与替换：被照顾里程碑解锁替换款/装饰，换家具面板 ===== */
 const FURN_ALTS = { cat:{ A:"cat_tree2", B:"cat_nest2" }, dog:{ A:"dog_basket2", B:"dog_bed2" }, bird:{ A:"bird_stand2", B:"bird_swing2" }, rabbit:{ B:"grass_nest2" }, hamster:{ B:"hamster_nest2" }, turtle:{ B:"bask2" }, lizard:{ B:"cave2" }, chinchilla:{ A:"chin_tower", B:"chin_bathhouse" }, guineapig:{ A:"gp_haybasket", B:"gp_tunnel2" }, hedgehog:{ A:"hh_wheel2", B:"hh_house2" }, ferret:{ A:"fer_tunnel2", B:"fer_hammock2" }, snake:{ A:"snk_branch2", B:"snk_cave2" } };
-const FURN_UNLOCKS = [ { n:15, slot:"B" }, { n:40, slot:"A" }, { n:200, decor:"decor_tree" }, { n:500, decor:"decor_lamp" } ];
-function careTotal(pet){ const c = pet.counts; return (c.fed||0) + (c.candle||0) + (c.flower||0) + (c.pray||0) + (c.interact||0) + (c.bless||0); }
-function checkFurnUnlocks(mine){
-  mine.unlocks = mine.unlocks || []; mine.decor = mine.decor || [];
-  const ct = careTotal(mine);
-  for(const u of FURN_UNLOCKS){
-    if(ct < u.n) continue;
-    if(u.decor){ if(!mine.decor.includes(u.decor)){ mine.decor.push(u.decor); toast("🏡 里程碑：被照顾满 "+u.n+" 次，小屋添置了「"+FURN_ITEMS[u.decor].name+"」"); save(); } }
-    else { const alt = FURN_ALTS[mine.species] && FURN_ALTS[mine.species][u.slot]; if(alt && !mine.unlocks.includes(alt)){ mine.unlocks.push(alt); toast("🏡 里程碑：被照顾满 "+u.n+" 次，解锁家具「"+FURN_ITEMS[alt].name+"」——在小屋点「🪑 换家具」换上"); save(); } }
+const FURN_UNLOCKS = [{n:200,decor:"decor_tree"},{n:500,decor:"decor_lamp"}];
+function careTotal(pet){const c=pet.counts;return c.fed+c.candle+c.flower+c.pray+c.interact+c.bless;}
+function checkFurnUnlocks(pet){
+  pet.decor=pet.decor||[];
+  for(const u of FURN_UNLOCKS) if(careTotal(pet)>=u.n && !pet.decor.includes(u.decor)){
+    pet.decor.push(u.decor);
+    toast("小屋添置了「"+FURN_ITEMS[u.decor].name+"」");
   }
 }
 const _checkMilestonesV20 = checkMilestones;
 checkMilestones = function(){ _checkMilestonesV20(); for(const p of myPets()) checkFurnUnlocks(p); };
-function openFurnPanel(){
-  const pet = housePet; if(!pet || !isMine(pet)) return;
-  const f = furnishOf(pet), ct = careTotal(pet);
-  let html = "";
-  for(const slot of ["A","B"]){
-    html += "<p style='margin:10px 0 4px'><b>" + (slot==="A" ? "左区 · 架子位" : "右区 · 窝位") + "</b></p>";
-    const kit = (FURN_KITS[pet.species] || []).filter(id => FURN_ITEMS[id].slot === slot);
-    for(const id of kit){
-      const cur = f[slot] === id;
-      html += "<button class='furnOpt' data-slot='"+slot+"' data-id='"+id+"' "+(cur ? "disabled" : "")+">" + FURN_ITEMS[id].name + (cur ? "（已摆上）" : "") + "</button>";
-    }
-    const alt = FURN_ALTS[pet.species] && FURN_ALTS[pet.species][slot];
-    if(alt){
-      if((pet.unlocks || []).includes(alt)){
-        const cur = f[slot] === alt;
-        html += "<button class='furnOpt' data-slot='"+slot+"' data-id='"+alt+"' "+(cur ? "disabled" : "")+">" + FURN_ITEMS[alt].name + (cur ? "（已摆上）" : " ✨") + "</button>";
-      } else {
-        html += "<span style='color:#999;font-size:13px'>🔒 " + FURN_ITEMS[alt].name + "（被照顾满 " + (slot==="B" ? 15 : 40) + " 次解锁，现 " + ct + " 次）</span>";
-      }
-    }
-    if(f[slot] && f[slot] !== "none") html += "<button class='furnRemove' data-slot='"+slot+"'>🧹 收回这件（位置留空）</button>";
-    else if(f[slot] === "none") html += "<span style='color:#999;font-size:13px'>（已收回，这个位置留空）</span>";
-  }
-  html += "<p style='color:#777;font-size:13px;margin-top:12px'>装饰是攒出来的纪念：纪念小树（被照顾满 200 次）、长明小灯（满 500 次），达成后自动添进小屋右角。</p>";
-  document.getElementById("furnList").innerHTML = html;
-  document.querySelectorAll(".furnOpt").forEach(b => b.onclick = () => {
-    const p = housePet; p.furnish = furnishOf(p); p.furnish[b.dataset.slot] = b.dataset.id; if(/^(to|play)/.test(soulState.mode)){ soulState.mode = "idle"; soulState.until = performance.now() + 1200; } save(); refreshHouseStats(); openFurnPanel(); toast("🪑 换上了「"+FURN_ITEMS[b.dataset.id].name+"」");
-  });
-  document.querySelectorAll(".furnRemove").forEach(b => b.onclick = () => {
-    const p = housePet; p.furnish = furnishOf(p); p.furnish[b.dataset.slot] = "none"; if(/^(to|play)/.test(soulState.mode)){ soulState.mode = "idle"; soulState.until = performance.now() + 1200; } save(); refreshHouseStats(); openFurnPanel(); toast("🧹 收回了，这个位置先空着");
-  });
-  document.getElementById("furnOverlay").classList.add("show");
+// Room layout changes remain a draft until the existing save boundary succeeds.
+let roomDraft=null;
+const OFF_NAMES={yarn:'线团',mouse:'玩具鼠',bell:'金铃铛',basket:'小篮子'};
+function moveRoomToy(pet,index,to){
+  if(!Number.isInteger(to)||to<0||to>=6||!pet.offerings[index]) return;
+  const slots=roomToySlots(pet),from=slots[index],other=slots.indexOf(to);
+  slots[index]=to;if(other>=0&&other!==index)slots[other]=from;
+  pet.offerings.forEach((o,i)=>{o.roomSlot=slots[i];o.x=ROOM.toys[slots[i]].x;});
 }
-document.getElementById("btnFurn").addEventListener("click", openFurnPanel);
-document.getElementById("btnFurnClose").addEventListener("click", () => document.getElementById("furnOverlay").classList.remove("show"));
+function chooseRoomSlot(slot){
+  if(!roomDraft)return;
+  const slots=roomToySlots(roomDraft.pet),selected=roomDraft.selected;
+  if(selected<0){const i=slots.indexOf(slot);if(i<0){toast('先选一件玩具，再选目标位置');return;}roomDraft.selected=i;}
+  else {moveRoomToy(roomDraft.pet,selected,slot);roomDraft.selected=-1;}
+  renderRoomDraft();
+}
+function drawRoomDraft(){
+  if(!roomDraft)return;
+  const c=document.getElementById('layoutPreview').getContext('2d'),p=roomDraft.pet;
+  c.clearRect(0,0,880,660);
+  // Copy the current room's art, then redraw props for the draft without running pet state or bowl settlement.
+  drawRoomProps(c,p,performance.now());
+  const slots=roomToySlots(p),selected=roomDraft.selected,unit=880/document.getElementById('layoutPreview').getBoundingClientRect().width;
+  ROOM.toys.forEach((t,slot)=>{
+    const i=slots.indexOf(slot),o=p.offerings[i],active=selected>=0&&slots[selected]===slot;
+    if(selected>=0){c.beginPath();c.ellipse(t.x,t.y-22,34,32,0,0,Math.PI*2);c.fillStyle=active?'#e4edbb88':'#fffad922';c.fill();c.lineWidth=2;c.strokeStyle=active?'#4f713b':'#bba575';c.stroke();}
+
+    c.beginPath();c.arc(t.x+28,t.y-44,10*unit,0,Math.PI*2);c.fillStyle=active?'#547646':'#fffdf0';c.fill();c.strokeStyle=active?'#2f4b23':'#8d754c';c.lineWidth=1.3*unit;c.stroke();c.fillStyle=active?'#fff':'#493a23';c.font='700 '+(13*unit)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(slot+1,t.x+28,t.y-44);
+  });
+}
+function renderRoomDraft(){
+  const p=roomDraft.pet,slots=roomToySlots(p),selected=roomDraft.selected;
+  document.getElementById('layoutHelp').textContent=selected<0?'点玩具选中，再点目标编号移动 / 互换':'已选 '+(slots[selected]+1)+' 号'+OFF_NAMES[p.offerings[selected].kind]+' · 点目标移动 / 互换';
+  document.getElementById('toySlots').innerHTML=ROOM.toys.map((_,slot)=>{const i=slots.indexOf(slot);return '<button data-toy-slot="'+slot+'" aria-pressed="'+(selected>=0&&slots[selected]===slot)+'">'+(slot+1)+' 号<br><span class="toySlotName">'+ (i<0?'空位':OFF_NAMES[p.offerings[i].kind])+'</span></button>';}).join('');
+  document.querySelectorAll('[data-toy-slot]').forEach(b=>b.onclick=()=>chooseRoomSlot(Number(b.dataset.toySlot)));
+  let html='';
+  for(const slot of ['A','B']){
+    html+='<fieldset><legend>'+ (slot==='A'?'活动区':'休息区')+'</legend>';
+    const base=(FURN_KITS[p.species]||FURN_KITS.cat).find(id=>FURN_ITEMS[id].slot===slot),alt=FURN_ALTS[p.species]?.[slot];
+    for(const id of [base,alt,'none'].filter(Boolean)){
+      html+='<button class="'+(id==='none'?'furnRemove':'furnOpt')+'" data-slot="'+slot+'" data-id="'+id+'" aria-pressed="'+((p.furnish[slot]||'none')===id)+'">'+(id==='none'?'收起':FURN_ITEMS[id].name)+'</button>';
+    }html+='</fieldset>';
+  }
+  document.getElementById('furnList').innerHTML=html;
+  document.querySelectorAll('#furnList button').forEach(b=>b.onclick=()=>{roomDraft.pet.furnish[b.dataset.slot]=b.dataset.id;renderRoomDraft();});
+  drawRoomDraft();
+}
+function openFurnPanel(){
+  const pet=housePet;if(!pet||!isMine(pet))return;
+  roomDraft={id:pet.id,pet:{...pet,furnish:{...furnishOf(pet)},offerings:(pet.offerings||[]).map(o=>({...o}))},selected:-1};
+  document.getElementById('furnOverlay').classList.add('show');renderRoomDraft();
+}
+function cancelRoomDraft(){roomDraft=null;document.getElementById('furnOverlay').classList.remove('show');}
+function saveRoomDraft(){
+  const pet=housePet;if(!roomDraft||!pet||pet.id!==roomDraft.id||!isMine(pet))return;
+  const previous={furnish:pet.furnish,offerings:pet.offerings};
+  pet.furnish={...roomDraft.pet.furnish};pet.offerings=roomDraft.pet.offerings.map(o=>({...o}));
+  if(!save()){Object.assign(pet,previous);document.getElementById('layoutHelp').textContent='没有保存成功，预览还在；可重试保存或取消。';return;}
+  soulState.mode='idle';soulState.until=performance.now()+1200;soulState.reactUntil=0;
+  cancelRoomDraft();refreshHouseStats();toast('小屋布置已保存');
+}
+document.getElementById('layoutPreview').addEventListener('pointerdown',e=>{
+  if(!roomDraft)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*880/r.width,y=(e.clientY-r.top)*660/r.height;
+  let best=-1,distance=Infinity;ROOM.toys.forEach((t,i)=>{const d=Math.hypot(x-t.x,y-(t.y-22));if(Math.abs(x-t.x)<=Math.max(34,22*880/r.width)&&Math.abs(y-t.y+22)<=Math.max(32,22*660/r.height)&&d<distance){best=i;distance=d;}});if(best>=0)chooseRoomSlot(best);
+});
+document.getElementById('btnFurn').addEventListener('click',openFurnPanel);
+document.getElementById('btnFurnClose').addEventListener('click',cancelRoomDraft);
+document.getElementById('btnFurnSave').addEventListener('click',saveRoomDraft);
 /* ===== v0.35 衣服包：纸娃娃式槽位分层——专属图集贴片按姿势锚点跟随，替掉程序色块 ===== */
 const ATLAS_OUTFIT = gameArt("assets/v65/outfits.webp");
 
 const OUTR = { scarf:[6,6,205,240], hat:[217,6,200,240], star:[423,6,133,240], bow:[562,6,240,240], collar:[808,6,240,115], socks:[1054,6,118,240] } // v0.37：毛衣下架，新件蝴蝶结/项圈/袜子;
 /* 锚点 = [cx, cy, 绘制宽, 旋转]，坐标在各绘制函数的局部系（原点=脚底中心，y 向上为负） */
+// 以每一帧的头顶为基准，随步态和进食姿势移动。数据为相对脚底的原图像素。
+const HEAD_POINTS = {"cat-fold-white":[22,-61,22,-56,22,-55,5,-85,18,-42,22,-38],"cat-fold-cow":[22,-61,22,-56,22,-55,5,-85,18,-41,22,-38],"cat-curl-tabby":[21,-60,22,-54,22,-55,5,-85,18,-43,22,-38],"cat-curl-white":[21,-61,22,-54,21,-55,5,-85,18,-43,22,-36],"cat-long-black":[22,-79,22,-63,22,-64,18,-82,18,-38,24,-41],"cat-long-calico":[22,-79,22,-63,22,-64,19,-81,18,-38,24,-42],"cat-long-cream":[22,-80,24,-63,24,-64,20,-80,18,-38,24,-41],"cat-long-goldshade":[24,-80,23,-63,23,-64,20,-80,20,-40,24,-41],"cat-munchkin-calico":[22,-80,20,-63,19,-64,16,-82,18,-37,23,-35],"cat-munchkin-orangewhite":[22,-80,20,-63,18,-64,16,-81,18,-37,23,-35],"cat-munchkin-cow":[22,-80,22,-63,23,-64,18,-82,20,-37,23,-35],"cat-short-goldtabby":[21,-79,22,-63,22,-64,18,-82,17,-38,23,-35],"cat-short-colorpointwhite":[22,-80,22,-63,22,-64,18,-82,18,-38,23,-36],"cat-long-colorpointwhite":[24,-80,22,-63,23,-64,20,-80,19,-37,24,-42],"cat-short-goldshade":[22,-80,22,-63,22,-64,18,-82,20,-38,23,-36],"cat-short-tortoise":[22,-80,22,-62,22,-64,18,-82,16,-38,23,-35],"cat-curl-orange":[22,-80,22,-63,22,-64,18,-80,18,-38,23,-34],"cat-short-cream":[20,-80,20,-63,20,-64,17,-82,16,-38,23,-34],"cat-bobtail-calico":[23,-79,20,-62,20,-61,4,-84,16,-35,23,-34],"cat-bobtail-tabby":[22,-79,20,-63,17,-57,14,-63,17,-34,23,-34],"cat-short-black":[22,-80,22,-63,22,-64,18,-82,17,-38,23,-37],"cat-short-blue":[22,-80,22,-63,22,-64,18,-82,20,-38,23,-36],"cat-short-white":[22,-80,22,-63,22,-64,18,-81,18,-38,23,-36],"cat-fold-blue":[22,-80,22,-63,22,-64,18,-82,18,-38,22,-36],"cat-short-orange":[22,-80,22,-62,23,-64,18,-82,18,-38,23,-34],"cat-short-orangewhite":[22,-80,22,-63,22,-64,19,-81,20,-38,22,-37],"cat-short-silvertabby":[22,-80,22,-63,22,-64,18,-82,18,-38,23,-35],"cat-short-tabby":[22,-80,21,-63,20,-64,18,-82,18,-38,23,-34],"cat-short-bluewhite":[21,-79,21,-63,22,-64,18,-82,18,-38,23,-35],"cat-short-calico":[22,-80,22,-63,22,-64,18,-82,18,-38,23,-35],"cat-short-colorpoint":[22,-80,22,-63,22,-64,18,-82,18,-38,22,-34],"cat-short-cow":[22,-80,22,-63,22,-64,18,-82,18,-38,23,-34],"cat-long-cow":[23,-80,24,-63,24,-64,20,-82,18,-38,24,-39],"cat-long-orangewhite":[22,-76,20,-55,20,-56,22,-83,20,-38,24,-39],"cat-long-silver":[22,-80,22,-63,22,-64,18,-81,18,-37,24,-38],"cat-long-white":[22,-80,23,-63,22,-64,18,-80,19,-38,24,-38],"dog-std-black":[20,-80,21,-73,20,-73,17,-84,17,-35,24,-41],"dog-std-white":[20,-80,20,-73,20,-73,17,-84,18,-35,24,-39],"dog-std-cream":[20,-80,21,-73,20,-73,18,-84,18,-35,25,-39],"dog-std-yellow":[20,-80,20,-73,21,-73,18,-84,17,-35,24,-40],"dog-std-gold":[20,-80,20,-73,21,-73,17,-84,18,-34,25,-39],"dog-std-redbrown":[20,-80,21,-73,21,-73,18,-84,18,-35,24,-39],"dog-std-chocolate":[20,-80,20,-73,21,-73,17,-84,17,-35,24,-39],"dog-std-brindle":[20,-80,20,-73,22,-73,18,-84,18,-35,24,-39],"dog-std-blackwhite":[20,-80,20,-73,21,-73,16,-84,16,-35,24,-39],"dog-std-graywhite":[20,-80,20,-73,21,-73,16,-84,18,-35,25,-38],"dog-std-tricolor":[20,-80,20,-73,20,-73,16,-84,16,-35,24,-37],"dog-std-spotted":[20,-80,21,-73,20,-73,18,-84,17,-35,24,-38],"dog-std-merle":[20,-80,20,-73,21,-73,18,-84,18,-35,24,-38],"dog-shortleg-blackwhite":[30,-44,25,-40,22,-41,25,-48,22,-34,24,-45],"dog-shortleg-tricolor":[30,-44,25,-40,25,-41,26,-48,22,-34,24,-45],"dog-shortleg-yellow":[30,-44,24,-40,24,-40,26,-48,22,-34,24,-44],"dog-curly-chocolate":[21,-80,20,-73,18,-73,16,-83,18,-35,24,-43],"dog-curly-cream":[21,-80,20,-73,20,-73,18,-84,18,-35,24,-43],"dog-curly-redbrown":[20,-80,20,-73,21,-73,18,-84,17,-35,25,-43],"dog-curly-white":[20,-80,21,-73,21,-73,17,-84,18,-35,24,-43],"dog-flatface-brindle":[20,-80,21,-73,21,-73,18,-84,18,-35,25,-55],"dog-flatface-cream":[18,-72,18,-63,16,-68,16,-77,16,-35,24,-55],"dog-flatface-black":[20,-80,18,-73,20,-73,16,-84,18,-35,24,-55],"dog-flatface-white":[18,-71,15,-66,17,-68,15,-75,16,-35,24,-55],"dog-fluffy-gold":[20,-80,20,-73,20,-73,16,-84,16,-35,24,-50],"dog-fluffy-graywhite":[20,-79,21,-73,21,-73,18,-84,17,-35,24,-50],"dog-fluffy-white":[20,-80,20,-73,20,-73,18,-84,18,-34,24,-50],"dog-giant-tricolor":[20,-80,21,-73,20,-73,17,-84,16,-34,26,-50],"dog-giant-black":[20,-80,20,-73,18,-73,15,-84,15,-34,27,-49],"dog-giant-white":[20,-80,20,-73,20,-73,16,-84,16,-34,26,-50],"cat-hairless-gray":[21,-80,22,-63,22,-64,18,-82,19,-37,23,-44],"cat-hairless-pink":[20,-68,20,-51,20,-51,19,-81,18,-38,23,-44],"turtle-land-radial":[29,-42,30,-36,30,-36,26,-90,11,-31,28,-16],"rabbit-longhair-white":[15,-76,16,-72,18,-75,0,-90,22,-38,18,-47],"rabbit-longhair-brown":[12,-76,14,-72,17,-74,0,-90,20,-39,16,-47],"rabbit-longhair-gray":[14,-76,16,-72,18,-75,0,-90,19,-39,15,-47]};
+const HEAD_INDEX = {stand:0,walk1:2,walk2:4,standUp:6,lie:8,eat:10};
+const fitCache = Object.create(null);
+function fittedOutfit(base, key, pose, scale) {
+  const head=HEAD_POINTS[key], i=HEAD_INDEX[pose];
+  if (!head || i==null || !base) return base;
+  const id=key+'|'+pose+'|'+scale;
+  if (fitCache[id]) return fitCache[id];
+  const group=i<6?'side':pose, part=base[group] || base.side;
+  const turtle=key.startsWith('turtle-'), rabbit=key.startsWith('rabbit-');
+  // Long upright ears rise above the crown. Seat the cap between the ears.
+  const tallEar=pose==='eat' && /^(cat-hairless|dog-shortleg|dog-flatface)-/.test(key);
+  const low=pose==='eat'||pose==='lie', x=(head[i]+(tallEar?4:0))*scale;
+  const crown=(head[i+1]+(tallEar?11:0))*scale;
+  const size=(turtle?16:rabbit?21:low?24:26)*scale/1.25;
+  const tilt=low ? .21 : .08;
+  const neckX=x-size*(low ? .57 : .31);
+  const neckY=Math.min(-size*.44,crown+size*(low ? .92 : 1.29));
+  const set={...part,
+    hat:[x,crown-size*.08,size,tilt],
+    bow:[x-size*.15,crown+size*.17,size*.83,tilt],
+    collar:[neckX,neckY,size*1.22,low?-.48:-.13],
+    scarf:[neckX,neckY-1,size*1.1,low?-.35:-.09],
+    star:[neckX-size*.58,neckY-size*.25,size*.52,0]
+  };
+  return fitCache[id]={...base,[group]:set};
+}
 const OUTFIT_ANCH = { // v0.37：只挂头/颈/脚点位小件；袜子是双脚锚点数组
   quad: {
     side: { socks:[[26,-16,17,0],[-26,-16,17,0]], collar:[24,-52,42,-0.15], scarf:[27,-56,34,-0.10], bow:[26,-96,26,0.15], hat:[36,-102,34,0.12], star:[2,-64,15,0] },
@@ -3121,23 +3519,76 @@ function petImg(pet){
   if(!im || im._src !== pet.photo){ im = new Image(); im._src = pet.photo; im.src = pet.photo; photoImgs[pet.id] = im; }
   return (im.complete && im.naturalWidth) ? im : null;
 }
-function drawSoul(pet){
-  settleBowl(pet);
-  if(housePet === pet){ drawSoul._fs = (drawSoul._fs || 0) + 1; if(drawSoul._fs % 20 === 0) refreshHouseStats(); } // v0.36：食盆余量每秒自刷新（旧版只在操作时刷新，看着像不动）
-  const W = soulCanvas.width, H = soulCanvas.height, now = performance.now();
-  const SPX = 1;
-  if(sbuf.width !== W/SPX || sbuf.height !== H/SPX){ sbuf.width = W/SPX; sbuf.height = H/SPX; }
-  stx.setTransform(1/SPX,0,0,1/SPX,0,0);
+function roomDecoded(image){
+  if(!artReady(image)) return false;
+  const source=image.src;
+  if(image._roomDecodedSrc===source) return true;
+  if(image._roomDecodeFailedSrc===source) return false;
+  if(image._roomDecodingSrc!==source){
+    image._roomDecodingSrc=source;
+    image._roomDecodeStartedAt=performance.now();
+    image.decode().then(()=>{
+      if(image.src!==source || image._roomDecodingSrc!==source) return;
+      image._roomDecodedSrc=source;
+      image._roomDecodeFailedSrc=null;
+      failedArt.delete(image); artRetry.hidden=failedArt.size===0;
+    }).catch(()=>{
+      if(image.src!==source || image._roomDecodingSrc!==source) return;
+      image._roomDecodeFailedSrc=source;
+      failedArt.add(image); artRetry.hidden=false;
+    });
+  }else if(performance.now()-image._roomDecodeStartedAt > ART_WAIT_MS){
+    failedArt.add(image); artRetry.hidden=false;
+  }
+  return false;
+}
+function roomArtReady(pet){
+  const images=[HPLATE,ATLAS_FURN,ATLAS_FRAME,ATLAS_BOWL];
+
+  if(pet.offerings?.length) images.push(ATLAS_OFF);
+  if(pet.keepsakes?.length) images.push(ATLAS_KEEP);
+  const base={cat:ATLAS3,dog:ATLAS4,bird:ATLAS5}[pet.species] || NEW_PACKS[pet.species]?.atlas;
+  if(base) images.push(base);
+  if(pet.pack==='photo') images.push(ATLAS_PHOTO);
+  if(socksWorn(pet)) images.push(ATLAS3W);
+  // Request the exact coat before allowing a fallback pose to reach the screen.
+  let coatReady=true;
+  if(pet.pack!=='photo' && base){
+    if(pet.coat && COATPACKS[pet.coat]) { coatReady=!!coatPackCanvas(pet.coat,'stand'); if(_coatImg[pet.coat]) images.push(_coatImg[pet.coat]); }
+    else coatReady=!!defaultPackCanvas(pet,'stand');
+  }
+  const results=images.map(roomDecoded); // Do not short circuit: start every required request together.
+  return coatReady && results.every(Boolean);
+}
+const ROOM_STATUS = {
+  sleep:"💤 它睡着了",
+  drink:"💧 它在喝水",
+  playTree:"🐾 它在爬架上玩",
+  playSwing:"🎵 它在秋千上晃",
+  playStand:"🌿 它站在架子上看风景",
+  playRack:"🌾 它在草架前吃草",
+  playWheel:"🎡 它在跑轮上撒欢",
+  playPool:"💦 它在浅水池里泡着",
+  playTunnel:"🐾 它在隧道口探头",
+  playBaskT:"☀️ 它在晒台上晒背",
+  playBaskL:"🔆 它在晒灯下取暖",
+};
+const ROOM_REACTION = {
+  eat:"🍖 吧唧吧唧…",
+  play:"✨ 开心地蹦跶",
+  glow:"🕯️ 光落在它身上",
+};
+function drawRoomProps(c,pet,now){const W=880,H=660;
   // 小屋内景：空房骨架原画（v0.16：家具全部拆出走槽位包，底图只剩墙/窗/地板/地毯）
-  if(artReady(HPLATE)) stx.drawImage(HPLATE, 0, 0, W, H);
-  else { stx.fillStyle = "#f7e8c3"; stx.fillRect(0,0,W,H); }
-  drawFurniture(stx, pet, H); // v0.16：槽位家具（画像/烛台之下、灵魂体之下）
+  if(artReady(HPLATE)) drawRoomBackground(c);
+  else { c.fillStyle = "#f7e8c3"; c.fillRect(0,0,W,H); }
+  drawFurniture(c, pet, H); // v0.16：槽位家具（画像/烛台之下、灵魂体之下）
   if(pet.decor && pet.decor.length && artReady(ATLAS_FURN)){ // v0.20：里程碑装饰（固定角位）
-    if(pet.decor.includes("decor_tree")){ const r = FURNR.decor_tree; if(r){ const dh = 118, dw = r[2]*dh/r[3]; stx.drawImage(ATLAS_FURN, r[0], r[1], r[2], r[3], 812 - dw/2, H - 62 - dh, dw, dh); } }
-    if(pet.decor.includes("decor_lamp")){ const r = FURNR.decor_lamp; if(r){ const dh = 92, dw = r[2]*dh/r[3], lx = 716; stx.fillStyle = "rgba(255,196,96,.15)"; stx.beginPath(); stx.arc(lx, H - 62 - dh/2, 42 + Math.sin(now/700)*3, 0, 7); stx.fill(); stx.drawImage(ATLAS_FURN, r[0], r[1], r[2], r[3], lx - dw/2, H - 62 - dh, dw, dh); } }
+    if(pet.decor.includes("decor_tree")){ const r = FURNR.decor_tree; if(r){ const {x,y,h:dh}=ROOM.tree, dw=r[2]*dh/r[3]; roomShadow(c,x,y-2,dw*.35,5); c.drawImage(ATLAS_FURN,r[0],r[1],r[2],r[3],x-dw/2,y-dh,dw,dh); } }
+    if(pet.decor.includes("decor_lamp")){ const r = FURNR.decor_lamp; if(r){ const dh = ROOM.lamp.h, dw = r[2]*dh/r[3], lx = ROOM.lamp.x; c.fillStyle = "rgba(255,196,96,.15)"; c.beginPath(); c.arc(lx, ROOM.lamp.y - dh/2, 42 + Math.sin(now/700)*3, 0, 7); c.fill(); c.drawImage(ATLAS_FURN, r[0], r[1], r[2], r[3], lx - dw/2, ROOM.lamp.y - dh, dw, dh); } }
   }
   // 画像框（v0.13：画像框素材包——有照片用相框环压边，无照片用爪印画像；旧 pR 画框与矢量爪印已废）
-  const FRX = 364, FRY = 34, FRS = 152;
+  const FRX = ROOM.frame.x, FRY = ROOM.frame.y, FRS = ROOM.frame.size;
   if(artReady(ATLAS_FRAME)){
     if(pet.photo){
       const pim = petImg(pet);
@@ -3145,53 +3596,73 @@ function drawSoul(pet){
         const wx = FRX + FRS * FRAME_WIN.fx0, wy = FRY + FRS * FRAME_WIN.fy0, ww = FRS * (FRAME_WIN.fx1 - FRAME_WIN.fx0), wh = FRS * (FRAME_WIN.fy1 - FRAME_WIN.fy0);
         const iw = pim.naturalWidth, ih = pim.naturalHeight, sc = Math.max(ww / iw, wh / ih);
         const sw = ww / sc, sh = wh / sc;
-        stx.drawImage(pim, (iw - sw) / 2, (ih - sh) / 2, sw, sh, wx, wy, ww, wh);
+        c.drawImage(pim, (iw - sw) / 2, (ih - sh) / 2, sw, sh, wx, wy, ww, wh);
       }
       const frr = FRAMER.ring;
-      stx.drawImage(ATLAS_FRAME, frr[0], frr[1], frr[2], frr[3], FRX, FRY, FRS, FRS);
+      c.drawImage(ATLAS_FRAME, frr[0], frr[1], frr[2], frr[3], FRX, FRY, FRS, FRS);
     } else {
       const frp = FRAMER.paw;
-      stx.drawImage(ATLAS_FRAME, frp[0], frp[1], frp[2], frp[3], FRX, FRY, FRS, FRS);
+      c.drawImage(ATLAS_FRAME, frp[0], frp[1], frp[2], frp[3], FRX, FRY, FRS, FRS);
     }
   } else {
-    pR(stx, 364, 34, 152, 152, "#a9834f"); pR(stx, 372, 42, 136, 136, "#fff8e6");
-    if(pet.photo){ const pim = petImg(pet); if(pim){ const iw = pim.naturalWidth, ih = pim.naturalHeight, sc = Math.max(136 / iw, 136 / ih); const sw = 136 / sc, sh = 136 / sc; stx.drawImage(pim, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 292, 36, 136, 136); } }
+    pR(c, FRX, FRY, FRS, FRS, "#a9834f"); pR(c, FRX+8, FRY+8, FRS-16, FRS-16, "#fff8e6");
+    if(pet.photo){ const pim = petImg(pet); if(pim){ const iw = pim.naturalWidth, ih = pim.naturalHeight, sc = Math.max(136 / iw, 136 / ih); const sw = 136 / sc, sh = 136 / sc; c.drawImage(pim, (iw - sw) / 2, (ih - sh) / 2, sw, sh, FRX+8, FRY+8, FRS-16, FRS-16); } }
   }
   // 心愿祝福信物上墙（v0.12：手绘图集绘制；v0.11 的代码矢量画法与手绘墙面打架，已废）
   if(pet.keepsakes && pet.keepsakes.length && artReady(ATLAS_KEEP)){
-    const kSlots = [592, 666, 740], kTop = 70, KK = 76 / 160;
+    const kSlots = [543.5, 591.5, 639.5], kTop = 129, KK = 70.5 / 160;
     pet.keepsakes.slice(0, 3).forEach((kname, ki)=>{
       const r = KEEPR[kname]; if(!r) return;
       const kx = kSlots[ki], dw = r[2] * KK, dh = r[3] * KK;
-      stx.fillStyle = "rgba(90,60,30,.13)"; stx.beginPath(); stx.ellipse(kx + 4, kTop + 66, 20, 5, 0, 0, 7); stx.fill();
-      stx.fillStyle = "#6b4a2f"; stx.beginPath(); stx.arc(kx, kTop - 16, 3, 0, 7); stx.fill();
-      stx.drawImage(ATLAS_KEEP, r[0], r[1], r[2], r[3], kx - dw / 2, kTop - 14, dw, dh);
+
+      c.fillStyle = "#6b4a2f"; c.beginPath(); c.arc(kx, kTop - 16, 3, 0, 7); c.fill();
+      c.drawImage(ATLAS_KEEP, r[0], r[1], r[2], r[3], kx - dw / 2, kTop - 14, dw, dh);
     });
   }
   // 蜡烛不在屋里（创作者 2026-11-18 定）：只出现在公园纪念石前，见 drawStone
   // 食盆（v0.13：食盆素材包，空/满两态）
   const br = BOWLR[pet.bowl > 0 ? "full" : "empty"];
-  if(br && artReady(ATLAS_BOWL)){ const dw = 88, dh = br[3] * dw / br[2];
-    stx.drawImage(ATLAS_BOWL, br[0], br[1], br[2], br[3], 400 - dw / 2, H - 44 - dh, dw, dh); }
-  else { pR(stx, 366, H - 58, 68, 8, "#7d9b74"); pR(stx, 374, H - 66, 52, 8, "#8aa87e"); if(pet.bowl > 0) pR(stx, 380, H - 68, 40, 5, "#b57e4c"); }
+  if(br && artReady(ATLAS_BOWL)){ const dw = ROOM.food.w, dh = br[3] * dw / br[2];
+    roomShadow(c,ROOM.food.x,ROOM.food.y-2,dw*.4,5);
+    c.drawImage(ATLAS_BOWL, br[0], br[1], br[2], br[3], ROOM.food.x - dw / 2, ROOM.food.y - dh, dw, dh); }
+  else { pR(c, ROOM.food.x-34, ROOM.food.y-8, 68, 8, "#7d9b74"); pR(c, ROOM.food.x-26, ROOM.food.y-16, 52, 8, "#8aa87e"); if(pet.bowl > 0) pR(c, ROOM.food.x-20, ROOM.food.y-18, 40, 5, "#b57e4c"); }
   // 水盆（v0.17：常备清水，灵魂体自己会去喝；点水盆也能叫它去喝）
   const wr2 = FURNR.water;
-  if(wr2 && artReady(ATLAS_FURN)){ const dh = 30, dw = wr2[2]*dh/wr2[3];
-    stx.drawImage(ATLAS_FURN, wr2[0], wr2[1], wr2[2], wr2[3], 478 - dw / 2, H - 44 - dh, dw, dh); }
+  if(wr2 && artReady(ATLAS_FURN)){ const dh = ROOM.water.h, dw = wr2[2]*dh/wr2[3];
+    roomShadow(c,ROOM.water.x,ROOM.water.y-2,dw*.4,4);
+    c.drawImage(ATLAS_FURN, wr2[0], wr2[1], wr2[2], wr2[3], ROOM.water.x - dw / 2, ROOM.water.y - dh, dw, dh); }
   // 献供陈设（v0.8：献给它的玩具永久留在房间地板上）
   if(pet.offerings && artReady(ATLAS_OFF)){
-    for(const o of pet.offerings){ const r = OFFR[o.kind]; if(!r) continue;
-      const dh = 46, dw = r[2]*dh/r[3];
-      stx.drawImage(ATLAS_OFF, r[0], r[1], r[2], r[3], o.x-dw/2, H-90-dh, dw, dh); }
+    for(const [i,o] of pet.offerings.entries()){ const r = OFFR[o.kind]; if(!r) continue;
+      const t=roomToy(pet,i), dh = ({yarn:59,mouse:58,bell:56,basket:62}[o.kind]||59)*.75, dw = r[2]*dh/r[3];
+      roomShadow(c,t.x,t.y-2,dw*.35,4,.10);
+      c.drawImage(ATLAS_OFF, r[0], r[1], r[2], r[3], t.x-dw/2, t.y-dh, dw, dh); }
   }
+}
+function drawSoul(pet){
+  const ready=roomArtReady(pet);
+  houseEl.dataset.roomReady=String(ready);
+  const loading=document.getElementById('houseLoading');
+  loading.hidden=ready;
+  const message=failedArt.size ? '小屋画面暂时没载入，点右上角「重试」；也可以先回园子里。' : '正在收拾小屋，马上就好…';
+  if(!ready && loading.textContent!==message) loading.textContent=message;
+  if(!ready) return;
+  settleBowl(pet);
+  if(housePet === pet){ drawSoul._fs = (drawSoul._fs || 0) + 1; if(drawSoul._fs % 20 === 0) refreshHouseStats(); } // v0.36：食盆余量每秒自刷新（旧版只在操作时刷新，看着像不动）
+  const W = soulCanvas.width, H = soulCanvas.height, now = performance.now();
+  const SPX = 1;
+  if(sbuf.width !== W/SPX || sbuf.height !== H/SPX){ sbuf.width = W/SPX; sbuf.height = H/SPX; }
+  stx.setTransform(1/SPX,0,0,1/SPX,0,0);
+  drawRoomProps(stx,pet,now);
   // 灵魂体状态机：走 / 睡 / 吃
   if(soulState.mode==="toBowl"){
-    const dx = 394 - soulState.x; soulState.dir = dx>=0 ? 1 : -1;
-    if(Math.abs(dx)<6){ soulState.mode="eat"; soulState.until = now+2400; soulState.react="eat"; soulState.reactUntil = now+1600; }
-    else soulState.x += soulState.dir*soulStepPx(2.4);
+    if(soulWalkTo(ROOM.food.x+roomMuzzleOffset(pet),"eat",2400)){
+      soulState.react="eat"; soulState.reactUntil=now+1600;
+      if(pet.bowl>0){ pet.bowl--;pet.bowlAt=0;save();refreshHouseStats(); }
+    }
   } else if(soulState.mode==="eat"){
     if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
-  } else if(soulState.mode==="toDrink"){ soulWalkTo(478, "drink", 2100);
+  } else if(soulState.mode==="toDrink"){ soulWalkTo(ROOM.water.x+roomMuzzleOffset(pet), "drink", 2100);
   } else if(soulState.mode==="drink"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toTree"){ soulWalkTo(FURN_SLOTS.A.x+8, "playTree", 3000);
   } else if(soulState.mode==="playTree"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
@@ -3201,7 +3672,12 @@ function drawSoul(pet){
   } else if(soulState.mode==="playStand"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toBasket"){ if(soulWalkTo(FURN_SLOTS.A.x+10, "playBasket", 2100)){ soulState.react="play"; soulState.reactUntil = now+1600; }
   } else if(soulState.mode==="playBasket"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
-  } else if(soulState.mode==="toRack"){ soulWalkTo(FURN_SLOTS.A.x+102, "playRack", 2400);
+  } else if(soulState.mode==="toTunnel"){
+    const left=pet.species==="ferret", g=roomFurniture(pet,left?"A":"B");
+    if(!g){ soulState.mode="idle"; soulState.until=now+1500; }
+    else if(soulWalkTo(g.x+(left?1:-1)*g.w*.45,"playTunnel",2500)) soulState.dir=left?-1:1;
+  } else if(soulState.mode==="playTunnel"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until=now+2200; }
+  } else if(soulState.mode==="toRack"){ if(soulWalkTo(FURN_SLOTS.A.x+36, "playRack", 2400)) soulState.dir=-1;
   } else if(soulState.mode==="playRack"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toWheel"){ soulWalkTo(FURN_SLOTS.A.x, "playWheel", 3000);
   } else if(soulState.mode==="playWheel"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
@@ -3218,40 +3694,38 @@ function drawSoul(pet){
       if(pet.offerings && pet.offerings.length) acts.push("toy");
       const fa2 = furnActFor(pet); if(fa2) acts.push("furn","furn");
       const pick = acts[Math.floor(Math.random()*acts.length)];
-      if(pick==="toy"){ soulState.mode="toToy"; soulState.toyX = pet.offerings[Math.floor(Math.random()*pet.offerings.length)].x; }
+      if(pick==="toy"){ soulState.mode="toToy"; const t=roomToy(pet,Math.floor(Math.random()*pet.offerings.length)); soulState.toyX=t.x; soulState.toyY=t.y; }
       else if(pick==="drink"){ soulState.mode="toDrink"; }
       else if(pick==="eat"){ soulState.mode="toBowl"; }
       else if(pick==="furn"){ soulState.mode = fa2.to; }
       else { soulState.mode="walk"; soulState.until = now+4200; }
     }
   } else if(soulState.mode==="toToy"){
-    const dx = (soulState.toyX-36) - soulState.x; soulState.dir = dx>=0 ? 1 : -1;
-    if(Math.abs(dx)<6){ soulState.mode="playToy"; soulState.until = now+2000; soulState.react="play"; soulState.reactUntil = now+1600; }
-    else soulState.x += soulState.dir*soulStepPx(2.4);
+    if(soulWalkTo(soulState.toyX-28,"playToy",2000)){ soulState.dir=1; soulState.react="play"; soulState.reactUntil=now+1600; }
   } else if(soulState.mode==="playToy"){
     if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toBed"){
     const bx = bedXFor(pet);
     if(bx === null){ soulState.mode = "sleep"; soulState.until = now + 3600; }
-    else { const dx = bx - soulState.x; soulState.dir = dx>=0 ? 1 : -1;
-      if(Math.abs(dx)<6){ soulState.mode="sleep"; soulState.until = now+3600; }
-      else soulState.x += soulState.dir*soulStepPx(2.4); }
+    else soulWalkTo(bx,"sleep",3600);
   } else if((soulState.mode==="walk"||soulState.mode==="sleep") && now > soulState.until){
     if(soulState.mode==="walk" && bedXFor(pet) !== null && Math.abs(bedXFor(pet)-soulState.x) >= 6){ soulState.mode = "toBed"; }
     else { soulState.mode = "idle"; soulState.until = now + 2200; }
   }
-  if(soulState.mode==="walk"){ soulState.x += soulState.dir*soulStepPx(1.6); if(soulState.x>770||soulState.x<100) soulState.dir*=-1; }
+  if(soulState.mode==="walk"){ soulState.x += soulState.dir*soulStepPx(1.6); if(soulState.x>585) soulState.dir=-1; else if(soulState.x<295) soulState.dir=1; }
   const x = soulState.x;
-  let y = H-96 + ((soulState.mode==="walk"||soulState.mode==="toBowl"||soulState.mode==="toToy"||soulState.mode==="toBed"||soulState.mode==="toDrink"||soulState.mode==="toTree"||soulState.mode==="toSwing"||soulState.mode==="toStand"||soulState.mode==="toBasket"||soulState.mode==="toRack"||soulState.mode==="toWheel"||soulState.mode==="toPool"||soulState.mode==="toBaskT"||soulState.mode==="toBaskL") ? Math.abs(Math.sin(now/180))*(pet.species==="bird"?7:4) : 0);
+  const ground=roomPetFloor(pet); soulState.y=Number.isFinite(soulState.y)?soulState.y:ROOM.floorY;
+  soulState.y += Math.max(-5,Math.min(5,ground-soulState.y));
+  let y = soulState.y + ((soulState.mode==="walk"||soulState.mode==="toBowl"||soulState.mode==="toToy"||soulState.mode==="toBed"||soulState.mode==="toDrink"||soulState.mode==="toTree"||soulState.mode==="toSwing"||soulState.mode==="toStand"||soulState.mode==="toBasket"||soulState.mode==="toRack"||soulState.mode==="toWheel"||soulState.mode==="toPool"||soulState.mode==="toBaskT"||soulState.mode==="toBaskL") ? Math.abs(Math.sin(now/180))*(pet.species==="bird"?7:4) : 0);
   if(now < soulState.reactUntil && soulState.react==="play") y -= Math.abs(Math.sin(now/120))*9;
   let dx = x, dy = y, onPerch = false;
-  const PERCH = { playTree:["A",8,148,0], playStand:["A",16,206,0], playWheel:["A",0,30,0], playPool:["A",0,14,0], playBaskL:["A",4,100,0], playSwing:["B",0,60,6], playBaskT:["B",0,48,0] };
+  const PERCH = { playTree:["A",0,.45,0], playStand:["A",0,.85,0], playWheel:["A",0,.18,0], playPool:["A",0,.18,0], playBaskL:["A",0,.5,0], playSwing:["B",0,.24,5], playBaskT:["B",0,.42,0] };
   const pc = PERCH[soulState.mode];
-  if(pc){ const s = FURN_SLOTS[pc[0]]; dx = s.x + pc[1] + (pc[3] ? Math.round(Math.sin(now/600)*pc[3]) : 0); dy = H - s.base - pc[2] + (soulState.mode==="playTree" ? Math.round(Math.sin(now/300)*2) : 0); onPerch = true; }
+  if(pc){ const s = FURN_SLOTS[pc[0]], g=roomFurniture(pet,pc[0]); dx = s.x + pc[1] + (pc[3] ? Math.round(Math.sin(now/600)*pc[3]) : 0); dy = H - s.base - (g?g.h:80)*(soulState.mode==="playTree" && g && ["chin_platform","chin_tower"].includes(g.id) ? .86 : pc[2]) + (soulState.mode==="playTree" ? Math.round(Math.sin(now/300)*2) : 0); onPerch = true; }
   const gl2 = stx.createRadialGradient(dx,dy-6,4,dx,dy-6,64); gl2.addColorStop(0,"rgba(255,214,120,.5)"); gl2.addColorStop(1,"rgba(255,214,120,0)");
   stx.fillStyle = gl2; stx.fillRect(dx-64,dy-70,128,128);
   if(onPerch){ pR(stx, dx-24, dy+2, 48, 4, "rgba(0,0,0,.10)"); }
-  else { pR(stx, x-30, H-88, 60, 5, "rgba(0,0,0,.12)"); }
+  else { roomShadow(stx,x,soulState.y+2,27,5,.13); }
   drawSoulSprite(stx, pet, dx, dy, now);
   // 放大贴回（最近邻）
   sctx.setTransform(1,0,0,1,0,0);
@@ -3259,30 +3733,18 @@ function drawSoul(pet){
   sctx.clearRect(0,0,W,H);
   sctx.drawImage(sbuf, 0, 0, W, H);
   // ===== 叠加层（清晰）：真照片、状态小字 =====
-  sctx.fillStyle="#6a7a66"; sctx.font="12px sans-serif"; sctx.textAlign="center"; sctx.textAlign="right"; sctx.fillText("食盆 "+pet.bowl+"/3", W-16, H-22); sctx.textAlign="left";
+  sctx.textAlign="left";
   sctx.fillStyle="#5a5142"; sctx.font="14px sans-serif"; sctx.textAlign="center";
-  if(soulState.mode==="sleep") sctx.fillText("💤 它睡着了", W/2, 26);
-  if(soulState.mode==="drink") sctx.fillText("💧 它在喝水", W/2, 26);
-  if(soulState.mode==="playTree") sctx.fillText("🐾 它在爬架上玩", W/2, 26);
-  if(soulState.mode==="playSwing") sctx.fillText("🎵 它在秋千上晃", W/2, 26);
-  if(soulState.mode==="playStand") sctx.fillText("🌿 它站在架子上看风景", W/2, 26);
-  if(soulState.mode==="playRack") sctx.fillText("🌾 它在草架前吃草", W/2, 26);
-  if(soulState.mode==="playWheel") sctx.fillText("🎡 它在跑轮上撒欢", W/2, 26);
-  if(soulState.mode==="playPool") sctx.fillText("💦 它在浅水池里泡着", W/2, 26);
-  if(soulState.mode==="playBaskT") sctx.fillText("☀️ 它在晒台上晒背", W/2, 26);
-  if(soulState.mode==="playBaskL") sctx.fillText("🔆 它在晒灯下取暖", W/2, 26);
-  if(now < soulState.reactUntil){
-    if(soulState.react==="eat") sctx.fillText("🍖 吧唧吧唧…", W/2, 26);
-    if(soulState.react==="play") sctx.fillText("✨ 开心地蹦跶", W/2, 26);
-    if(soulState.react==="glow") sctx.fillText("🕯️ 光落在它身上", W/2, 26);
-  }
-  if(pet.outfit){ sctx.fillStyle="#c2504e"; sctx.font="13px sans-serif"; sctx.fillText("🧣 "+pet.outfit, x, y+52); }
+  let caption=ROOM_STATUS[soulState.mode] || (now<soulState.reactUntil && ROOM_REACTION[soulState.react]);
+  if(soulState.mode==="playBaskT" && pet.species==="ferret") caption="它在吊床上歇脚";
+  if(soulState.mode==="playBaskT" && pet.species==="chinchilla") caption="它在浴沙里打滚";
+  if(soulState.mode==="playBaskL" && pet.species==="snake") caption="它在树枝上休息";
+  if(caption) sctx.fillText(caption, W/2, 26);
   // v0.9：小屋光点特效（心愿祝福星光 / 睡觉 Z 符）
   FXM.step("house", 0.05);
   syncSleepPatch(soulState.mode==="sleep", x+16, y-56);
   FXM.draw(sctx, "house", 0, 0);
-  sctx.fillStyle="#8a7f63"; sctx.font="12px sans-serif"; sctx.textAlign="left";
-  sctx.fillText("画像挂在墙上 · 这里是 "+pet.name+" 的小屋", 14, H-8);
+
 }
 
 
@@ -3555,9 +4017,10 @@ document.getElementById("btnRegister").onclick = ()=>{
   const birthday = document.getElementById("regBirthday").value;
   if(birthday && birthday > todayStr()){ toast("生日不能是未来的日子哦"); document.getElementById("regBirthday").focus(); return; }
   const previousPlot = pendingPlot, plot = status === "memorial" ? allocPlot() : null;
+  if(status==="memorial" && !plot?.no){toast("纪念石已满，可以先预登记。");return;}
   const mine = mkPet(name, species, status, color, plot?.x ?? -999, plot?.y ?? -999, status==="memorial" ? "它先回星星那儿了" : "还在家里，活蹦乱跳", line);
   mine.photo = status==="memorial" ? regPhotoData : null; // 预登记不收照片（创作者定：心愿祝福不挂照片）
-  mine.breed = breed; mine.mine = true;
+  mine.breed = breed; mine.mine = true; if(plot){mine.plot=plot.no;mine.stoneTier=unlockedTier();mine.firstLightPending=true;}
   if(birthday) mine.birthday = birthday; // v0.66.2：生日（选填），预登记转纪念时随档带过去
   if(COAT_LINES[species]){ const _ln = coatLineFor(species, breed); const _ct = document.getElementById("regCoat").value || coatDefaultFor(species, breed); const _k = species + "-" + _ln + "-" + _ct; if(COATPACKS[_k]) mine.coat = _k; } // v0.42：花色包
    // v0.15→v0.42：形象层不收费——登记选品种＋花色走预制花色包；没选到包走通用灵魂体＋照片吸取毛色；照片原图只作画像；噗噗由认领规则走专属包
@@ -3608,7 +4071,7 @@ function openAvatarPicker(){
   // 选人卡先显示，底图就绪时再把桥头绘在卡片背后。
   if(artReady(PLATE)) paintPickerBackground();
 }
-document.querySelectorAll("#avatarGrid .avCard").forEach(card => card.onclick = () => { S.avatar = card.dataset.av; S.avatarChosen = true; save(); avatarOverlay.style.display = "none"; toast("就这个样子了"); if(avatarNext === "enter"){ avatarNext = null; toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } });
+document.querySelectorAll("#avatarGrid .avCard").forEach(card => card.onclick = () => { S.avatar = card.dataset.av; S.avatarChosen = true; save(); checkInOnEntry(); avatarOverlay.style.display = "none"; toast("就这个样子了"); if(avatarNext === "enter"){ avatarNext = null; toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } });
 document.getElementById("btnAvatar").onclick = () => { avatarNext = null; openAvatarPicker(); };
 function refreshCheckin(){
   const total = S.checkin?.total || 0;
@@ -3617,38 +4080,52 @@ function refreshCheckin(){
   document.getElementById("btnCheckin").disabled = done;
   document.getElementById("checkinLabel").textContent = done ? "今日已签到" : "陪伴签到";
   document.getElementById("tierProgress").textContent = next < 0
-    ? "已陪伴 " + total + " 天 · 碑材质已集齐"
-    : "距" + TIER_NAMES[next] + "碑还差 " + (TIER_REQ[next] - total) + " 天";
+    ? "已陪伴 " + total + " 天 · 纪念石材质已集齐"
+    : "距" + TIER_NAMES[next] + "纪念石还差 " + (TIER_REQ[next] - total) + " 天";
 }
-document.getElementById("btnCheckin").onclick = () => { if(!S.checkin) S.checkin = { total:0, last:"" }; if(S.checkin.last === todayStr()){ toast("今天已经签过到啦，明天再来"); return; } const before = unlockedTier(), previous = S.checkin;
-  S.checkin = {total:previous.total + 1, last:todayStr()};
-  if(!save()){ S.checkin = previous; return; }
-   const after = unlockedTier(); refreshCheckin(); if(after > before) toast("签到成功，累计 " + S.checkin.total + " 天——解锁「" + TIER_NAMES[after] + "碑」！走到自家碑前点它就能换上"); else toast("签到成功，累计陪伴 " + S.checkin.total + " 天"); };
+function checkInOnEntry(){
+  if(_saveLock || S.checkin.last===todayStr() || pendingReplacement) return;
+  const day=todayStr(), before=unlockedTier();
+  commitGarden(()=>{
+    S.checkin={total:S.checkin.total+1,last:day};
+    const tier=unlockedTier();
+    if(tier>before) for(const p of myPets())p.stoneTier=Math.max(p.stoneTier||0,tier);
+  });
+  refreshCheckin();refreshHUD();
+}
+document.getElementById("btnCheckin").onclick=checkInOnEntry;
 refreshCheckin();
 let checkinDisplayDay = todayStr();
 const btnHome = document.getElementById("btnHome");
 btnHome.onclick = goHome;
 setInterval(() => {
   const day = todayStr();
-  if(day !== checkinDisplayDay){ checkinDisplayDay = day; refreshCheckin(); refreshHUD(); }
+  if(day!==checkinDisplayDay){
+    if(titleOverlay.style.display==="none" && S.avatarChosen && !ceremony && !pendingReplacement) {
+      checkInOnEntry();checkinDisplayDay=day;
+    }
+    refreshCheckin();refreshHUD();
+  }
   const show = !!myHomePet() && !housePet && !ceremony; const d = show ? "" : "none"; if(btnHome.style.display !== d) btnHome.style.display = d; }, 900);
-btnTitleMain.onclick = ()=>{ titleOverlay.style.display = "none"; if(!S.myPetId){ if(!S.avatarChosen){ avatarNext = "enter"; openAvatarPicker(); } else { toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } } }; /* v0.63 修：新玩家先入园，不再在门口强推建档 */
+btnTitleMain.onclick = ()=>{ titleOverlay.style.display = "none"; if(S.avatarChosen) checkInOnEntry(); if(!S.myPetId){ if(!S.avatarChosen){ avatarNext = "enter"; openAvatarPicker(); } else { toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } } }; /* v0.63 修：新玩家先入园，不再在门口强推建档 */
 document.getElementById("btnTitleLoad").onclick = ()=>{ /* v0.63 修：先查本机存档，没档先提示，不再直接跳文件选择 */
-  if(hasLocalProgress){ titleOverlay.style.display = "none"; toast("已读取这台设备上的存档"); }
+  if(hasLocalProgress){ titleOverlay.style.display = "none"; checkInOnEntry();toast("已读取这台设备上的存档"); }
   else { document.getElementById("loadChoiceOverlay").style.display = "flex"; }
 };
 document.getElementById("btnLoadClose").onclick = ()=>{ cancelTitleImport(); document.getElementById("loadChoiceOverlay").style.display = "none"; };
 document.getElementById("btnLoadNew").onclick = ()=>{ cancelTitleImport(); document.getElementById("loadChoiceOverlay").style.display = "none"; btnTitleMain.onclick(); };
 document.getElementById("btnLoadImport").onclick = chooseImport;
 
-/* ============ v0.22：心愿小屋＋碑名录＋地块分配 ============ */
+/* ============ v0.22：心愿小屋＋园友名录＋地块分配 ============ */
 const ATLAS_BLESS = gameArt("assets/v65/shrine-exterior.webp");
 
 const BLESSR = { house: [0, 0, 1385, 1254, 1254] };
 function allocPlot(){
-  if(pendingPlot){ const pp = pendingPlot; pendingPlot = null; return { x: pp.x, y: pp.y, no: pp.no }; }
+  if(pendingPlot){ const pp = pendingPlot; pendingPlot = null;
+    if(!S.pets.some(p=>p.status==="memorial"&&plotOf(p)?.no===pp.no)) return {x:pp.x,y:pp.y,no:pp.no};
+  }
   for(const pl of PLOTS){ if(!S.pets.some(p => p.status === "memorial" && plotOf(p) === pl)) return { x: pl.x, y: pl.y, no: pl.no }; }
-  return { x: 2880, y: 2320, no: 0 };
+  return null;
 }
 function drawBlessHouse(cam){
   const hx = BLESS_HOUSE.x, hy = BLESS_HOUSE.y;
@@ -3665,12 +4142,12 @@ function drawBlessHouse(cam){
 const KEEP_NAMES = { bless7: "心愿祝福牌", bless30: "长寿结", bless100: "金铃铛" };
 function blessWish(wish, pet){
   const mine = pet || S.pets.find(p => p.id === S.myPetId);
-  if(!mine || mine.status !== "prereg") return;
+  if(!mine) return;
   if(mine.lastBlessDate === todayStr()){ toast("今天的祝福已经送到啦，它收到了 💛 明天再来给它攒一句"); return; }
-  mine.lastBlessDate = todayStr(); mine.blessWish = wish; mine.counts.bless = (mine.counts.bless || 0) + 1;
-  grantCredit(); checkMilestones(); SFX.bless();
+  if(!commitGarden(()=>{mine.lastBlessDate=todayStr();mine.blessWish=wish;mine.counts.bless=(mine.counts.bless||0)+1;}))return;
+  SFX.bless();
   toast("🙏 愿 " + mine.name + " " + wish + "——第 " + mine.counts.bless + " 句祝福，它收到了");
-  refreshHUD(); if(selPlaque) renderPlaqueInfo(selPlaque); save();
+  refreshHUD(); if(selPlaque) renderPlaqueInfo(selPlaque);
 }
 document.getElementById("btnBlessLeave").onclick = leaveBlessRoom;
 document.getElementById("btnDrawer").onclick = () => document.getElementById("hudDrawer").classList.toggle("open");
@@ -3678,8 +4155,9 @@ document.getElementById("btnBlessGo").onclick = () => { document.getElementById(
 function openDir(){ document.getElementById("hudDrawer").classList.remove("open"); document.getElementById("dirSearch").value = ""; renderDir(""); document.getElementById("dirOverlay").classList.add("show"); }
 function renderDir(q){
   const list = document.getElementById("dirList"); list.innerHTML = "";
-  const pets = S.pets.filter(p => p.status === "memorial" && (!q || p.name.includes(q)));
-  if(!pets.length){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "没找到这个名字。"; list.appendChild(p); return; }
+  const query=q.trim();
+  const pets=S.pets.filter(p=>p.status==="memorial" && (!query || p.name.includes(query) || String(plotOf(p)?.no)===query.replace(/号$/,"")));
+  if(!pets.length){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "没找到这个名字或编号。"; list.appendChild(p); return; }
   for(const pet of pets){
     const row = document.createElement("div"); row.className = "dirRow";
     const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = pet.name + (isMine(pet) ? "（自家）" : "");
@@ -3794,24 +4272,28 @@ function renderPlaqueInfo(pet){
     g.onclick = () => { leaveBlessRoom(); enterHouse(pet); };
     row.appendChild(g);
   }
-  if(mine && pet.status === "prereg"){
+  {
     for(const w of ["健健康康", "平平安安", "长命百岁", "天天开心"]){
       const wb = document.createElement("button"); wb.textContent = w;
       wb.onclick = () => blessWish(w, pet); row.appendChild(wb);
     }
+  }
+  if(mine && pet.status === "prereg"){
     const cb = document.createElement("button"); cb.className = "ghost"; cb.textContent = "送它过桥（转纪念）";
-    cb.onclick = () => { const pl = allocPlot(); CER_PLOT.x = pl.x; CER_PLOT.y = pl.y; CER_PLOT.no = pl.no; leaveBlessRoom(); nearestPet = pet; document.getElementById("btnConvert").onclick(); };
+    cb.onclick = () => { const pl = allocPlot(); if(!pl){toast("纪念石已满，已保留预登记");return;} CER_PLOT.x = pl.x; CER_PLOT.y = pl.y; CER_PLOT.no = pl.no; leaveBlessRoom(); nearestPet = pet; document.getElementById("btnConvert").onclick(); };
     row.appendChild(cb);
   }
   box.appendChild(row);
 }
 document.getElementById("btnIncense").onclick = () => {
   if(S.incenseDate === todayStr()){ toast("今天的星灯已经点亮了，满屋暖光正旺，明天再来 🙏"); return; }
-  S.incenseDate = todayStr();
-  for(const p of S.pets) p.counts.incense = (p.counts.incense || 0) + 1;
-  grantCredit(); checkMilestones(); incenseFxT0 = Date.now(); SFX.bless();
+  if(!commitGarden(()=>{
+    S.incenseDate=todayStr();
+    for(const p of S.pets)p.counts.incense=(p.counts.incense||0)+1;
+  }))return;
+  incenseFxT0 = Date.now(); SFX.bless();
   toast("🕯️ 一盏星灯点亮了——满屋 " + S.pets.length + " 块牌子，都沾上了暖光");
-  refreshHUD(); save();
+  refreshHUD();
 };
 
 const regStatusEl = document.getElementById("regStatus");
@@ -3854,7 +4336,7 @@ function syncLayerFocus(){
 const layerObserver = new MutationObserver(syncLayerFocus);
 for(const {node} of focusLayers) layerObserver.observe(node,{attributes:true,attributeFilter:["class","style"]});
 document.addEventListener("keydown",event => {
-  if(!activeLayer) return;
+  if(!activeLayer || document.querySelector("dialog[open]")) return;
   const {node} = activeLayer;
   if(event.key === "Escape"){
     if(node.id === "mapOverlay") closeMap();

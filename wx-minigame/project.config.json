@@ -3,11 +3,39 @@
   "packOptions": {
     "ignore": [
       {
+        "value": "subpackages/coats/v65/coats/rabbit-rest.webp",
+        "type": "file"
+      },
+      {
         "value": ".DS_Store",
         "type": "file"
       },
       {
         "value": "Thumbs.db",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/room.webp",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/avatar-previews.webp",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/shrine-plaque.webp",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/pets/photo-cat.webp",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/pets/photo-cat-walk.webp",
+        "type": "file"
+      },
+      {
+        "value": "assets/v65/pets/legacy.webp",
         "type": "file"
       }
     ],

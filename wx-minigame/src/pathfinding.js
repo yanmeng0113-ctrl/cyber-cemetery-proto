@@ -36,69 +36,67 @@ function segRectHit(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
   return t0 <= t1;
 }
 
-function navRects() {
-  return [
-    { x0: POND.x0 - 20, y0: POND.y0 - 20, x1: POND.x1 + 20, y1: POND.y1 + 20 },
-    { x0: WISH_HOUSE.x - 190, y0: WISH_HOUSE.y - 340, x1: WISH_HOUSE.x + 190, y1: WISH_HOUSE.y + 20 },
-  ];
+// A visibility graph handles the narrow south bank, both river banks and chained
+// turns around the pond. Never fall back to a straight line through an obstacle.
+const obstacles = [
+  { x0: POND.x0 - 16, y0: POND.y0 - 16, x1: POND.x1 + 16, y1: POND.y1 + 16 },
+  { x0: WISH_HOUSE.x - 190, y0: WISH_HOUSE.y - 340, x1: WISH_HOUSE.x + 190, y1: WISH_HOUSE.y + 20 },
+  { x0: 0, y0: WORLD.riverY, x1: BRIDGE.x0 + 70, y1: WORLD.riverY + WORLD.riverH },
+  { x0: BRIDGE.x1 - 70, y0: WORLD.riverY, x1: WORLD.w, y1: WORLD.riverY + WORLD.riverH },
+];
+
+function isClear(a, b) {
+  return !obstacles.some(r => segRectHit(a.x, a.y, b.x, b.y, r.x0, r.y0, r.x1, r.y1));
 }
 
-function navSegFree(x1, y1, x2, y2, rects) {
-  for (const r of rects) {
-    if (segRectHit(x1, y1, x2, y2, r.x0, r.y0, r.x1, r.y1)) return false;
+function landPoint(x, y) {
+  const p = { x: clamp(x, 72, WORLD.w - 72), y: clamp(y, 90, WORLD.h - 48) };
+  for (const r of obstacles) {
+    if (p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1) continue;
+    const edges = [
+      { x: r.x0 - 12, y: p.y }, { x: r.x1 + 12, y: p.y },
+      { x: p.x, y: r.y0 - 12 }, { x: p.x, y: r.y1 + 12 },
+    ].filter(q => q.x >= 72 && q.x <= WORLD.w - 72 && isClear(q, q));
+    const dist = q => Math.hypot(q.x - p.x, q.y - p.y);
+    return edges.sort((a, b) => dist(a) - dist(b))[0] || p;
   }
-  return true;
+  return p;
 }
 
-function avoidObstacles(x1, y1, x2, y2) {
-  const rects = navRects();
-  if (navSegFree(x1, y1, x2, y2, rects)) return [{ x: x2, y: y2 }];
-  const pad = 42;
-  const candidates = [];
-  for (const r of rects) {
-    const corners = [
-      { x: r.x0 - pad, y: r.y0 - pad },
-      { x: r.x1 + pad, y: r.y0 - pad },
-      { x: r.x0 - pad, y: r.y1 + pad },
-      { x: r.x1 + pad, y: r.y1 + pad },
-    ];
-    for (const c of corners) {
-      if (navSegFree(x1, y1, c.x, c.y, rects) && navSegFree(c.x, c.y, x2, y2, rects)) {
-        const dist = Math.hypot(c.x - x1, c.y - y1) + Math.hypot(x2 - c.x, y2 - c.y);
-        candidates.push({ dist, pts: [c, { x: x2, y: y2 }] });
-      }
+const corners = [];
+for (const r of obstacles) {
+  for (const x of [r.x0 - 16, r.x1 + 16]) {
+    for (const y of [r.y0 - 16, r.y1 + 16]) {
+      if (x > 0 && x < WORLD.w && isClear({x,y}, {x,y})) corners.push({ x, y });
     }
   }
-  if (candidates.length) {
-    candidates.sort((a, b) => a.dist - b.dist);
-    return candidates[0].pts;
-  }
-  return [{ x: x2, y: y2 }];
 }
 
 function buildPath(x1, y1, rawX, rawY) {
-  const tx = clamp(rawX, 80, WORLD.w - 80);
-  const ty = clamp(rawY, 120, WORLD.h - 80);
-  const riverTop = WORLD.riverY - 30;
-  const riverBot = WORLD.riverY + WORLD.riverH + 30;
-  const startNorth = y1 < WORLD.riverY + WORLD.riverH / 2;
-  const endNorth = ty < WORLD.riverY + WORLD.riverH / 2;
-
-  // 若跨河则引导走彩虹桥中线
-  if (startNorth !== endNorth) {
-    const bx = clamp((x1 + tx) / 2, BRIDGE.x0 + 90, BRIDGE.x1 - 90);
-    const entryY = startNorth ? riverTop : riverBot;
-    const exitY = endNorth ? riverTop : riverBot;
-    return [
-      ...avoidObstacles(x1, y1, bx, entryY),
-      { x: bx, y: exitY },
-      ...avoidObstacles(bx, exitY, tx, ty),
-    ];
+  const a = landPoint(x1, y1);
+  const b = landPoint(rawX, rawY);
+  if (isClear(a, b)) return [b];
+  const points = [a, b, ...corners];
+  const dist = points.map(() => Infinity);
+  const prev = [], done = [];
+  dist[0] = 0;
+  while (!done[1]) {
+    let i = -1;
+    for (let k = 0; k < points.length; k++) {
+      if (!done[k] && dist[k] < (i < 0 ? Infinity : dist[i])) i = k;
+    }
+    if (i < 0) return [];
+    done[i] = true;
+    const u = points[i];
+    points.forEach((v, j) => {
+      if (done[j] || !isClear(u, v)) return;
+      const d = dist[i] + Math.hypot(v.x - u.x, v.y - u.y);
+      if (d < dist[j]) { dist[j] = d; prev[j] = i; }
+    });
   }
-  return avoidObstacles(x1, y1, tx, ty);
+  const path = [];
+  for (let i = 1; i !== 0; i = prev[i]) path.unshift(points[i]);
+  return path;
 }
 
-module.exports = {
-  clamp,
-  buildPath,
-};
+module.exports = { clamp, buildPath, isClear, landPoint };

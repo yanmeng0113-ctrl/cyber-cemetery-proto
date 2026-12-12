@@ -1,12 +1,12 @@
 /**
- * 小屋家具、食盆、水盆、地板玩具与墙面信物系统（与原版 H5 1:1 对齐）
- * 逻辑坐标系固定 880x500，渲染时等比映射到屏幕小屋画布区域。
+ * 小屋家具、食盆、水盆、地板玩具与墙面信物系统
+ * 逻辑坐标系固定 880x880，渲染时等比映射到屏幕小屋画布区域。
  */
 
 const wxAdapter = require('./wx-adapter');
 
 const ROOM_W = 880;
-const ROOM_H = 500;
+const ROOM_H = 880;
 
 const BOWLR = {
   empty: [0, 0, 131, 110],
@@ -86,8 +86,8 @@ const FURN_ITEMS = {
 };
 
 const FURN_SLOTS = {
-  A: { x: 262, base: 66 },
-  B: { x: 690, base: 62 },
+  A: { x: 151, y: 618, maxW: 224, maxH: 290 },
+  B: { x: 648, y: 616, maxW: 212, maxH: 238 },
 };
 
 const FURN_KITS = {
@@ -121,6 +121,7 @@ const FURN_ALTS = {
 };
 
 function defaultFurnish(species) {
+  if (species === 'other') return {A:'none',B:'none'};
   const f = {};
   for (const id of (FURN_KITS[species] || FURN_KITS.cat)) {
     f[FURN_ITEMS[id].slot] = id;
@@ -150,6 +151,12 @@ function syncSpeciesFurnish(pet) {
 // 一键切换基础套 / 进阶豪华套家具
 function cycleFurnishStyle(pet) {
   const sp = pet.species || 'cat';
+  if (sp === 'other') {
+    const before=furnishOf(pet);
+    const occupied=[before.A,before.B].some(id=>id && id!=='none');
+    pet.furnish=defaultFurnish(occupied?'other':'cat');
+    return occupied?'空置布局':'基础家具套';
+  }
   const base = defaultFurnish(sp);
   const alt = FURN_ALTS[sp] || {};
   const cur = furnishOf(pet);
@@ -165,130 +172,216 @@ function cycleFurnishStyle(pet) {
   return '温馨进阶家具套';
 }
 
-function addFloorToy(pet) {
-  if (!Array.isArray(pet.offerings)) pet.offerings = [];
-  if (pet.offerings.length >= 6) return { ok: false, reason: 'full' };
-  const kinds = ['yarn', 'mouse', 'bell', 'basket'];
-  const slots = [330, 560, 430, 650, 380, 600];
-  const idx = pet.offerings.length;
-  const kind = kinds[idx % kinds.length];
-  pet.offerings.push({ kind, x: slots[idx] });
-  return { ok: true, kind, label: OFF_NAMES[kind] };
+// 所有落点采用底边中心。旧存档的 x 仍保留，显示、点击、寻路共用一套槽位。
+const TOY_SLOTS = [[316, 696], [596, 708], [423, 783], [703, 821], [303, 838], [552, 835]];
+const TOY_HEIGHT = { yarn: 59, mouse: 58, bell: 56, basket: 62 };
+const PORTRAIT = {x:438, y:307, w:196, h:200};
+
+// 兼容没有 roomSlot 的旧存档，重复、非法位置按空位顺序补齐。
+function toyPositions(offerings) {
+  const taken = new Set();
+  return offerings.slice(0,6).map((toy,i) => {
+    const k=toy && toy.roomSlot;
+    const slot=Number.isInteger(k) && k>=0 && k<6 && !taken.has(k) ? k :
+      (!taken.has(i) ? i : TOY_SLOTS.findIndex((_,j)=>!taken.has(j)));
+    taken.add(slot);
+    return slot;
+  });
 }
 
-function drawRoomProps(ctx, pet, now, assets) {
-  // 在 880x500 逻辑坐标系内绘制：底图、A/B 家具、相框、信物、食盆、水盆、地板玩具
-  if (wxAdapter.isImageReady(assets.imgRoom)) {
-    ctx.drawImage(assets.imgRoom, 0, 0, ROOM_W, ROOM_H);
-  } else {
-    ctx.fillStyle = '#f7e8c3';
-    ctx.fillRect(0, 0, ROOM_W, ROOM_H);
-  }
+function moveToy(offerings, index, to) {
+  if (!Number.isInteger(to) || to<0 || to>=TOY_SLOTS.length || !offerings[index]) return;
+  const slots=toyPositions(offerings);
+  const other=slots.indexOf(to);
+  if (other>=0) slots[other]=slots[index];
+  slots[index]=to;
+  slots.forEach((slot,i)=>{
+    offerings[i].roomSlot=slot;
+    offerings[i].x=TOY_SLOTS[slot][0];
+  });
+}
 
-  // 1. A/B 双槽基础或进阶家具
+function addFloorToy(pet) {
+  if (!Array.isArray(pet.offerings)) pet.offerings = [];
+  const idx = pet.offerings.length;
+  if (idx >= TOY_SLOTS.length) return { ok:false, reason:'full' };
+  const kind = ['yarn','mouse','bell','basket'][idx % 4];
+  const taken=toyPositions(pet.offerings);
+  const roomSlot=taken.includes(idx)?TOY_SLOTS.findIndex((_,i)=>!taken.includes(i)):idx;
+  pet.offerings.push({ kind, x:TOY_SLOTS[roomSlot][0], roomSlot });
+  return { ok:true, kind, label:OFF_NAMES[kind] };
+}
+
+function itemBox(id, x, y, height, maxWidth, rect = FURNR[id]) {
+  const k = Math.min(height / rect[3], maxWidth / rect[2]);
+  return { id, x, y, w:rect[2]*k, h:rect[3]*k };
+}
+
+function roomLayout(pet) {
   const f = furnishOf(pet);
-  if (assets.imgFurn && wxAdapter.isImageReady(assets.imgFurn)) {
-    for (const slot of ['A', 'B']) {
-      const id = f[slot];
-      if (!id || id === 'none') continue;
-      const it = FURN_ITEMS[id];
-      const r = FURNR[id];
-      if (!it || !r) continue;
-      const s = FURN_SLOTS[slot];
-      const dh = it.h;
-      const dw = (r[2] * dh) / r[3];
-      ctx.drawImage(assets.imgFurn, r[0], r[1], r[2], r[3], s.x - dw / 2, ROOM_H - s.base - dh, dw, dh);
-    }
-    // 装饰小树与小灯
-    if (Array.isArray(pet.decor)) {
-      if (pet.decor.includes('decor_tree') && FURNR.decor_tree) {
-        const r = FURNR.decor_tree;
-        const dh = 118;
-        const dw = (r[2] * dh) / r[3];
-        ctx.drawImage(assets.imgFurn, r[0], r[1], r[2], r[3], 812 - dw / 2, ROOM_H - 62 - dh, dw, dh);
-      }
-      if (pet.decor.includes('decor_lamp') && FURNR.decor_lamp) {
-        const r = FURNR.decor_lamp;
-        const dh = 92;
-        const dw = (r[2] * dh) / r[3];
-        ctx.drawImage(assets.imgFurn, r[0], r[1], r[2], r[3], 716 - dw / 2, ROOM_H - 62 - dh, dw, dh);
-      }
-    }
-  }
+  const piece = slot => {
+    const id = f[slot], it = FURN_ITEMS[id], s = FURN_SLOTS[slot];
+    if (!it || it.slot !== slot) return null;
+    // 小件适当放大，宽件以墙角和通道为界。各物种保留原比例。
+    const height = it.h >= 200 ? it.h : it.h * (it.h < 100 ? 1.44 : 1.22);
+    return itemBox(id, s.x, s.y, Math.min(s.maxH, height), s.maxW);
+  };
+  const toys = [], slots=toyPositions(pet.offerings || []);
+  (pet.offerings || []).slice(0, TOY_SLOTS.length).forEach((o, index) => {
+    if (!o || !Object.prototype.hasOwnProperty.call(OFFR, o.kind)) return;
+    const [x,y] = TOY_SLOTS[slots[index]];
+    const t = itemBox(o.kind, x, y, TOY_HEIGHT[o.kind], 81, OFFR[o.kind]);
+    t.index = index;
+    t.slot = slots[index];
+    toys.push(t);
+  });
+  const decor = pet.decor || [];
+  return {
+    A:piece('A'), B:piece('B'), toys,
+    bowl:itemBox('bowl', 92, 802, 90, 106, BOWLR.full),
+    water:itemBox('water', 209, 811, 64, 90),
+    tree:decor.includes('decor_tree') ? itemBox('decor_tree',813,596,143,96) : null,
+    lamp:decor.includes('decor_lamp') ? itemBox('decor_lamp',803,723,106,70) : null,
+  };
+}
 
-  // 2. 墙面中央相框（有照片用相框环，无照片用爪印画框）
-  const FRX = 364;
-  const FRY = 34;
-  const FRS = 152;
+// 扩大细小玩具的点击范围；两个热区相接时，优先命中真实图案，之后比较中心距离。
+function hitRoom(layout, x, y, minimum = 90) {
+  let best = null, distance = Infinity;
+  function test(entry, mode) {
+    if (!entry) return;
+    const dx = Math.abs(x-entry.x), dy = Math.abs(y-entry.y+entry.h/2);
+    if (dx > Math.max(entry.w+8,minimum)/2 || dy > Math.max(entry.h+8,minimum)/2) return;
+    const d = Math.hypot(dx,dy) + (dx>entry.w/2 || dy>entry.h/2 ? 1000 : 0);
+    if (d < distance) { best = { mode, entry }; distance = d; }
+  }
+  test(layout.A,'toFurn'); test(layout.B,'toBed');
+  test(layout.bowl,'toBowl'); test(layout.water,'toDrink');
+  for (const t of layout.toys) test(t,'toToy');
+  return best;
+}
+
+function shadow(ctx, item) {
+  ctx.fillStyle = 'rgba(100,56,26,0.14)';
+  ctx.beginPath();
+  ctx.ellipse(item.x,item.y-3,item.w*0.46,Math.min(12,item.w*0.085),0,0,Math.PI*2);
+  ctx.fill();
+}
+
+function paint(ctx, image, rect, box) {
+  ctx.drawImage(image, rect[0],rect[1],rect[2],rect[3], box.x-box.w/2,box.y-box.h,box.w,box.h);
+}
+
+function drawWall(ctx, pet, assets) {
   if (wxAdapter.isImageReady(assets.imgPhotoFrame)) {
-    if (pet.photoPath) {
-      const pImg = wxAdapter.loadImage(pet.photoPath);
-      if (wxAdapter.isImageReady(pImg)) {
-        const wx = FRX + FRS * FRAME_WIN.fx0;
-        const wy = FRY + FRS * FRAME_WIN.fy0;
-        const ww = FRS * (FRAME_WIN.fx1 - FRAME_WIN.fx0);
-        const wh = FRS * (FRAME_WIN.fy1 - FRAME_WIN.fy0);
-        ctx.drawImage(pImg, wx, wy, ww, wh);
-      }
-      const fr = FRAMER.ring;
-      ctx.drawImage(assets.imgPhotoFrame, fr[0], fr[1], fr[2], fr[3], FRX, FRY, FRS, FRS);
-    } else {
-      const fp = FRAMER.paw;
-      ctx.drawImage(assets.imgPhotoFrame, fp[0], fp[1], fp[2], fp[3], FRX, FRY, FRS, FRS);
+    const f = PORTRAIT;
+    const img = pet.photoPath && wxAdapter.loadImage(pet.photoPath);
+    const ready = !!img && wxAdapter.isImageReady(img);
+    ctx.save();
+    ctx.strokeStyle = '#8d582d'; ctx.lineWidth = 3;
+    ctx.beginPath();ctx.moveTo(f.x-58,f.y-f.h+8);ctx.lineTo(f.x,f.y-f.h-27);ctx.lineTo(f.x+58,f.y-f.h+8);ctx.stroke();
+    ctx.fillStyle = '#714425';ctx.beginPath();ctx.arc(f.x,f.y-f.h-27,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(86,46,17,.12)';ctx.fillRect(f.x-f.w/2+6,f.y-f.h+7,f.w-2,f.h-1);
+    if (ready) {
+      const edge = Math.min(img.width,img.height);
+      const side = f.h*(FRAME_WIN.fy1-FRAME_WIN.fy0)+2;
+      ctx.drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,
+        f.x-side/2,f.y-f.h/2-side/2,side,side);
     }
+    paint(ctx,assets.imgPhotoFrame,ready?FRAMER.ring:FRAMER.paw,f);
+    ctx.restore();
   }
-
-  // 3. 墙面信物（满祝福/探望展示）
-  if (Array.isArray(pet.keepsakes) && pet.keepsakes.length && wxAdapter.isImageReady(assets.imgKeepsakes)) {
-    const kSlots = [592, 666, 740];
-    const kTop = 70;
-    const KK = 76 / 160;
-    pet.keepsakes.slice(0, 3).forEach((kname, ki) => {
-      const r = KEEPR[kname];
-      if (!r) return;
-      const kx = kSlots[ki];
-      const dw = r[2] * KK;
-      const dh = r[3] * KK;
-      ctx.drawImage(assets.imgKeepsakes, r[0], r[1], r[2], r[3], kx - dw / 2, kTop - 14, dw, dh);
+  const keeps = (pet.keepsakes || []).filter(k=>Object.prototype.hasOwnProperty.call(KEEPR,k)).slice(0,3);
+  if (keeps.length && wxAdapter.isImageReady(assets.imgKeepsakes)) {
+    // 祝福信物集中挂在木架上，数量改变时整组自动居中。
+    const rail = 642, half = 20 + 32*(keeps.length-1);
+    ctx.fillStyle='#916035';ctx.fillRect(rail-half,154,2*half,8);
+    ctx.fillStyle='#e5ae64';ctx.fillRect(rail-half,154,2*half,3);
+    keeps.forEach((name,i) => {
+      const r=KEEPR[name], x=rail+64*(i-(keeps.length-1)/2);
+      ctx.fillStyle='#673c25';ctx.beginPath();ctx.arc(x,159,4,0,2*Math.PI);ctx.fill();
+      paint(ctx,assets.imgKeepsakes,r,itemBox(name,x,251,94,58,r));
     });
   }
+}
 
-  // 4. 食盆（空/满两态）
-  const bowlRect = BOWLR[pet.bowl > 0 ? 'full' : 'empty'];
-  if (bowlRect && wxAdapter.isImageReady(assets.imgBowl)) {
-    const dw = 88;
-    const dh = (bowlRect[3] * dw) / bowlRect[2];
-    ctx.drawImage(assets.imgBowl, bowlRect[0], bowlRect[1], bowlRect[2], bowlRect[3], 400 - dw / 2, ROOM_H - 44 - dh, dw, dh);
-  }
-
-  // 5. 水盆（常备清水）
-  if (assets.imgFurn && wxAdapter.isImageReady(assets.imgFurn) && FURNR.water) {
-    const wr = FURNR.water;
-    const dh = 30;
-    const dw = (wr[2] * dh) / wr[3];
-    ctx.drawImage(assets.imgFurn, wr[0], wr[1], wr[2], wr[3], 478 - dw / 2, ROOM_H - 44 - dh, dw, dh);
-  }
-
-  // 6. 地板玩具（线团/玩具鼠/金铃铛/小篮子，最多 6 件）
-  if (Array.isArray(pet.offerings) && pet.offerings.length && wxAdapter.isImageReady(assets.imgOfferings)) {
-    for (const o of pet.offerings) {
-      const r = OFFR[o.kind];
-      if (!r) continue;
-      const dh = 46;
-      const dw = (r[2] * dh) / r[3];
-      ctx.drawImage(assets.imgOfferings, r[0], r[1], r[2], r[3], o.x - dw / 2, ROOM_H - 90 - dh, dw, dh);
+function drawRoomProps(ctx, pet, now, assets, soul) {
+  if (wxAdapter.isImageReady(assets.imgRoom)) ctx.drawImage(assets.imgRoom,0,0,ROOM_W,ROOM_H);
+  else { ctx.fillStyle='#f7e8c3';ctx.fillRect(0,0,ROOM_W,ROOM_H); }
+  drawWall(ctx,pet,assets);
+  const plan=roomLayout(pet);
+  const furnitureReady=wxAdapter.isImageReady(assets.imgFurn);
+  if (furnitureReady) {
+    for (const it of [plan.tree,plan.A,plan.B,plan.lamp]) {
+      if (!it) continue;
+      if (it===plan.lamp) {
+        const glow=ctx.createRadialGradient(it.x,it.y-65,0,it.x,it.y-65,92);
+        glow.addColorStop(0,'rgba(255,247,169,0.55)');glow.addColorStop(1,'rgba(255,233,112,0)');
+        ctx.fillStyle=glow;ctx.fillRect(it.x-92,it.y-157,184,184);
+      }
+      shadow(ctx,it);
+      paint(ctx,assets.imgFurn,FURNR[it.id],it);
     }
+  }
+  if (wxAdapter.isImageReady(assets.imgBowl)) {
+    shadow(ctx,plan.bowl);
+    paint(ctx,assets.imgBowl,pet.bowl>0?BOWLR.full:BOWLR.empty,plan.bowl);
+  }
+  if (furnitureReady) {
+    shadow(ctx,plan.water);
+    paint(ctx,assets.imgFurn,FURNR.water,plan.water);
+  }
+  if (wxAdapter.isImageReady(assets.imgOfferings)) {
+    for (const t of plan.toys) {
+      shadow(ctx,t);
+      if (!soul || soul.mode!=='toy' || t.index!==soul.toyIndex)
+        paint(ctx,assets.imgOfferings,OFFR[t.id],t);
+    }
+  }
+  return plan;
+}
+
+// 宠物从后面接近地面物件时，遮住脚边而非脸部。其他区域无需重绘。
+function drawNearProps(ctx, pet, soul, now, assets, plan) {
+  const near = it => soul.y < it.y && soul.y > it.y-it.h-12 && Math.abs(soul.x-it.x) < it.w/2+116;
+  function bowlFront(item, image, rect, drinking) {
+    if (!near(item) || !wxAdapter.isImageReady(image)) return;
+    // 下巴伸进碗口时只盖住碗沿以下的部分，避免整个食盆挡住脸。
+    if (drinking) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(item.x-item.w/2,item.y-item.h*.47,item.w,item.h*.47);
+      ctx.clip();
+      paint(ctx,image,rect,item);
+      ctx.restore();
+    } else paint(ctx,image,rect,item);
+  }
+  bowlFront(plan.bowl,assets.imgBowl,pet.bowl>0?BOWLR.full:BOWLR.empty,soul.mode==='eat');
+  bowlFront(plan.water,assets.imgFurn,FURNR.water,soul.mode==='drink');
+  if (wxAdapter.isImageReady(assets.imgOfferings)) for (const t of plan.toys) {
+    const playing=soul.mode==='toy' && t.index===soul.toyIndex;
+    if (playing) {
+      // 与宠物前爪同拍。动幅限制在单个槽位内，结束后归回原位。
+      const elapsed=2400-Math.max(0,soul.until-now);
+      const pulse=Math.sin(Math.PI*elapsed/2400);
+      const wave=Math.sin(elapsed/125)*pulse;
+      const lift=Math.abs(wave);
+      ctx.save();
+      ctx.translate(t.x,t.y-t.h/2);
+      if (t.id==='yarn') { ctx.translate(13*wave,-8*lift);ctx.rotate(.58*wave); }
+      if (t.id==='mouse') { ctx.translate(15*wave,-4*lift);ctx.rotate(.1*wave); }
+      if (t.id==='bell') { ctx.translate(0,-13*lift);ctx.rotate(.44*wave); }
+      if (t.id==='basket') { ctx.translate(0,-6*lift);ctx.rotate(.14*wave); }
+      ctx.translate(-t.x,-t.y+t.h/2);
+      paint(ctx,assets.imgOfferings,OFFR[t.id],t);
+      ctx.restore();
+    } else if (near(t)) paint(ctx,assets.imgOfferings,OFFR[t.id],t);
   }
 }
 
 module.exports = {
-  ROOM_W,
-  ROOM_H,
-  FURN_SLOTS,
-  FURN_ITEMS,
-  furnishOf,
-  syncSpeciesFurnish,
-  cycleFurnishStyle,
-  addFloorToy,
-  drawRoomProps,
+  ROOM_W, ROOM_H, FURN_SLOTS, FURN_ITEMS, OFF_NAMES,
+  furnishOf, syncSpeciesFurnish, cycleFurnishStyle, addFloorToy,
+  roomLayout, hitRoom, drawRoomProps, drawNearProps,
+  FURN_KITS, FURN_ALTS, FURNR, OFFR, KEEPR, TOY_SLOTS, toyPositions, moveToy,
 };

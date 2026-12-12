@@ -16,7 +16,7 @@ def play(browser, url, mobile, screenshots):
     page.set_default_timeout(20000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda msg: errors.append(msg.text) if msg.type in ("warning", "error") and
+    page.on("console", lambda msg: errors.append(msg.text + " @ " + msg.location.get("url", "")) if msg.type in ("warning", "error") and
             (msg.type == "error" or "跳过一帧" in msg.text) else None)
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
     click = page.click
@@ -25,6 +25,7 @@ def play(browser, url, mobile, screenshots):
 
     def snap(name):
         if screenshots:
+            assert page.evaluate("Array.from(failedArt).map(image => image.dataset.source || image.src)") == [], "Image retry needed at " + name
             screenshots.mkdir(parents=True, exist_ok=True)
             mode = "touch" if mobile else "desktop"
             page.screenshot(path=screenshots / f"{mode}-{name}.png")
@@ -100,12 +101,25 @@ def play(browser, url, mobile, screenshots):
         page.keyboard.up("d")
 
     click("#btnDrawer")
-    expect(el("#tierProgress")).to_contain_text("青铜碑还差 3 天")
+    expect(el("#tierProgress")).to_contain_text("青铜纪念石还差 2 天")
     click("#btnLoginGift")
     expect(el("#btnLoginGift")).to_be_disabled()
     expect(el("#giftLabel")).to_have_text("今日物资已领")
-    click("#btnCheckin")
-    expect(el("#tierProgress")).to_contain_text("青铜碑还差 2 天")
+    expect(el("#btnPioneer")).to_have_text("领入园礼包")
+    expect(el("#pioneerContents")).to_have_text("入园礼包：粮×20、烛×20、衣服×3、玩具×1，每份存档可领一次。")
+    previous_inventory = page.evaluate("({...S.inv})")
+    click("#btnPioneer")
+    expect(el("#btnPioneer")).to_be_disabled()
+    expect(el("#btnPioneer")).to_have_text("入园礼包已领 ✓")
+    assert page.evaluate("({...S.inv})") == {
+        **previous_inventory,
+        **{key: previous_inventory[key] + amount for key, amount in
+           {"food": 20, "candle": 20, "clothes": 3, "toy": 1}.items()},
+    }
+    assert page.evaluate("S.claimed.pioneer")
+    snap("gift-settings")
+    assert page.evaluate("S.checkin.total===1 && S.playerTotal===1")
+    expect(el("#tierProgress")).to_contain_text("青铜纪念石还差 2 天")
     expect(el("#btnCheckin")).to_be_disabled()
     click("#btnAvatar")
     click("[data-av=a2]")
@@ -172,10 +186,10 @@ def play(browser, url, mobile, screenshots):
     }""")
     choose_plot("1 号 · 空位")
     expect(el("#btnRegHere")).to_be_visible(timeout=35000)
-    expect(el("#infoName")).to_have_text("一园 · 1 号碑位")
+    expect(el("#infoName")).to_have_text("一园 · 1 号纪念石位")
     walking_done()
-    assert page.evaluate("traceRegistration.disconnect(); shownOnRoute") == ["一园 · 1 号碑位"]
-    expect(el("#infoName")).to_contain_text("1 号碑位")
+    assert page.evaluate("traceRegistration.disconnect(); shownOnRoute") == ["一园 · 1 号纪念石位"]
+    expect(el("#infoName")).to_contain_text("1 号纪念石位")
     click("#btnRegHere")
     expect(el("#regStatus")).to_have_value("")
     expect(el("#regMemorialOnly")).to_be_hidden()
@@ -201,7 +215,7 @@ def play(browser, url, mobile, screenshots):
     click("#btnSkipCer")
     click("#btnFirstCandle")
     expect(el("#infoName")).to_contain_text(pet_name)
-    expect(el("#infoText")).to_have_text("碑前的烛光亮着。 「记得我们一起走过的路。」")
+    expect(el("#infoText")).to_have_text("纪念石前的烛光亮着。 「记得我们一起走过的路。」")
     expect(el("#careStats")).to_be_hidden()
     click("#careRecord summary")
     expect(el("#careStats")).to_contain_text("被点烛 1 次")
@@ -213,12 +227,14 @@ def play(browser, url, mobile, screenshots):
     click(".mapBadge.home")
     expect(el("#house")).to_be_visible()
     expect(el("#infoPanel")).to_be_hidden()
+    oldFood=page.evaluate("S.inv.food")
     click("[data-act=feed]")
     click("[data-act=flower]")
     click("[data-act=pray]")
     click("[data-act=play]")
     click("[data-act=offer]")
-    expect(el("#houseStats")).to_contain_text("食盆 1/3")
+    assert page.evaluate("S.inv.food") == oldFood-1
+    assert page.evaluate("[0,1].includes(housePet.bowl)")
     expect(el("#houseStats")).to_contain_text("被投喂 1")
     expect(el("#houseStats")).to_contain_text("房间里的玩具 ×1")
     snap("house")
@@ -229,14 +245,14 @@ def play(browser, url, mobile, screenshots):
     # The virtual calendar moves forward; navigation and animation still run in real time.
     for day in range(2,31):
         page.clock.set_fixed_time(f"2027-04-{day:02}T12:00:00+08:00")
-        expect(el("#btnCheckin")).to_be_enabled()
-        click("#btnCheckin")
+        wait("day => S.checkin.total === day", arg=day)
+        expect(el("#btnCheckin")).to_be_disabled()
         expect(el("#checkinLabel")).to_have_text("今日已签到")
         assert page.evaluate("S.checkin.total") == day
         if day == 2:
             expect(el("#btnLoginGift")).to_be_enabled()
         if day == 30:
-            expect(el("#tierProgress")).to_contain_text("碑材质已集齐")
+            expect(el("#tierProgress")).to_contain_text("纪念石材质已集齐")
         if day in (2,3,6,7,13,14,29,30):
             unlocked = sum(day >= n for n in (3,7,14,30))
             expect(el("#tierBtns button:enabled")).to_have_count(unlocked+1)
@@ -272,6 +288,7 @@ def play(browser, url, mobile, screenshots):
     assert page.evaluate("pendingHomePet === null")
     click("#btnDrawer")
     click("#btnDir")
+    expect(el("#dirOverlay")).to_have_attribute("aria-label", "园友名录")
     el("#dirSearch").fill(pet_name)
     expect(el("#dirList button")).to_have_count(1)
     el("#dirList button").click()

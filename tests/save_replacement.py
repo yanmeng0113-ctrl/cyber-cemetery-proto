@@ -76,6 +76,22 @@ def play(browser, url, evidence):
                            || toastQ.some(text=>text.includes('没有导入'))""")
     expect(preview).to_be_hidden()
     assert snapshot(page) == saved
+    page.evaluate("""() => {
+        window.invalidPositionMessages = [];
+        const originalToast = toast;
+        toast = message => { invalidPositionMessages.push(message); originalToast(message); };
+    }""")
+    for index, position in enumerate(({}, {"x": "560", "y": 470}, {"x": {}, "y": 470})):
+        broken = json.loads(incoming)
+        broken["pets"][-1].pop("x", None)
+        broken["pets"][-1].pop("y", None)
+        broken["pets"][-1].update(position)
+        choose_file(page, "#btnImport", json.dumps(broken).encode())
+        page.wait_for_function("index => invalidPositionMessages[index]?.includes('没有导入')", arg=index)
+        expect(preview).to_be_hidden()
+        assert snapshot(page) == saved
+    assert page.evaluate("Number.isFinite(player.x) && Number.isFinite(player.y)")
+    print("PASS missing, text and object memorial coordinates rejected without replacing current save", flush=True)
     choose_file(page, "#btnImport", incoming)
     expect(preview.locator("#savePreviewCurrent")).to_contain_text("小满（纪念）")
     expect(preview.locator("#savePreviewCurrent")).to_contain_text("点烛 2 次")
@@ -236,6 +252,44 @@ def play(browser, url, evidence):
         choose_file(new_page, "#btnLoadImport", incoming)
     assert new_page.evaluate("myHomePet().counts.candle") == 1
     fresh.close()
+    wx_context = browser.new_context(timezone_id="Asia/Shanghai")
+    wx_page = wx_context.new_page()
+    wx_page.on("pageerror", lambda error: errors.append(str(error)))
+    wx_page.clock.set_fixed_time("2027-04-03T12:00:00+08:00")
+    wx_page.goto(url, wait_until="domcontentloaded")
+    wx_save = json.loads(incoming)
+    wx_save["inv"].update(starLamp=8, candle=99)
+    wx_save["wishHouseDate"] = "2027-4-3"
+    wx_pet = wx_save["pets"][-1]
+    wx_pet["counts"].update(starLamp=7, candle=99, wish=6, pray=2, bless=99)
+    wx_pet["lastWishDate"] = "2027-4-3"
+    wx_page.click("#btnTitleLoad")
+    with wx_page.expect_navigation(wait_until="domcontentloaded"):
+        choose_file(wx_page, "#btnLoadImport", json.dumps(wx_save).encode())
+    assert wx_page.evaluate("""() => {
+        const p = myHomePet();
+        return S.inv.candle === 8 && p.counts.candle === 7 && p.counts.pray === 2 && p.counts.bless === 4
+            && S.incenseDate === '2027-04-03' && p.lastBlessDate === '2027-04-03'
+            && !('starLamp' in S.inv) && !('wishHouseDate' in S)
+            && !('starLamp' in p.counts) && !('wish' in p.counts) && !('lastWishDate' in p);
+    }""")
+    wx_page.click("#btnTitleLoad")
+    wx_page.evaluate("enterHouse(myHomePet())")
+    wx_page.click("#houseActions [data-act=candle]")
+    wx_page.click("#btnLeave")
+    enter_settings(wx_page)
+    with wx_page.expect_download() as download:
+        wx_page.click("#btnExport")
+    wx_export = json.loads(download.value.path().read_bytes())
+    assert wx_export["inv"]["candle"] == 7
+    assert wx_export["pets"][-1]["counts"]["candle"] == 8
+    assert not ({"starLamp", "wish"} & wx_export["pets"][-1]["counts"].keys())
+    assert "starLamp" not in wx_export["inv"] and "wishHouseDate" not in wx_export
+    assert "lastWishDate" not in wx_export["pets"][-1]
+    if evidence:
+        wx_page.screenshot(path=evidence / "wx-import-native-fields.png", animations="disabled")
+    wx_context.close()
+    print("PASS WeChat aliases and legacy dates migrate to native H5 fields; candle action and re-export keep new progress without stale aliases", flush=True)
     assert not errors, errors
     print("PASS corrupt-newest fallback and pristine title file import", flush=True)
     context.close()

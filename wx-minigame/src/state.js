@@ -1,5 +1,5 @@
 /**
- * 《星星小园》微信小游戏核心状态与世界数据（已完成合规去敏）
+ * 《星星小园》微信小游戏核心状态与世界数据
  */
 
 const WORLD = { w: 4800, h: 3200, riverY: 1088, riverH: 960 };
@@ -62,12 +62,12 @@ function mkPet(name, species, status, color, x, y, dates, line, mine = false) {
     keepsakes: [],
     photoPath: null, // 微信本地用户目录文件路径，不塞 Base64 进 Storage
     stoneTier: 0,
-    lastWishDate: '',
+    lastWishDate: '', blessWish: '', daily: { d:'', pray:0, play:0 },
     counts: {
       fed: 0,
       starLamp: 0, // 原 candle -> 星灯
       flower: 0,
-      wish: 0,     // 原 pray/bless -> 心愿祝福
+      wish: 0, pray: 0, bless: 0, incense: 0, // 全园点灯单独记录
       interact: 0,
       visits: 0,
     },
@@ -85,6 +85,8 @@ function freshState() {
     pickToday: 0,
     disperseTotal: 0,
     wishHouseDate: '',
+    loginDays: 0, lastGiftDate: '', claimed: {loginSession:false, pioneer:false},
+    blobDate: '', blobSpawned: 0, blobDrops: 0, guardDays: 0, lastGuardDate: '',
     muted: false,
     avatar: 'a1',
     avatarChosen: false,
@@ -119,47 +121,20 @@ function plotOf(pet) {
   return bd < 180 ? best : null;
 }
 
-function normalizeState(raw) {
-  const s = (raw && typeof raw === 'object') ? raw : freshState();
-  if (!Array.isArray(s.pets)) s.pets = freshState().pets;
-  if (!['a1', 'a2', 'a3', 'a4'].includes(s.avatar)) s.avatar = 'a1';
-  if (typeof s.avatarChosen !== 'boolean') s.avatarChosen = false;
-  if (!s.inv || typeof s.inv !== 'object') s.inv = { food: 5, starLamp: 5, flower: 5, toy: 3, clothes: 2 };
-  if (typeof s.inv.toy !== 'number') s.inv.toy = 3;
-  if (typeof s.inv.clothes !== 'number') s.inv.clothes = 2;
-  if (!s.checkin || typeof s.checkin !== 'object') s.checkin = { total: 0, last: '' };
-  if (!Array.isArray(s.milestonesHit)) s.milestonesHit = [];
-  if (!Array.isArray(s.petMilestonesHit)) s.petMilestonesHit = [];
-  if (!Array.isArray(s.titles)) s.titles = [];
-  s.playerTotal = Number(s.playerTotal) || 0;
-  s.creditToday = Number(s.creditToday) || 0;
-  s.creditDate = s.creditDate || '';
-  s.pickDate = s.pickDate || '';
-  s.pickToday = Number(s.pickToday) || 0;
-  s.disperseTotal = Number(s.disperseTotal) || 0;
-  s.wishHouseDate = s.wishHouseDate || '';
-
-  // 将所有纪念宠物对齐到 50 纪念石位，避免重叠
+// Reserve valid explicit plots before assigning legacy coordinate-only records.
+function alignPlots(s) {
   const used = new Set();
   for (const p of s.pets) {
-    if (!p.counts || typeof p.counts !== 'object') {
-      p.counts = { fed: 0, starLamp: 0, flower: 0, wish: 0, interact: 0, visits: 0 };
-    }
-    if (p.counts.candle && !p.counts.starLamp) p.counts.starLamp = p.counts.candle;
-    if (typeof p.coat !== 'string') p.coat = '';
-    if (typeof p.outfit !== 'string') p.outfit = '';
-    if (typeof p.species !== 'string' || !p.species) p.species = 'cat';
-    if (typeof p.bowl !== 'number' || p.bowl < 0) p.bowl = 0;
-    if (!Array.isArray(p.offerings)) p.offerings = [];
-    if (!Array.isArray(p.decor)) p.decor = [];
-    if (!Array.isArray(p.keepsakes)) p.keepsakes = [];
-    if (typeof p.stoneTier !== 'number' || p.stoneTier < 0 || p.stoneTier > 4) p.stoneTier = 0;
+    if (p.status !== 'memorial') { p.plot = null; continue; }
+    if (!p.plot || used.has(p.plot)) { p.plot = null; continue; }
+    used.add(p.plot);
+  }
+  for (const p of s.pets) {
     if (p.status !== 'memorial') continue;
-    if (p.plot && PLOTS[p.plot - 1] && !used.has(p.plot)) {
+    if (p.plot) {
       const pl = PLOTS[p.plot - 1];
       p.x = pl.x;
       p.y = pl.y;
-      used.add(p.plot);
       continue;
     }
     let best = null;
@@ -182,14 +157,17 @@ function normalizeState(raw) {
   return s;
 }
 
+function normalizeState(raw) {
+  return validateSave(raw == null ? freshState() : raw);
+}
+
 function grantCredit(state, amount = 1) {
   const t = todayStr();
-  if (state.creditDate !== t) {
-    state.creditDate = t;
-    state.creditToday = 0;
-  }
-  const remain = Math.max(0, DAILY_CREDIT_CAP - state.creditToday);
-  const add = Math.min(remain, amount);
+  state.playerTotal = safeNonNegInt(state.playerTotal);
+  state.creditToday = state.creditDate === t ? Math.min(DAILY_CREDIT_CAP, safeNonNegInt(state.creditToday)) : 0;
+  state.creditDate = t;
+  const remain = Math.min(DAILY_CREDIT_CAP - state.creditToday, Number.MAX_SAFE_INTEGER - state.playerTotal);
+  const add = Math.min(remain, safeNonNegInt(amount));
   state.creditToday += add;
   state.playerTotal += add;
   return add;
@@ -213,63 +191,126 @@ function myHomePet(state) {
 
 function safeNonNegInt(value) {
   const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  return Number.isFinite(n) && n > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n)) : 0;
+}
+
+// Never mutate the supplied save: callers can reject or roll back a replacement safely.
+function normalizeDay(value) {
+  if (typeof value !== 'string') return '';
+  const match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(value);
+  if (!match) return '';
+  const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
+  const date = new Date(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return '';
+  return `${match[1]}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
 function validateSave(obj) {
-  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.pets)) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.pets)) {
     throw new Error('bad save');
   }
-  const clean = JSON.parse(JSON.stringify(obj));
-  clean.pets = clean.pets.filter((pet) => pet && typeof pet === 'object');
+  // Parsed JSON can contain these own keys; Object.assign would otherwise invoke __proto__.
+  const clean = JSON.parse(JSON.stringify(obj, (key, value) =>
+    ['__proto__', 'prototype', 'constructor', '_img'].includes(key) ? undefined : value));
   const ids = new Set();
   if (!clean.pets.length || !clean.pets.every((pet) => {
+    if (!pet || typeof pet !== 'object' || Array.isArray(pet)) return false;
     if ((typeof pet.id !== 'string' && !Number.isSafeInteger(pet.id)) || pet.id === '' || ids.has(pet.id)) return false;
     ids.add(pet.id);
     return ['alive', 'prereg', 'memorial'].includes(pet.status);
-  })) {
-    throw new Error('invalid pet records');
+  })) throw new Error('invalid pet records');
+  if (clean.pets.filter((p) => p.status === 'memorial').length > PLOTS.length) {
+    throw new Error('not enough memorial plots');
   }
-  const invSrc = (clean.inv && typeof clean.inv === 'object' && !Array.isArray(clean.inv)) ? clean.inv : {};
+  const { COATPACKS, REG_SPECIES, OUTFIT_LIST } = require('./coats');
+  const { FURN_ITEMS, OFF_NAMES } = require('./furniture');
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const species = new Set(REG_SPECIES.map((v) => v.key));
+  const record = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const invSrc = record(clean.inv);
   clean.inv = {
     food: safeNonNegInt(invSrc.food !== undefined ? invSrc.food : 5),
-    starLamp: safeNonNegInt(invSrc.starLamp !== undefined ? invSrc.starLamp : invSrc.candle),
+    starLamp: safeNonNegInt(invSrc.starLamp !== undefined ? invSrc.starLamp : (invSrc.candle !== undefined ? invSrc.candle : 5)),
     flower: safeNonNegInt(invSrc.flower !== undefined ? invSrc.flower : 5),
     toy: safeNonNegInt(invSrc.toy !== undefined ? invSrc.toy : 3),
     clothes: safeNonNegInt(invSrc.clothes !== undefined ? invSrc.clothes : 2),
   };
-  clean.playerTotal = safeNonNegInt(clean.playerTotal);
-  clean.creditToday = safeNonNegInt(clean.creditToday);
-  clean.pickToday = safeNonNegInt(clean.pickToday);
-  clean.disperseTotal = safeNonNegInt(clean.disperseTotal);
-  clean.creditDate = typeof clean.creditDate === 'string' ? clean.creditDate.slice(0, 20) : '';
-  clean.wishHouseDate = typeof clean.wishHouseDate === 'string' ? clean.wishHouseDate.slice(0, 20) : '';
+  for (const key of ['playerTotal','creditToday','pickToday','disperseTotal','loginDays','blobSpawned','blobDrops','guardDays']) clean[key] = safeNonNegInt(clean[key]);
+  clean.creditToday = Math.min(DAILY_CREDIT_CAP, clean.creditToday);
+  const claimed = record(clean.claimed);
+  clean.claimed = {loginSession:claimed.loginSession===true, pioneer:claimed.pioneer===true};
+  if (clean.wishHouseDate === undefined) clean.wishHouseDate = clean.incenseDate;
+  delete clean.incenseDate;
+  for (const key of ['creditDate','pickDate','wishHouseDate','lastGiftDate','blobDate','lastGuardDate']) clean[key] = normalizeDay(clean[key]);
+  const checkin = record(clean.checkin);
+  clean.checkin = { total: safeNonNegInt(checkin.total), last: normalizeDay(checkin.last) };
   clean.avatar = ['a1', 'a2', 'a3', 'a4'].includes(clean.avatar) ? clean.avatar : 'a1';
-  clean.avatarChosen = !!clean.avatarChosen;
-  clean.muted = !!clean.muted;
+  clean.avatarChosen = clean.avatarChosen === true;
+  clean.muted = clean.muted === true;
+  clean.musicOff = clean.musicOff === true;
+  for (const key of ['milestonesHit', 'petMilestonesHit', 'titles']) {
+    clean[key] = Array.isArray(clean[key]) ? [...new Set(clean[key].filter((v) => typeof v === 'string' || Number.isSafeInteger(v)))] : [];
+  }
+  clean.titles = [...new Set(clean.titles.filter(t=>typeof t==="string").map(t=>t==="守烛人"?"守灯人":t))];
+  // Older browser saves use numeric milestone keys; normalize strings to avoid duplicate rewards.
+  clean.milestonesHit = clean.milestonesHit.map((v) => Number.isSafeInteger(Number(v)) ? Number(v) : v);
+  if (!ids.has(clean.myPetId)) clean.myPetId = null;
+  clean.petMilestonesHit = [...new Set(clean.petMilestonesHit.map(k=>
+    typeof k==='string' && !k.includes('@') ? k+'@'+(clean.myPetId || 'x') : k))];
 
   for (const pet of clean.pets) {
-    const c = (pet.counts && typeof pet.counts === 'object') ? pet.counts : {};
+    const c = record(pet.counts);
     pet.counts = {
+      ...c, // Keep legacy counters for a lossless browser backup round-trip.
       fed: safeNonNegInt(c.fed),
       starLamp: safeNonNegInt(c.starLamp !== undefined ? c.starLamp : c.candle),
       flower: safeNonNegInt(c.flower),
-      wish: safeNonNegInt(c.wish !== undefined ? c.wish : (c.pray || c.bless)),
+      wish: c.wish !== undefined ? safeNonNegInt(c.wish) : Math.min(Number.MAX_SAFE_INTEGER, safeNonNegInt(c.pray) + safeNonNegInt(c.bless)),
       interact: safeNonNegInt(c.interact),
       visits: safeNonNegInt(c.visits),
     };
-    for (const key of ['name', 'line', 'dates', 'birthday', 'species', 'coat', 'outfit']) {
-      pet[key] = String(pet[key] ?? '').slice(0, 120);
+    // RC1 仅有合计。旧合计与明确记载的祈愿次数相减，余量保留为历史祝福。
+    pet.counts.pray = Math.min(pet.counts.wish, safeNonNegInt(c.pray));
+    pet.counts.bless = pet.counts.wish - pet.counts.pray;
+    pet.counts.incense = safeNonNegInt(c.incense);
+    delete pet.counts.candle;
+    const daily = record(pet.daily);
+    pet.daily = {d:normalizeDay(daily.d),pray:Math.min(3,safeNonNegInt(daily.pray)),play:Math.min(3,safeNonNegInt(daily.play))};
+    pet.bowlAt = pet.bowl ? safeNonNegInt(pet.bowlAt) : 0;
+    for (const key of ['name', 'line', 'dates', 'birthday', 'species', 'breed', 'coat', 'outfit', 'blessWish']) {
+      pet[key] = typeof pet[key] === 'string' ? pet[key].slice(0, 120) : '';
     }
     if (!pet.name) pet.name = '未命名的宝贝';
-    if (!pet.species) pet.species = 'cat';
-    if (pet.photoPath != null && typeof pet.photoPath !== 'string') pet.photoPath = null;
-    if (pet.photo != null && (typeof pet.photo !== 'string' || !pet.photo.startsWith('data:image/'))) {
-      pet.photo = null;
+    if (!species.has(pet.species)) pet.species = 'cat';
+    if (pet.status === 'alive') pet.status = 'prereg';
+    if (!own(COATPACKS, pet.coat) || !pet.coat.startsWith(pet.species + '-')) pet.coat = '';
+    if (!OUTFIT_LIST.includes(pet.outfit)) pet.outfit = '';
+    pet.mine = pet.mine === true;
+    pet.firstLightPending = pet.firstLightPending === true;
+    pet.bowl = Math.min(3, safeNonNegInt(pet.bowl));
+    pet.stoneTier = Math.min(4, safeNonNegInt(pet.stoneTier));
+    pet.lastWishDate = normalizeDay(pet.lastWishDate || pet.lastBlessDate);
+    delete pet.lastBlessDate;
+    pet.x = Number.isFinite(Number(pet.x)) ? Math.max(0, Math.min(WORLD.w, Number(pet.x))) : 0;
+    pet.y = Number.isFinite(Number(pet.y)) ? Math.max(0, Math.min(WORLD.h, Number(pet.y))) : 0;
+    pet.plot = Number.isInteger(Number(pet.plot)) && Number(pet.plot) >= 1 && Number(pet.plot) <= PLOTS.length ? Number(pet.plot) : null;
+    const furnish = record(pet.furnish);
+    pet.furnish = {};
+    for (const slot of ['A', 'B']) {
+      const key = furnish[slot];
+      if (key === 'none' || (typeof key === 'string' && own(FURN_ITEMS, key) && FURN_ITEMS[key].slot === slot)) pet.furnish[slot] = key;
     }
-    delete pet._img;
+    if (!Object.keys(pet.furnish).length) pet.furnish = null;
+    pet.offerings = Array.isArray(pet.offerings) ? pet.offerings
+      .filter(o => o && typeof o === 'object' && !Array.isArray(o) && typeof o.kind === 'string' && own(OFF_NAMES, o.kind))
+      .slice(0, 6).map(o => ({ ...o, x: Number.isFinite(Number(o.x)) ? Math.min(820,Math.max(60,Number(o.x))) : 120 })) : [];
+    for (const key of ['decor', 'keepsakes','unlocks']) pet[key] = Array.isArray(pet[key]) ? [...new Set(pet[key].filter(v=>typeof v==='string'))] : [];
+    if (pet.photoPath != null && typeof pet.photoPath !== 'string') pet.photoPath = null;
+    if (pet.photo != null && pet.photo !== '' && (typeof pet.photo !== 'string' || !/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(pet.photo))) throw new Error('invalid pet photo');
   }
-  return normalizeState(clean);
+  clean.saveV = 37;
+  clean.mapV = 3;
+  return alignPlots(clean);
 }
 
 function parseSave(rawText) {

@@ -4,7 +4,7 @@
 
 const wxAdapter = require('./wx-adapter');
 const { WORLD, todayStr, grantCredit, onWishHouse } = require('./state');
-const { clamp } = require('./pathfinding');
+const { clamp, isClear } = require('./pathfinding');
 
 const ITEMR = {
   food: [0, 0, 86, 96],
@@ -15,11 +15,11 @@ const ITEMR = {
 };
 
 const PICK_TYPES = [
-  { type: 'food', label: '小零食', w: 30 },
-  { type: 'starLamp', label: '星灯', w: 25 },
-  { type: 'flower', label: '鲜花', w: 25 },
+  { type: 'food', label: '小零食', w: 50 },
+  { type: 'starLamp', label: '星灯', w: 30 },
+  { type: 'flower', label: '鲜花', w: 30 },
   { type: 'toy', label: '小玩具', w: 14 },
-  { type: 'clothes', label: '小配饰', w: 6 },
+  { type: 'clothes', label: '小配饰', w: 8 },
 ];
 
 const BLOBR = {
@@ -46,12 +46,13 @@ function performDailyCheckin(state) {
     state.checkin = { total: 0, last: '' };
   }
   if (state.checkin.last === t) return null;
+  const previousTier = unlockedTier(state);
   state.checkin.last = t;
   state.checkin.total = (state.checkin.total || 0) + 1;
   const tier = unlockedTier(state);
   // 自家纪念石自动升级到当前已解锁石阶材质
   for (const p of state.pets) {
-    if (p.mine || p.id === state.myPetId) {
+    if (tier > previousTier && (p.mine || p.id === state.myPetId)) {
       p.stoneTier = Math.max(p.stoneTier || 0, tier);
     }
   }
@@ -78,7 +79,7 @@ function createParkEcosystem(state) {
       }
       const inRiver = y > WORLD.riverY - 50 && y < WORLD.riverY + WORLD.riverH + 50;
       const inPond = x > 2200 && x < 3650 && y > 2140 && y < 2900;
-      if (!inRiver && !inPond && !onWishHouse(x, y - 10, 50)) {
+      if (!inRiver && !inPond && !onWishHouse(x, y - 10, 50) && isClear({x, y}, {x, y})) {
         return { x, y };
       }
     }
@@ -107,7 +108,14 @@ function createParkEcosystem(state) {
     });
   }
 
+  function rollDay() {
+    const today=todayStr();
+    if (state.pickDate!==today) {state.pickDate=today; state.pickToday=0;}
+    if (state.blobDate!==today) {state.blobDate=today; state.blobDrops=0; state.blobSpawned=0; blobs.length=0;}
+  }
   function spawnBlob(player) {
+    if (state.blobSpawned>=5) return;
+    state.blobSpawned++;
     const pos = randomLandPos(player);
     blobs.push({
       id: 'bl_' + Math.random().toString(36).slice(2, 8),
@@ -121,29 +129,38 @@ function createParkEcosystem(state) {
     });
   }
 
-  // 初始刷 22 件捡拾物和 3 只小团子
-  for (let i = 0; i < 22; i++) spawnPickup(null);
-  for (let i = 0; i < 3; i++) spawnBlob(null);
+  // 进入园区后再结算每日数量，首页与导入预览不消耗名额。
+  function reset() {
+    pickups.length=blobs.length=0;
+    spawnTimer=0; blobTimer=2;
+    for (let i=0;i<32;i++) spawnPickup(null);
+    if (state.avatarChosen) {rollDay(); spawnBlob(null); spawnBlob(null);}
+  }
+  reset();
 
   function update(dt, player) {
+    if (state.blobDate!==todayStr()) {rollDay();spawnBlob(player);spawnBlob(player);}
     spawnTimer += dt;
-    if (spawnTimer > 4) {
+    if (spawnTimer > 3) {
       spawnTimer = 0;
-      if (pickups.length < 24) spawnPickup(player);
+      if (pickups.length < 32) spawnPickup(player);
     }
     blobTimer += dt;
     if (blobTimer > 7) {
       blobTimer = 0;
-      if (blobs.length < 4) spawnBlob(player);
+      if (blobs.length < 3) spawnBlob(player);
     }
 
     for (let i = blobs.length - 1; i >= 0; i--) {
       const b = blobs[i];
       if (b.state === 'drift') {
+        const oldX = b.x, oldY = b.y;
         b.x = clamp(b.x + b.vx * dt, 90, WORLD.w - 90);
         b.y = clamp(b.y + b.vy * dt, 110, WORLD.h - 90);
-        if (b.y > WORLD.riverY - 50 && b.y < WORLD.riverY + WORLD.riverH + 50) b.vy = -b.vy;
-        if (b.x > 2200 && b.x < 3650 && b.y > 2140 && b.y < 2900) b.vx = -b.vx;
+        if (!isClear(b, b)) {
+          b.x = oldX; b.y = oldY;
+          b.vx *= -1; b.vy *= -1;
+        }
         if (Math.random() < 0.01) {
           b.vx = (Math.random() - 0.5) * 34;
           b.vy = (Math.random() - 0.5) * 26;
@@ -170,8 +187,7 @@ function createParkEcosystem(state) {
     pickups.splice(idx, 1);
     if (!targetPickup.fromBlob) state.pickToday += 1;
     state.inv[targetPickup.type] = (state.inv[targetPickup.type] || 0) + 1;
-    grantCredit(state, 1);
-    return { collected: true, type: targetPickup.type, label: targetPickup.label };
+    return { collected: true, credit: 0, type: targetPickup.type, label: targetPickup.label };
   }
 
   function disperseBlob(blob) {
@@ -179,9 +195,19 @@ function createParkEcosystem(state) {
     blob.state = 'dissolve';
     blob.t = 0;
     state.disperseTotal = (state.disperseTotal || 0) + 1;
-    grantCredit(state, 1);
-    spawnPickup(null, { x: blob.x + 12, y: blob.y + 8 });
-    return { dispersed: true, total: state.disperseTotal };
+    const day=todayStr();
+    if (state.lastGuardDate!==day) {state.lastGuardDate=day;state.guardDays=(state.guardDays||0)+1;}
+    let dropped=false;
+    if (state.blobDrops<3) {
+      const r=Math.random();
+      const type=r<.50 ? ['starLamp','flower','food'][Math.floor(Math.random()*3)] : r<.62 ? 'toy' : r<.65 ? 'starLamp' : null;
+      if (type) {
+        const kind=PICK_TYPES.find(item=>item.type===type);
+        pickups.push({id:'drop_'+blob.id,x:blob.x,y:blob.y,type,label:kind.label,fromBlob:true});
+        state.blobDrops++; dropped=true;
+      }
+    }
+    return { dispersed: true, dropped, total: state.disperseTotal };
   }
 
   function findPickupNear(wx, wy) {
@@ -192,9 +218,10 @@ function createParkEcosystem(state) {
     return blobs.find((q) => q.state === 'drift' && Math.abs(q.x - wx) < 38 && wy > q.y - 60 && wy < q.y + 18) || null;
   }
 
-  function drawWorldEntities(ctx, now, imgPickups, imgBlob) {
+  function drawWorldEntities(ctx, now, imgPickups, imgBlob, visible = () => true) {
     // 1. 捡拾物光晕与贴图
     for (const p of pickups) {
+      if (!visible(p)) continue;
       const bob = Math.sin(now / 420 + p.x) * 3;
       ctx.fillStyle = 'rgba(255, 232, 150, 0.5)';
       ctx.beginPath();
@@ -210,6 +237,7 @@ function createParkEcosystem(state) {
 
     // 2. 小团子
     for (const b of blobs) {
+      if (!visible(b)) continue;
       const bob = b.state === 'drift' ? Math.sin(now / 380 + b.x) * 2.5 : 0;
       ctx.fillStyle = 'rgba(60, 50, 20, 0.18)';
       ctx.beginPath();
@@ -237,6 +265,7 @@ function createParkEcosystem(state) {
   return {
     pickups,
     blobs,
+    reset,
     update,
     tryCollectAt,
     disperseBlob,
@@ -247,7 +276,7 @@ function createParkEcosystem(state) {
 }
 
 module.exports = {
-  TIER_NAMES,
+  TIER_NAMES, TIER_REQ,
   unlockedTier,
   performDailyCheckin,
   createParkEcosystem,
