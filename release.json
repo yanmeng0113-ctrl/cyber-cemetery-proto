@@ -1,0 +1,14 @@
+{
+  "version": "0.66.5",
+  "build_id": "2026-12-12-storage-media-polish",
+  "base_commit": "2135db4bfe791e14740c5eb560b1f23909abfba9",
+  "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
+  "sha256": {
+    "index.html": "622be65544c47eeba2e2414a45bbe80be7bae343838fee5ad179ad67aa3122e4",
+    "wx-minigame/game.js": "3598779d82cf3bac4205dd20c3701d5e292e2e3a4fb711c53ee8dc52f6d2f56f",
+    "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
+    "wx-minigame/src/scene.js": "0271219d1762b0cace00db635133a8c322e0100486c51dd4e09b6dc0d60bd37f",
+    "wx-minigame/src/wx-adapter.js": "1f02849e00f2424eb52b3e7aa2ca131e1905eaabd3809e9a28a38ce7f7154586",
+    "wx-minigame/src/state.js": "d6efa762c81335de8af35f3fb4b45a3b3bb1da3355c29306fe9b6edc3ea64a3a"
+  }
+}

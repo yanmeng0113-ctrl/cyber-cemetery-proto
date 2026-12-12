@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 原型 v0.66.4</title>
+<title>星星小园 · 原型 v0.66.5</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -336,7 +336,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.4</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.5</span></h1>
   </header>
 
   <div id="hud">
@@ -381,6 +381,7 @@
     <details><summary>玩法说明</summary><div class="hintText">点地图、拖左下角的圆盘摇杆，或用 WASD/方向键走动；迷路了就点顶栏的「地图」看全园 · 看到发光的小东西，点它一下就会走过去捡起来（先到先得，每天最多捡 10 件）；灰黑的阴影团子点一下就会追上去驱散净化，它叼走的东西会掉出来· 走近纪念石看介绍，点「进小屋」· 全园都是纪念区：北岸是草甸星星小园，南岸是花园星星小园，中间过彩虹桥 · 园里有一间心愿小屋，在家的宝贝预登记后可以去那儿心愿祝福 · 任何人的小屋都能进、都能喂——只有换装是主人专属。（注：原型存档只存在你这台设备里，「全园共享」要等正式版联网后才开放。）</div></details>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    原型说明（v0.66.5）读取异常或损坏存档时保留原档，导入前先确认备份写入成功；不再静默丢弃损坏的宠物记录。选择造型保存失败时保留原造型，可直接重试。<br>
     原型说明（v0.66.4）导出的存档文件名带上备份日期。在心愿小屋预登记后，直接回到新挂的牌子前。点亮星灯后，牌子上的暖光数会立即更新。<br>
     原型说明（v0.66.3）修复过桥、捡拾和驱散时保存失败仍提示成功的问题。登记日期和选图改为中文显示，调整登记遮罩、仪式按钮和名录间隔，小屋提示跟随最近一次操作。<br>
     原型说明（v0.66.2）：登记表单补上「生日」字段（选填）——预登记和纪念登记都能填，日后转纪念时随档案带过去；碑前的相伴记录和小屋里都能看到。日期输入框字号同步 16px，手机上点开不会放大页面。<br>
@@ -760,8 +761,9 @@ const RECOVERY_FIELD = "__gardenRecovery";
 const RECOVERY_PREFIX = SAVE_KEY + "__recovery_";
 const LEGACY_BACKUPS = [SAVE_KEY + "__bak", SAVE_KEY + "__bak2"];
 const REPLACE_GUARD = SAVE_KEY + "__replacing";
-let myEpoch = "0"; try{ myEpoch = localStorage.getItem(EPOCH_KEY) || "0"; }catch(e){}
-let lastSavedRaw = null, recoveryRefs = [], recoveredAtLoad = false;
+let myEpoch = "0", primaryReadFailed = false;
+try{ myEpoch = localStorage.getItem(EPOCH_KEY) || "0"; }catch(_){ primaryReadFailed = true; }
+let lastSavedRaw = null, recoveryRefs = [], recoveredAtLoad = false, corruptPrimary = false;
 let _saveLock = false;
 function isRecoveryKey(key){
   return typeof key === "string" && key.startsWith(RECOVERY_PREFIX)
@@ -771,6 +773,10 @@ function primaryJson(state, refs){
   return JSON.stringify(refs.length ? {...state,[RECOVERY_FIELD]:refs} : state);
 }
 function checkPrimary(){
+  if(primaryReadFailed){
+    feedback("本机存档读取失败，已暂停覆盖。请刷新页面后再试。");
+    return false;
+  }
   if(_saveLock || (localStorage.getItem(EPOCH_KEY) || "0") !== myEpoch || localStorage.getItem(SAVE_KEY) !== lastSavedRaw){
     _saveLock = true;
     showStale();
@@ -879,7 +885,7 @@ function normalizeSave(){
 try{ normalizeSave(); }
 catch(_){
   S = loadRecovery() || freshState();
-  try{ normalizeSave(); }catch(_){ S = freshState(); normalizeSave(); }
+  try{ normalizeSave(); }catch(_){ recoveredAtLoad = false; S = freshState(); normalizeSave(); }
 }
 function freshState(){
   return {
@@ -904,7 +910,7 @@ function mkPet(name,species,status,color,x,y,dates,line){
            stoneTier:0, counts:{fed:0,candle:0,flower:0,pray:0,interact:0,visits:0,bless:0,incense:0} };
 }
 function load(){
-  try{ lastSavedRaw = localStorage.getItem(SAVE_KEY); }catch(_){ return null; }
+  try{ lastSavedRaw = localStorage.getItem(SAVE_KEY); }catch(_){ primaryReadFailed = true; return null; }
   if(!lastSavedRaw) return null;
   try{
     const data = JSON.parse(lastSavedRaw);
@@ -925,7 +931,9 @@ function findRecovery(keys = [...recoveryRefs,...LEGACY_BACKUPS], exclude = null
   return null;
 }
 function loadRecovery(){
-  try{ localStorage.setItem(SAVE_KEY + "__corrupt", lastSavedRaw); }catch(_){ }
+  if(primaryReadFailed) return null;
+  corruptPrimary = !!lastSavedRaw;
+  recoveredAtLoad = false;
   try{
     // 只有主档损坏且引用读不出来时，才扫描此前保存的恢复快照。
     const keys = recoveryRefs.length ? recoveryRefs : Object.keys(localStorage)
@@ -938,18 +946,29 @@ function loadRecovery(){
   }catch(_){ }
   return null;
 }
+function preserveCorruptPrimary(){
+  if(!corruptPrimary || !lastSavedRaw) return;
+  const key = SAVE_KEY + "__corrupt";
+  if(localStorage.getItem(key) !== lastSavedRaw) localStorage.setItem(key,lastSavedRaw);
+}
 function save(){
   infoNeedsRender = true;
   if(_saveLock) return false;
   try{
     const raw = primaryJson(S,recoveryRefs);
     if(!checkPrimary()) return false;
+    if(corruptPrimary && !recoveredAtLoad){
+      feedback("本机存档无法读取，原档已保留。请先导入备份或恢复本机备份。");
+      return false;
+    }
     if(activeReplacement()){
       feedback("另一个标签页正在替换存档，这次操作没有存上，请稍后重试。");
       return false;
     }
+    preserveCorruptPrimary();
     localStorage.setItem(SAVE_KEY, raw);
     lastSavedRaw = raw;
+    corruptPrimary = false;
     return true;
   }catch(_){
     const now = Date.now();
@@ -2259,9 +2278,9 @@ document.getElementById("btnExport").onclick = ()=>{
 };
 const importFileEl = document.getElementById("importFile");
 function validateSave(obj){
-  if(!obj || !Array.isArray(obj.pets)) throw new Error("bad save");
+  if(!obj || typeof obj !== "object" || Array.isArray(obj) || !Array.isArray(obj.pets)) throw new Error("bad save");
+  if(obj.pets.some(pet => !pet || typeof pet !== "object" || Array.isArray(pet))) throw new Error("invalid pet records");
   delete obj[RECOVERY_FIELD];
-  obj.pets = obj.pets.filter(pet => pet && typeof pet === "object");
   const ids = new Set();
   if(!obj.pets.length || !obj.pets.every(pet => {
     if((typeof pet.id !== "string" && !Number.isSafeInteger(pet.id)) || pet.id === "" || ids.has(pet.id)) return false;
@@ -2489,6 +2508,8 @@ async function applyReplacement(change){
       const success = withReplacementGuard(token => {
         let staged = false;
         try{
+          // 原档损坏时，必须先保留原始内容；失败则不替换主档。
+          preserveCorruptPrimary();
           // 先写入独立的快照，再用一次主档写入同时生效新进度和恢复引用。
           if(key){ localStorage.setItem(key,snapshot); staged = true; }
           if(!checkPrimary() || localStorage.getItem(REPLACE_GUARD) !== token) return false;
@@ -4193,7 +4214,16 @@ function openAvatarPicker(){
   // 选人卡先显示，底图就绪时再把桥头绘在卡片背后。
   if(artReady(PLATE)) paintPickerBackground();
 }
-document.querySelectorAll("#avatarGrid .avCard").forEach(card => card.onclick = () => { S.avatar = card.dataset.av; S.avatarChosen = true; save(); checkInOnEntry(); avatarOverlay.style.display = "none"; toast("就这个样子了"); if(avatarNext === "enter"){ avatarNext = null; toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } });
+document.querySelectorAll("#avatarGrid .avCard").forEach(card => card.onclick = () => {
+  if(!commitGarden(() => { S.avatar = card.dataset.av; S.avatarChosen = true; },false)) return;
+  checkInOnEntry();
+  avatarOverlay.style.display = "none";
+  toast("就这个样子了");
+  if(avatarNext === "enter"){
+    avatarNext = null;
+    toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位");
+  }
+});
 document.getElementById("btnAvatar").onclick = () => { avatarNext = null; openAvatarPicker(); };
 function refreshCheckin(){
   const total = S.checkin?.total || 0;

@@ -8,7 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--out',type=Path,default=Path(tempfile.mkdtemp(prefix='garden-assets-')))
 args=parser.parse_args(); OUT=args.out;OUT.mkdir(parents=True,exist_ok=True)
-FONT=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',12)
+def audit_font():
+    for name in ['C:/Windows/Fonts/msyh.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', 'DejaVuSans.ttf']:
+        try:return ImageFont.truetype(name,12)
+        except OSError:pass
+    return ImageFont.load_default()
+FONT=audit_font()
 issues=[]; warnings=[]; rows=[]; crop_rows=[]
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -127,7 +132,13 @@ for r in rows:
     # Exact paths plus the dictionaries that construct paths dynamically.
     referenced=log in code or (log.startswith('assets/v65/coats/') and name in metadata['coats']['COATPACKS']) or (log.startswith('assets/v65/avatars/') and name in ['a1','a2','a3','a4'])
     if not referenced:unref.append(r['path'])
-size={'total_bytes':sum(p.stat().st_size for p in wxfiles),'main_bytes':sum(p.stat().st_size for p in wxfiles if 'subpackages' not in p.relative_to(ROOT/'wx-minigame').parts),'subpackages':{name:sum(p.stat().st_size for p in (ROOT/'wx-minigame'/'subpackages'/name).rglob('*') if p.is_file()) for name in ['coats','extras']}}
+project=json.loads((ROOT/'wx-minigame/project.config.json').read_text(encoding='utf-8'))
+packages=json.loads((ROOT/'wx-minigame/game.json').read_text(encoding='utf-8'))['subpackages']
+ignored={rule['value'] for rule in project['packOptions']['ignore'] if rule['type']=='file'}
+def file_sizes(files):
+    return {'total_bytes':sum(p.stat().st_size for p in files),'main_bytes':sum(p.stat().st_size for p in files if not any(p.relative_to(ROOT/'wx-minigame').as_posix().startswith(pkg['root']) for pkg in packages)),'subpackages':{pkg['name']:sum(p.stat().st_size for p in files if p.relative_to(ROOT/'wx-minigame').as_posix().startswith(pkg['root'])) for pkg in packages}}
+excluded=[p for p in wxfiles if p.relative_to(ROOT/'wx-minigame').as_posix() in ignored]
+size={'scope':'Source-file bytes before compilation; after_config_ignore applies configured file exclusions only. Official developer-tool upload sizes may differ.','source_files':file_sizes(wxfiles),'after_config_ignore':file_sizes([p for p in wxfiles if p not in excluded]),'excluded_files':[p.relative_to(ROOT/'wx-minigame').as_posix() for p in excluded]}
 report={'scope':'Offline decode, byte comparison, runtime rectangle bounds and nontransparent content; thumbnails require human visual review; no real-device rendering or listening claimed.','counts':{'h5_media':sum(r['surface']=='H5' for r in rows),'wx_media':sum(r['surface']=='WX' for r in rows),'coat_atlases':len(metadata['coats']['COATPACKS']),'slices':len(slices)},'package_size':size,'issues':issues,'warnings':warnings,'unreferenced_candidates':unref,'assets':rows,'slices':slices,'gallery_pages':asset_pages+coat_pages+other_pages}
 (OUT/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 page='<meta charset="utf-8"><title>星星小园素材审核</title><style>body{background:#f8faf7;font:16px sans-serif;margin:24px}img{max-width:100%;display:block;margin-bottom:30px}pre{white-space:pre-wrap}</style><h1>星星小园素材审核</h1><p>原始图集按文件切片展示。头像原图中分散在相邻行的帽沿已在游戏绘制时拼合，实际效果见 avatar-poses.png。</p><pre>'+html.escape(json.dumps({k:report[k] for k in ['counts','package_size','issues','warnings','unreferenced_candidates']},ensure_ascii=False,indent=2))+'</pre>'

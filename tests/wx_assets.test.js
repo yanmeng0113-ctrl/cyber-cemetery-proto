@@ -3,6 +3,34 @@ const {COATPACKS}=require('../wx-minigame/src/coats');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
 const match=html.match(/const COATPACKS = (\{[^\n]+\});/);
 const browser=JSON.parse(JSON.stringify(vm.runInNewContext('('+match[1]+')')));
+const path=require('node:path');
+const root=path.dirname(require.resolve('../index.html'));
+const wxRoot=path.join(root,'wx-minigame');
+const literalAssets=source=>new Set(source.match(/assets\/v65\/[a-zA-Z0-9_/-]+\.(?:webp|png|jpg|jpeg|mp3|wav|ogg)/g)||[]);
+const coatAssets=Object.keys(COATPACKS).map(key=>'assets/v65/coats/'+key+'.webp');
+
+test('every H5 static and dynamic atlas reference has a deployable file',()=>{
+ const assets=new Set([...literalAssets(html),...coatAssets,...['a1','a2','a3','a4'].map(key=>'assets/v65/avatars/'+key+'.webp')]);
+ for(const asset of assets)assert.ok(fs.existsSync(path.join(root,asset)),asset);
+});
+
+test('every WeChat runtime asset survives package exclusions and matches its H5 peer',()=>{
+ const {resolveAssetPath}=require('../wx-minigame/src/wx-adapter');
+ const project=JSON.parse(fs.readFileSync(path.join(wxRoot,'project.config.json'),'utf8'));
+ const game=JSON.parse(fs.readFileSync(path.join(wxRoot,'game.json'),'utf8'));
+ const ignored=new Set(project.packOptions.ignore.filter(rule=>rule.type==='file').map(rule=>rule.value));
+ const source=[fs.readFileSync(path.join(wxRoot,'game.js'),'utf8'),...fs.readdirSync(path.join(wxRoot,'src')).filter(name=>name.endsWith('.js')).map(name=>fs.readFileSync(path.join(wxRoot,'src',name),'utf8'))].join('\n');
+ const assets=new Set([...literalAssets(source),...coatAssets]);
+ for(const asset of assets){
+  const packaged=resolveAssetPath(asset);
+  assert.ok(!ignored.has(packaged),'runtime asset is excluded: '+packaged);
+  if(packaged.startsWith('subpackages/'))assert.ok(game.subpackages.some(pkg=>packaged.startsWith(pkg.root)),'undeclared subpackage: '+packaged);
+  assert.ok(fs.existsSync(path.join(wxRoot,packaged)),packaged);
+  assert.deepEqual(fs.readFileSync(path.join(wxRoot,packaged)),fs.readFileSync(path.join(root,asset)),asset);
+ }
+ for(const pkg of game.subpackages)assert.ok(fs.existsSync(path.join(wxRoot,pkg.root,'game.js')),'missing subpackage entry: '+pkg.name);
+});
+
 test('H5 and WeChat atlas dictionaries stay identical',()=>assert.deepEqual(COATPACKS,browser));
 test('all 149 coats have unique, non-overlapping animation frames',()=>{
  assert.equal(Object.keys(COATPACKS).length,149);

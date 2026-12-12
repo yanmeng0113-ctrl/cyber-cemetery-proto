@@ -1,0 +1,73 @@
+name: Game regression
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Shanghai
+      GARDEN_EVIDENCE: ${{ runner.temp }}/star-garden-evidence
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Node and transaction regressions
+        run: |
+          mkdir -p "$GARDEN_EVIDENCE"
+          node --test tests/*.test.js | tee "$GARDEN_EVIDENCE/node.log"
+          node tests/wx_save_transactions.js "$GARDEN_EVIDENCE/transactions" | tee "$GARDEN_EVIDENCE/transactions.log"
+      - name: Install isolated browser test runtime
+        run: |
+          python3 -m venv "$RUNNER_TEMP/star-garden-python"
+          "$RUNNER_TEMP/star-garden-python/bin/python" -m pip install playwright==1.62.0
+          "$RUNNER_TEMP/star-garden-python/bin/python" -m playwright install --with-deps chromium chrome
+      - name: Desktop, touch, save and cross-platform journeys
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -m http.server 8000 --bind 127.0.0.1 > "$GARDEN_EVIDENCE/http.log" 2>&1 &
+          garden_server_pid=$!
+          trap 'kill "$garden_server_pid" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time, urllib.request
+          for attempt in range(30):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8000/', timeout=1).close()
+                  break
+              except OSError:
+                  time.sleep(0.2)
+          else:
+              raise RuntimeError('Local test server did not start')
+          PY
+          for mode in desktop touch; do
+            python -B tests/playthrough.py http://127.0.0.1:8000 --mode "$mode" --screenshots "$GARDEN_EVIDENCE/playthrough" | tee "$GARDEN_EVIDENCE/playthrough-$mode.log"
+          done
+          python -B tests/save_replacement.py http://127.0.0.1:8000 --evidence "$GARDEN_EVIDENCE/save-replacement" | tee "$GARDEN_EVIDENCE/save-replacement.log"
+          python -B tests/h5_ui_regression.py --out "$GARDEN_EVIDENCE/ui" | tee "$GARDEN_EVIDENCE/ui.log"
+          python -B tests/h5_park_saves.py | tee "$GARDEN_EVIDENCE/park-saves.log"
+          python -B tests/wish_export.py --out "$GARDEN_EVIDENCE/wish-export" --browser chrome | tee "$GARDEN_EVIDENCE/wish-export.log"
+          python -B tests/test_h5_wx_roundtrip.py --output "$GARDEN_EVIDENCE/roundtrip" | tee "$GARDEN_EVIDENCE/roundtrip.log"
+      - name: Retain regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-regression-${{ github.sha }}
+          path: ${{ env.GARDEN_EVIDENCE }}
+          retention-days: 7
+          if-no-files-found: warn

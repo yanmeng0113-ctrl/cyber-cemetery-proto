@@ -402,6 +402,14 @@ function pickAndSavePhoto() {
       reject(new Error('当前环境不支持选图'));
       return;
     }
+    let phase = 'select', timer;
+    const finish = (error, path) => {
+      if (phase === 'done') return;
+      phase = 'done';
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(path);
+    };
     const choose = typeof wx.chooseMedia === 'function' ? wx.chooseMedia : wx.chooseImage;
     choose.call(wx, {
       count: 1,
@@ -409,51 +417,68 @@ function pickAndSavePhoto() {
       sourceType: ['album'],
       sizeType: ['compressed'],
       success: (res) => {
-        const tempFilePath = (res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath) ||
-          (res.tempFilePaths && res.tempFilePaths[0]);
+        if (phase !== 'select') return;
+        const tempFilePath = res && ((res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath) ||
+          (res.tempFilePaths && res.tempFilePaths[0]));
         if (!tempFilePath) {
-          reject(new Error('未获取到照片文件'));
+          finish(new Error('未获取到照片文件'));
           return;
         }
+        phase = 'decode';
+        // Do not time out the user's album selection. Once selected, a silent
+        // decoder/export callback must not keep the scene's busy lock forever.
+        timer = setTimeout(() => finish(new Error('照片处理超时，请重试或换一张图片')), 12000);
+        const discardExport = path => {
+          if (!path || path === tempFilePath || isLocalPhoto(path)) return;
+          try { wx.getFileSystemManager().unlinkSync(path); } catch (_) {}
+        };
         const saveLocal = (srcPath) => {
+          if (phase !== 'encode') { discardExport(srcPath); return; }
           try {
+            if (!srcPath) throw Error('图片压缩失败');
             const fs = wx.getFileSystemManager();
             const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}_${++photoSerial}.jpg`;
             fs.saveFileSync(srcPath, targetPath);
-            resolve(targetPath);
+            finish(null, targetPath);
           } catch (err) {
-            reject(err);
-          }
+            finish(err);
+          } finally { discardExport(srcPath); }
         };
-        const img = wx.createImage();
-        img.onload = () => {
-          try {
-            const w = img.width, h = img.height;
-            if (!w || !h) throw Error('无效图片');
-            const scale = Math.min(1, PHOTO_SAVED_EDGE / Math.max(w, h));
-            const tw = Math.max(1, Math.round(w * scale));
-            const th = Math.max(1, Math.round(h * scale));
-            const off = createOffscreenCanvas(tw, th);
-            const g = off.getContext('2d');
-            g.fillStyle = '#ffffff';
-            g.fillRect(0, 0, tw, th);
-            g.drawImage(img, 0, 0, tw, th);
-            const opts = {fileType: 'jpg', quality: 0.85, width: tw, height: th, destWidth: tw, destHeight: th};
-            if (typeof off.toTempFilePath === 'function') {
-              off.toTempFilePath({
-                ...opts,
-                success: out => out && out.tempFilePath ? saveLocal(out.tempFilePath) : reject(Error('图片压缩失败')),
-                fail: reject,
-              });
-            } else {
-              saveLocal(off.toTempFilePathSync(opts));
-            }
-          } catch (e) { reject(e); }
-        };
-        img.onerror = () => reject(new Error('照片读取失败，请换一张 JPG/PNG 照片'));
-        img.src = tempFilePath;
+        try {
+          const img = wx.createImage();
+          img.onload = () => {
+            if (phase !== 'decode') return;
+            phase = 'encode';
+            try {
+              const w = img.width, h = img.height;
+              if (!w || !h) throw Error('无效图片');
+              const scale = Math.min(1, PHOTO_SAVED_EDGE / Math.max(w, h));
+              const tw = Math.max(1, Math.round(w * scale));
+              const th = Math.max(1, Math.round(h * scale));
+              const off = createOffscreenCanvas(tw, th);
+              const g = off.getContext('2d');
+              g.fillStyle = '#ffffff';
+              g.fillRect(0, 0, tw, th);
+              g.drawImage(img, 0, 0, tw, th);
+              const opts = {fileType: 'jpg', quality: 0.85, width: tw, height: th, destWidth: tw, destHeight: th};
+              if (typeof off.toTempFilePath === 'function') {
+                off.toTempFilePath({
+                  ...opts,
+                  success: out => saveLocal(out && out.tempFilePath),
+                  fail: error => finish(error || new Error('图片压缩失败')),
+                });
+              } else {
+                saveLocal(off.toTempFilePathSync(opts));
+              }
+            } catch (e) { finish(e); }
+          };
+          img.onerror = () => {
+            if (phase === 'decode') finish(new Error('照片读取失败，请换一张 JPG/PNG 照片'));
+          };
+          img.src = tempFilePath;
+        } catch (e) { finish(e); }
       },
-      fail: (err) => reject(err),
+      fail: (err) => finish(err || new Error('照片选择失败')),
     });
   });
 }
