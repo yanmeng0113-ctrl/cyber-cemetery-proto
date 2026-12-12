@@ -54,6 +54,11 @@ function mkPet(name, species, status, color, x, y, dates, line, mine = false) {
     plot: null,
     coat: '',
     outfit: '',
+    bowl: 0,
+    furnish: null,
+    offerings: [],
+    decor: [],
+    keepsakes: [],
     photoPath: null, // 微信本地用户目录文件路径，不塞 Base64 进 Storage
     stoneTier: 0,
     lastWishDate: '',
@@ -75,12 +80,15 @@ function freshState() {
     playerTotal: 0,
     creditDate: '',
     creditToday: 0,
-    wishHouseDate: '', // 原 incenseDate -> 心愿小屋全园点亮星灯日期
+    pickDate: '',
+    pickToday: 0,
+    disperseTotal: 0,
+    wishHouseDate: '',
     muted: false,
     avatar: 'a1',
     avatarChosen: false,
     checkin: { total: 0, last: '' },
-    inv: { food: 5, starLamp: 5, flower: 5 },
+    inv: { food: 5, starLamp: 5, flower: 5, toy: 3, clothes: 2 },
     myPetId: null,
     pets: [
       mkPet('团团', 'cat', 'memorial', '#b8b0a8', 1040, 1300, '2015 – 2024', '它把一生都用来等我回家。'),
@@ -112,11 +120,16 @@ function normalizeState(raw) {
   if (!Array.isArray(s.pets)) s.pets = freshState().pets;
   if (!['a1', 'a2', 'a3', 'a4'].includes(s.avatar)) s.avatar = 'a1';
   if (typeof s.avatarChosen !== 'boolean') s.avatarChosen = false;
-  if (!s.inv || typeof s.inv !== 'object') s.inv = { food: 5, starLamp: 5, flower: 5 };
+  if (!s.inv || typeof s.inv !== 'object') s.inv = { food: 5, starLamp: 5, flower: 5, toy: 3, clothes: 2 };
+  if (typeof s.inv.toy !== 'number') s.inv.toy = 3;
+  if (typeof s.inv.clothes !== 'number') s.inv.clothes = 2;
   if (!s.checkin || typeof s.checkin !== 'object') s.checkin = { total: 0, last: '' };
   s.playerTotal = Number(s.playerTotal) || 0;
   s.creditToday = Number(s.creditToday) || 0;
   s.creditDate = s.creditDate || '';
+  s.pickDate = s.pickDate || '';
+  s.pickToday = Number(s.pickToday) || 0;
+  s.disperseTotal = Number(s.disperseTotal) || 0;
   s.wishHouseDate = s.wishHouseDate || '';
 
   // 将所有纪念宠物对齐到 50 纪念石位，避免重叠
@@ -129,6 +142,11 @@ function normalizeState(raw) {
     if (typeof p.coat !== 'string') p.coat = '';
     if (typeof p.outfit !== 'string') p.outfit = '';
     if (typeof p.species !== 'string' || !p.species) p.species = 'cat';
+    if (typeof p.bowl !== 'number' || p.bowl < 0) p.bowl = 0;
+    if (!Array.isArray(p.offerings)) p.offerings = [];
+    if (!Array.isArray(p.decor)) p.decor = [];
+    if (!Array.isArray(p.keepsakes)) p.keepsakes = [];
+    if (typeof p.stoneTier !== 'number' || p.stoneTier < 0 || p.stoneTier > 4) p.stoneTier = 0;
     if (p.status !== 'memorial') continue;
     if (p.plot && PLOTS[p.plot - 1] && !used.has(p.plot)) {
       const pl = PLOTS[p.plot - 1];
@@ -210,9 +228,13 @@ function validateSave(obj) {
     food: safeNonNegInt(invSrc.food !== undefined ? invSrc.food : 5),
     starLamp: safeNonNegInt(invSrc.starLamp !== undefined ? invSrc.starLamp : invSrc.candle),
     flower: safeNonNegInt(invSrc.flower !== undefined ? invSrc.flower : 5),
+    toy: safeNonNegInt(invSrc.toy !== undefined ? invSrc.toy : 3),
+    clothes: safeNonNegInt(invSrc.clothes !== undefined ? invSrc.clothes : 2),
   };
   clean.playerTotal = safeNonNegInt(clean.playerTotal);
   clean.creditToday = safeNonNegInt(clean.creditToday);
+  clean.pickToday = safeNonNegInt(clean.pickToday);
+  clean.disperseTotal = safeNonNegInt(clean.disperseTotal);
   clean.creditDate = typeof clean.creditDate === 'string' ? clean.creditDate.slice(0, 20) : '';
   clean.wishHouseDate = typeof clean.wishHouseDate === 'string' ? clean.wishHouseDate.slice(0, 20) : '';
   clean.avatar = ['a1', 'a2', 'a3', 'a4'].includes(clean.avatar) ? clean.avatar : 'a1';

@@ -13,7 +13,21 @@ const {
   DEFAULT_COAT,
   getSpeciesCoats,
 } = require('./coats');
-const { drawHousePet } = require('./pet-renderer');
+const { drawHousePetInRoom, createRoomSoul, stepRoomSoul } = require('./pet-renderer');
+const {
+  ROOM_W,
+  ROOM_H,
+  FURN_SLOTS,
+  furnishOf,
+  syncSpeciesFurnish,
+  cycleFurnishStyle,
+  addFloorToy,
+  drawRoomProps,
+} = require('./furniture');
+const {
+  performDailyCheckin,
+  createParkEcosystem,
+} = require('./park-world');
 const {
   WORLD,
   WISH_HOUSE,
@@ -88,7 +102,13 @@ function createGameScene(canvas, state, audio) {
   let saveModalOpen = false;
   let coatModalOpen = false;
   let coatSpeciesTab = 'cat';
+  let pendingPickup = null;
+  let pendingBlob = null;
+  let roomSoul = createRoomSoul();
+  let roomViewport = { x: 0, y: 0, w: 390, h: 221 };
   let buttons = [];
+
+  const ecosystem = createParkEcosystem(state);
 
   const player = {
     x: 3050,
@@ -118,7 +138,10 @@ function createGameScene(canvas, state, audio) {
   const imgPark = wxAdapter.loadImage('assets/v65/park.webp');
   const imgRoom = wxAdapter.loadImage('assets/v65/room.webp');
   const imgStoneHouse = wxAdapter.loadImage('assets/v65/stone-and-house.webp');
+  const imgStoneTiers = wxAdapter.loadImage('assets/v65/stone-tiers.webp');
   const imgCandle = wxAdapter.loadImage('assets/v65/candle.webp');
+  const imgPickups = wxAdapter.loadImage('assets/v65/pickups.webp');
+  const imgBlob = wxAdapter.loadImage('assets/v65/park-spirit.webp');
   const imgCat = wxAdapter.loadImage('assets/v65/pets/cat.webp');
   const imgDog = wxAdapter.loadImage('assets/v65/pets/dog.webp');
   const imgBird = wxAdapter.loadImage('assets/v65/pets/bird.webp');
@@ -126,14 +149,23 @@ function createGameScene(canvas, state, audio) {
   const imgCatOutfit = wxAdapter.loadImage('assets/v65/pets/cat-outfit.webp');
   const imgOutfit = wxAdapter.loadImage('assets/v65/outfits.webp');
   const imgPhotoFrame = wxAdapter.loadImage('assets/v65/photo-frame.webp');
+  const imgBowl = wxAdapter.loadImage('assets/v65/bowl.webp');
+  const imgOfferings = wxAdapter.loadImage('assets/v65/offerings.webp');
+  const imgKeepsakes = wxAdapter.loadImage('assets/v65/keepsakes.webp');
 
   const houseAssets = {
+    imgRoom,
     imgCat,
     imgDog,
     imgBird,
     imgLegacy,
     imgCatOutfit,
     imgOutfit,
+    imgPhotoFrame,
+    imgBowl,
+    imgOfferings,
+    imgKeepsakes,
+    imgFurn: null,
   };
 
   const avatarImgs = {
@@ -150,6 +182,7 @@ function createGameScene(canvas, state, audio) {
     if (!wxAdapter.subpackageState.extras) return;
     imgWishExt = wxAdapter.loadImage('assets/v65/shrine-exterior.webp');
     imgWishRoom = wxAdapter.loadImage('assets/v65/shrine-room.webp');
+    houseAssets.imgFurn = wxAdapter.loadImage('assets/v65/furniture.webp');
     if (!state.muted && mode !== 'title') audio.startBgm();
   }
 
@@ -236,7 +269,16 @@ function createGameScene(canvas, state, audio) {
   }
 
   function update(dt) {
+    const now = Date.now();
+    if (mode === 'house') {
+      const pet = activePet || state.pets[0];
+      if (pet) stepRoomSoul(roomSoul, pet, dt, now);
+      return;
+    }
     if (mode !== 'park' || saveModalOpen) return;
+
+    ecosystem.update(dt, player);
+
     if (player.destQ.length > 0) {
       const target = player.destQ[0];
       const dx = target.x - player.x;
@@ -260,6 +302,30 @@ function createGameScene(canvas, state, audio) {
       }
     } else {
       player.moving = false;
+    }
+
+    // 抵近自动拾取捡拾物或驱散小团子
+    if (pendingPickup && Math.hypot(player.x - pendingPickup.x, player.y - pendingPickup.y) < 62) {
+      const res = ecosystem.tryCollectAt(player, pendingPickup);
+      pendingPickup = null;
+      if (res && res.capped) {
+        wxAdapter.showToast('今天捡满 10 件啦，留些给园友吧');
+      } else if (res && res.collected) {
+        persist();
+        wxAdapter.showToast(`捡到了 ${res.label}（心意 +1）`);
+      }
+    }
+    if (pendingBlob) {
+      if (pendingBlob.state !== 'drift') {
+        pendingBlob = null;
+      } else if (Math.hypot(player.x - pendingBlob.x, player.y - pendingBlob.y) < 82) {
+        const res = ecosystem.disperseBlob(pendingBlob);
+        pendingBlob = null;
+        if (res && res.dispersed) {
+          persist();
+          wxAdapter.showToast('轻轻赶走了小团子，掉下一件礼物');
+        }
+      }
     }
   }
 
@@ -325,10 +391,11 @@ function createGameScene(canvas, state, audio) {
 
     addButton(40, cardY + 232, view.w - 80, 48, '进入星星小园', () => {
       state.avatarChosen = true;
+      const ck = performDailyCheckin(state);
       mode = 'park';
       persist();
       audio.startBgm();
-      wxAdapter.showToast('欢迎来到星星小园');
+      wxAdapter.showToast(ck ? `签到第 ${ck.total} 天 · ${ck.tierName}纪念石` : '欢迎来到星星小园');
     }, {
       bg: '#6f9c54',
       border: '#5b8543',
@@ -389,12 +456,15 @@ function createGameScene(canvas, state, audio) {
         }
       } else if (item.pet) {
         const pet = item.pet;
-        if (wxAdapter.isImageReady(imgStoneHouse)) {
-          const r = PROPR.stone;
+        const tier = (pet.stoneTier | 0);
+        const useTier = tier > 0 && wxAdapter.isImageReady(imgStoneTiers);
+        if (useTier || wxAdapter.isImageReady(imgStoneHouse)) {
+          const r = useTier ? [tier * 119, 0, 119, 104, 89] : PROPR.stone;
+          const img = useTier ? imgStoneTiers : imgStoneHouse;
           const K = 118 / r[3];
           const w = r[2] * K;
           const h = r[3] * K;
-          ctx.drawImage(imgStoneHouse, r[0], r[1], r[2], r[3], pet.x - w / 2, pet.y + 16 - r[4] * K, w, h);
+          ctx.drawImage(img, r[0], r[1], r[2], r[3], pet.x - w / 2, pet.y + 16 - r[4] * K, w, h);
         }
         if (selectedPet === pet || Math.hypot(player.x - pet.x, player.y - pet.y) < 150) {
           ctx.strokeStyle = 'rgba(255, 214, 120, 0.88)';
@@ -416,6 +486,8 @@ function createGameScene(canvas, state, audio) {
         }
       }
     }
+
+    ecosystem.drawWorldEntities(ctx, now, imgPickups, imgBlob);
 
     if (wxAdapter.isImageReady(imgWishExt)) {
       const w = 390;
@@ -648,6 +720,8 @@ function createGameScene(canvas, state, audio) {
 
       addButton(44 + bw * 2, by, bw, 36, '', () => {
         activePet = pet;
+        furnishOf(pet);
+        roomSoul = createRoomSoul();
         coatModalOpen = false;
         coatSpeciesTab = pet.species || 'cat';
         pet.counts.visits += 1;
@@ -772,8 +846,10 @@ function createGameScene(canvas, state, audio) {
       const selected = pet.coat === item.key;
 
       addButton(cx, cy, cellSize, cellSize, '', () => {
+        const prevSpecies = pet.species;
         pet.species = coatSpeciesTab;
         pet.coat = item.key;
+        if (prevSpecies !== coatSpeciesTab) syncSpeciesFurnish(pet);
         persist();
         wxAdapter.showToast(`已换为：${item.label}`);
       }, {
@@ -796,16 +872,6 @@ function createGameScene(canvas, state, audio) {
     ctx.fillStyle = '#f5ecd5';
     ctx.fillRect(0, 0, view.w, view.h);
 
-    let roomTop = view.safeTop + 56;
-    let roomH = view.h * 0.45;
-    if (wxAdapter.isImageReady(imgRoom)) {
-      const scale = Math.min(view.w / imgRoom.width, (view.h * 0.56) / imgRoom.height);
-      const dw = imgRoom.width * scale;
-      const dh = imgRoom.height * scale;
-      roomH = dh;
-      ctx.drawImage(imgRoom, (view.w - dw) / 2, roomTop, dw, dh);
-    }
-
     const pet = activePet || state.pets[0];
     const topY = view.safeTop + 8;
     addButton(12, topY, 36, 36, '', () => {
@@ -822,39 +888,24 @@ function createGameScene(canvas, state, audio) {
     ctx.font = '700 17px sans-serif';
     ctx.fillText(`${pet.name} 的小屋`, view.w / 2, topY + 22);
 
-    // 1. 墙面正中相框区（只展示已上传照片，绝不遮挡地毯上的活宠物）
-    const frameSize = 76;
-    const frameX = view.w / 2 - frameSize / 2;
-    const frameY = roomTop + 18;
-    if (pet.photoPath) {
-      const pImg = wxAdapter.loadImage(pet.photoPath);
-      drawRoundRect(ctx, frameX - 5, frameY - 5, frameSize + 10, frameSize + 10, 10);
-      ctx.fillStyle = '#e7d5b1';
-      ctx.fill();
-      ctx.strokeStyle = '#a88d62';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      if (wxAdapter.isImageReady(pImg)) {
-        ctx.save();
-        drawRoundRect(ctx, frameX, frameY, frameSize, frameSize, 6);
-        ctx.clip();
-        ctx.drawImage(pImg, frameX, frameY, frameSize, frameSize);
-        ctx.restore();
-      }
-    } else if (wxAdapter.isImageReady(imgPhotoFrame)) {
-      ctx.save();
-      ctx.globalAlpha = 0.86;
-      ctx.drawImage(imgPhotoFrame, frameX, frameY, frameSize, frameSize);
-      ctx.restore();
-    }
-
-    // 2. 地毯上的宠物（花色分包 + 6 种配饰 + 姿势切换）
-    const footX = view.w / 2;
-    const footY = roomTop + roomH - 12;
-    drawHousePet(ctx, pet, footX, footY, now, houseAssets);
-
-    // 3. 底部互动与换装面板
+    // 1. 完整 880x500 小屋内景（双槽基础家具 + 装饰 + 相框照片 + 信物 + 食盆 + 水盆 + 地板玩具 + 自主 AI 宠物）
     const panelY = view.h - view.safeBottom - 178;
+    const availH = Math.max(200, panelY - (topY + 50));
+    const scale = Math.min(view.w / ROOM_W, availH / ROOM_H);
+    const rw = ROOM_W * scale;
+    const rh = ROOM_H * scale;
+    const rx = (view.w - rw) / 2;
+    const ry = topY + 46 + (availH - rh) / 2;
+    roomViewport = { x: rx, y: ry, w: rw, h: rh };
+
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.scale(scale, scale);
+    drawRoomProps(ctx, pet, now, houseAssets);
+    drawHousePetInRoom(ctx, pet, roomSoul, now, houseAssets);
+    ctx.restore();
+
+    // 2. 底部互动与换装面板
     drawRoundRect(ctx, 16, panelY, view.w - 32, 160, 18);
     ctx.fillStyle = 'rgba(255, 251, 241, 0.96)';
     ctx.fill();
@@ -868,59 +919,68 @@ function createGameScene(canvas, state, audio) {
 
     const coatName = pet.coat && COAT_LABEL[pet.coat] ? COAT_LABEL[pet.coat] : '';
     const outfitText = pet.outfit ? ` · ${pet.outfit}` : '';
+    const toyCount = Array.isArray(pet.offerings) ? pet.offerings.length : 0;
     ctx.fillStyle = '#7b856f';
     ctx.font = '400 12px sans-serif';
     ctx.fillText(
-      `喂食 ${pet.counts.fed} · 陪玩 ${pet.counts.interact} · 探望 ${pet.counts.visits}${coatName ? ' · ' + coatName : ''}${outfitText}`,
+      `喂食 ${pet.counts.fed} · 玩具 ${toyCount}/6 · 探望 ${pet.counts.visits}${coatName ? ' · ' + coatName : ''}${outfitText}`,
       view.w / 2,
       panelY + 56
     );
 
     const mine = isMine(state, pet);
-    const btnCount = mine ? 5 : 3;
-    const gap = 8;
-    const bw = (view.w - 52 - (btnCount - 1) * gap) / btnCount;
+    const btnCount = mine ? 6 : 3;
+    const gap = 6;
+    const bw = (view.w - 48 - (btnCount - 1) * gap) / btnCount;
     const by = panelY + 86;
-    let bx = 26;
+    let bx = 24;
 
+    // [1] 放一份粮（填满食盆并唤宠物去吃）
     addButton(bx, by, bw, 44, '', () => {
       pet.counts.fed += 1;
+      pet.bowl = Math.min(3, (pet.bowl || 0) + 1);
+      roomSoul.mode = 'toBowl';
       grantCredit(state, 1);
       persist();
-      wxAdapter.showToast(`${pet.name} 开心地吃完了小零食`);
+      wxAdapter.showToast(`${pet.name} 跑去食盆开心地吃小零食`);
     }, {
       bg: '#fff4d6',
       border: '#dfb95e',
-      iconSize: 12,
+      iconSize: 11,
       drawIcon: (c, cx, cy, s, col) => icons.drawBowlIcon(c, cx, cy, s, col),
     });
     bx += bw + gap;
 
+    // [2] 放玩具（线团/玩具鼠/金铃铛/小篮子摆在地板上）
     addButton(bx, by, bw, 44, '', () => {
+      const res = addFloorToy(pet);
       pet.counts.interact += 1;
       grantCredit(state, 1);
+      roomSoul.mode = 'toFurn';
       persist();
-      wxAdapter.showToast(`${pet.name} 蹭了蹭你的手心`);
+      wxAdapter.showToast(res.ok ? `在地板摆上了${res.label}` : '地板摆满 6 件玩具啦，先陪它玩会儿');
     }, {
       bg: '#eef7e7',
       border: '#8cb76f',
-      iconSize: 12,
-      drawIcon: (c, cx, cy, s, col) => icons.drawPawIcon(c, cx, cy, s, col),
+      iconSize: 11,
+      drawIcon: (c, cx, cy, s, col) => icons.drawToyIcon(c, cx, cy, s, col),
     });
     bx += bw + gap;
 
     if (mine) {
+      // [3] 品种与花色
       addButton(bx, by, bw, 44, '', () => {
         coatSpeciesTab = pet.species || 'cat';
         coatModalOpen = true;
       }, {
         bg: '#e9f3fb',
         border: '#9cc1df',
-        iconSize: 12,
+        iconSize: 11,
         drawIcon: (c, cx, cy, s, col) => icons.drawPaletteIcon(c, cx, cy, s, col),
       });
       bx += bw + gap;
 
+      // [4] 配饰换装
       addButton(bx, by, bw, 44, '', () => {
         const curIdx = OUTFIT_LIST.indexOf(pet.outfit || '');
         const nextOutfit = OUTFIT_LIST[(curIdx + 1) % OUTFIT_LIST.length];
@@ -930,25 +990,39 @@ function createGameScene(canvas, state, audio) {
       }, {
         bg: '#fdf0f4',
         border: '#e2b2c0',
-        iconSize: 12,
+        iconSize: 11,
         drawIcon: (c, cx, cy, s, col) => icons.drawBowIcon(c, cx, cy, s, col),
+      });
+      bx += bw + gap;
+
+      // [5] 切换基础 / 进阶家具套
+      addButton(bx, by, bw, 44, '', () => {
+        const styleName = cycleFurnishStyle(pet);
+        persist();
+        wxAdapter.showToast(`小屋已换上${styleName}`);
+      }, {
+        bg: '#f7f1e1',
+        border: '#cfb787',
+        iconSize: 11,
+        drawIcon: (c, cx, cy, s, col) => icons.drawFurnIcon(c, cx, cy, s, col),
       });
       bx += bw + gap;
     }
 
+    // [6] 墙面相框上传照片
     addButton(bx, by, bw, 44, '', async () => {
       try {
         const savedPath = await wxAdapter.pickAndSavePhoto();
         pet.photoPath = savedPath;
         persist();
-        wxAdapter.showToast('照片已安全保存在本机小屋');
+        wxAdapter.showToast('照片已挂进小屋墙面相框');
       } catch (_) {
         wxAdapter.showToast('已取消选图');
       }
     }, {
       bg: '#f4eefc',
       border: '#b8a0d9',
-      iconSize: 12,
+      iconSize: 11,
       drawIcon: (c, cx, cy, s, col) => icons.drawCameraIcon(c, cx, cy, s, col),
     });
 
@@ -1107,10 +1181,65 @@ function createGameScene(canvas, state, audio) {
       }
     }
 
+    // 小屋内点击食盆、水盆、A/B 家具直接唤宠物过去互动
+    if (mode === 'house' && !coatModalOpen) {
+      const rv = roomViewport;
+      if (x >= rv.x && x <= rv.x + rv.w && y >= rv.y && y <= rv.y + rv.h) {
+        const lx = ((x - rv.x) / rv.w) * ROOM_W;
+        const ly = ((y - rv.y) / rv.h) * ROOM_H;
+        const pet = activePet || state.pets[0];
+        if (Math.abs(lx - 400) < 60 && ly > ROOM_H - 110) {
+          if (pet.bowl > 0) roomSoul.mode = 'toBowl';
+          else wxAdapter.showToast('食盆空啦，点下方食盆图标放粮吧');
+          return;
+        }
+        if (Math.abs(lx - 478) < 48 && ly > ROOM_H - 100) {
+          roomSoul.mode = 'toDrink';
+          return;
+        }
+        if (Math.abs(lx - FURN_SLOTS.A.x) < 110 && ly > 160) {
+          roomSoul.mode = 'toFurn';
+          return;
+        }
+        if (Math.abs(lx - FURN_SLOTS.B.x) < 110 && ly > 240) {
+          roomSoul.mode = 'toBed';
+          return;
+        }
+        roomSoul.tx = clamp(lx, 200, 740);
+        roomSoul.mode = 'walk';
+      }
+      return;
+    }
+
     if (mode !== 'park' || saveModalOpen) return;
     const cam = camera();
     const wx = cam.x + x / ZOOM;
     const wy = cam.y + y / ZOOM;
+
+    // 1. 优先点击小团子驱散
+    const hitBlob = ecosystem.findBlobNear(wx, wy);
+    if (hitBlob) {
+      pendingBlob = hitBlob;
+      pendingPickup = null;
+      selectedPet = null;
+      selectedPlot = null;
+      player.destQ = buildPath(player.x, player.y, hitBlob.x, hitBlob.y);
+      return;
+    }
+
+    // 2. 点击园区捡拾物
+    const hitPick = ecosystem.findPickupNear(wx, wy);
+    if (hitPick) {
+      pendingPickup = hitPick;
+      pendingBlob = null;
+      selectedPet = null;
+      selectedPlot = null;
+      player.destQ = buildPath(player.x, player.y, hitPick.x, hitPick.y);
+      return;
+    }
+
+    pendingPickup = null;
+    pendingBlob = null;
 
     if (onWishHouse(wx, wy)) {
       if (Math.hypot(player.x - WISH_HOUSE.x, player.y - WISH_HOUSE.y) < 360) {

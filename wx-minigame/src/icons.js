@@ -341,6 +341,44 @@ function drawPlusIcon(ctx, cx, cy, r, color) {
   ctx.restore();
 }
 
+function drawToyIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 1.65);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.12, cy - r * 0.05, r * 0.45, -0.8, 1.8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + r * 0.48, cy + r * 0.48);
+  ctx.quadraticCurveTo(cx + r * 0.9, cy + r * 0.55, cx + r * 0.72, cy + r * 0.85);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFurnIcon(ctx, cx, cy, r, color) {
+  ctx.save();
+  strokeSetup(ctx, color, 1.7);
+  // 沙发/家具轮廓图标
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.72, cy + r * 0.15);
+  ctx.lineTo(cx - r * 0.72, cy - r * 0.35);
+  ctx.lineTo(cx + r * 0.72, cy - r * 0.35);
+  ctx.lineTo(cx + r * 0.72, cy + r * 0.15);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.rect(cx - r * 0.85, cy + r * 0.05, r * 1.7, r * 0.45);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.62, cy + r * 0.5);
+  ctx.lineTo(cx - r * 0.62, cy + r * 0.78);
+  ctx.moveTo(cx + r * 0.62, cy + r * 0.5);
+  ctx.lineTo(cx + r * 0.62, cy + r * 0.78);
+  ctx.stroke();
+  ctx.restore();
+}
+
 module.exports = {
   drawHeart,
   drawMapIcon,
@@ -360,4 +398,6 @@ module.exports = {
   drawPaletteIcon,
   drawBowIcon,
   drawPlusIcon,
+  drawToyIcon,
+  drawFurnIcon,
 };
