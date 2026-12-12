@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     env:
       TZ: Asia/Shanghai
-      GARDEN_EVIDENCE: ${{ runner.temp }}/star-garden-evidence
+      GARDEN_EVIDENCE: regression-evidence
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
