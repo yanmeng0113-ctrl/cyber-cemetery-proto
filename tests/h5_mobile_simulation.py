@@ -189,6 +189,15 @@ def journey(browser, options, url, row, out):
         tap("#btnDrawer")
         tap("#btnDir")
         expect(page.locator("#dirOverlay")).to_be_visible()
+        # A visible dialog can still be in its 220 ms cardPop scale(.98)
+        # entrance. CI observed 44*.98 == 43.12 px while both searches already
+        # worked. Measure the settled control, keeping the 44 px requirement.
+        page.locator("#dirOverlay").evaluate("""async e => {
+            await Promise.all(e.getAnimations({subtree:true})
+                .map(animation=>animation.finished.catch(()=>{})));
+            await new Promise(resolve=>requestAnimationFrame(
+                ()=>requestAnimationFrame(resolve)));
+        }""")
         search = page.locator("#dirSearch")
         search.fill(pet_name)
         expect(page.locator("#dirList .dirRow")).to_have_count(1)
