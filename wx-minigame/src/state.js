@@ -49,6 +49,7 @@ function mkPet(name, species, status, color, x, y, dates, line, mine = false) {
     x,
     y,
     dates,
+    birthday: '',
     line,
     mine,
     plot: null,
@@ -88,6 +89,9 @@ function freshState() {
     avatar: 'a1',
     avatarChosen: false,
     checkin: { total: 0, last: '' },
+    milestonesHit: [],
+    petMilestonesHit: [],
+    titles: [],
     inv: { food: 5, starLamp: 5, flower: 5, toy: 3, clothes: 2 },
     myPetId: null,
     pets: [
@@ -124,6 +128,9 @@ function normalizeState(raw) {
   if (typeof s.inv.toy !== 'number') s.inv.toy = 3;
   if (typeof s.inv.clothes !== 'number') s.inv.clothes = 2;
   if (!s.checkin || typeof s.checkin !== 'object') s.checkin = { total: 0, last: '' };
+  if (!Array.isArray(s.milestonesHit)) s.milestonesHit = [];
+  if (!Array.isArray(s.petMilestonesHit)) s.petMilestonesHit = [];
+  if (!Array.isArray(s.titles)) s.titles = [];
   s.playerTotal = Number(s.playerTotal) || 0;
   s.creditToday = Number(s.creditToday) || 0;
   s.creditDate = s.creditDate || '';
@@ -251,7 +258,7 @@ function validateSave(obj) {
       interact: safeNonNegInt(c.interact),
       visits: safeNonNegInt(c.visits),
     };
-    for (const key of ['name', 'line', 'dates', 'species', 'coat', 'outfit']) {
+    for (const key of ['name', 'line', 'dates', 'birthday', 'species', 'coat', 'outfit']) {
       pet[key] = String(pet[key] ?? '').slice(0, 120);
     }
     if (!pet.name) pet.name = '未命名的宝贝';
