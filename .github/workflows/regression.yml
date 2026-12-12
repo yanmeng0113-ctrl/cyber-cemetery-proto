@@ -38,6 +38,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/star-garden-python"
           "$RUNNER_TEMP/star-garden-python/bin/python" -m pip install playwright==1.62.0
           "$RUNNER_TEMP/star-garden-python/bin/python" -m playwright install --with-deps chromium chrome
+      - name: Dialog interaction and compact-screen regressions
+        run: |
+          source "$RUNNER_TEMP/star-garden-python/bin/activate"
+          python -B tests/h5_interaction_regression.py --out "$GARDEN_EVIDENCE/interaction" | tee "$GARDEN_EVIDENCE/interaction.log"
+          python -B tests/h5_room_editor.py . "$GARDEN_EVIDENCE/room-editor" | tee "$GARDEN_EVIDENCE/room-editor.log"
       - name: Desktop, touch, save and cross-platform journeys
         run: |
           source "$RUNNER_TEMP/star-garden-python/bin/activate"
