@@ -221,7 +221,7 @@ function validateSave(obj) {
     throw new Error('bad save');
   }
   const clean = JSON.parse(JSON.stringify(obj));
-  clean.pets = clean.pets.filter((pet) => pet && typeof pet === 'object');
+  if (clean.pets.some((pet) => !pet || typeof pet !== 'object')) throw new Error('invalid pet');
   const ids = new Set();
   if (!clean.pets.length || !clean.pets.every((pet) => {
     if ((typeof pet.id !== 'string' && !Number.isSafeInteger(pet.id)) || pet.id === '' || ids.has(pet.id)) return false;

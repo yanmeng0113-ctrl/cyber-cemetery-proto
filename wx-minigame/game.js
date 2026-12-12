@@ -14,6 +14,8 @@ const audio = wxAdapter.createAudioManager();
 audio.setMuted(!!state.muted);
 
 const scene = createGameScene(canvas, state, audio);
+scene.onShow();
+if (wxAdapter.hasWx && typeof wx.onShow === 'function') wx.onShow(scene.onShow);
 
 // 异步加载分包（extras + coats）
 wxAdapter.loadSubpackages((pkgName) => {
