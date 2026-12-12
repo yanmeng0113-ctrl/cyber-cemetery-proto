@@ -53,8 +53,9 @@ test('on-disk primary, missing primary, malformed object fallback, same-day idem
   store.delete(main);
   assert.deepEqual(adapter.readSave(), original);
   store.set(main, JSON.stringify({pets:[null]}));
-  assert.deepEqual(adapter.readSave(), original);
-  assert.ok(adapter.writeSave(obj));
+  const recovered = adapter.readSave();
+  assert.deepEqual(recovered, original);
+  assert.ok(adapter.writeSave(recovered));
   assert.deepEqual(JSON.parse(store.get(bak)),original);
 });
 test('corrupt or unsafe files do not replace unreadable local saves', () => {
@@ -71,6 +72,7 @@ test('corrupt or unsafe files do not replace unreadable local saves', () => {
 });
 test('restore slot survives routine saves, second import failing rolls back snapshot', () => {
   store.clear();
+  adapter.readSave(); // The cleared fixture starts a new storage session.
   const first=structuredClone(original), next=structuredClone(original);
   next.playerTotal=70;
   assert.ok(adapter.writeSave(first));

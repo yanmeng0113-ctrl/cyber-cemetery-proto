@@ -26,24 +26,29 @@ const scenePath = path.join(root, 'scene.js');
 const source = fs.readFileSync(scenePath, 'utf8').replace('    refreshExtraImages,', `    refreshExtraImages,
     test: {get ecosystem(){return ecosystem}, player, triggerRainbowCeremony,
       get ceremony(){return ceremony}, get selectedPet(){return selectedPet},
+      get entry(){return {mode,guide,saveModalOpen,regModalOpen,selectedPlot,wishSelectedPetId}},
+      enterWish(){mode='wishHouse';wishSelectedPetId=state.pets[0].id}, lightOrFlower,
       pickup(p){pendingPickup=p}, blob(b){pendingBlob=b}},`);
 assert(source.includes('test: {get ecosystem()'));
 const compiled = new Module(scenePath, module);
 compiled.filename = scenePath;
 compiled.paths = Module._nodeModulePaths(root);
 compiled._compile(source, scenePath);
-function boot() {
+function boot(overrides = {}) {
   store={}; failKey=null; toasts=[]; writes=0;
   let seed=1903;Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
-  const state=S.normalizeState(null);
-  state.avatarChosen=true;
-  state.checkin={last:S.todayStr(),total:7};
-  const pet=S.mkPet('星宝','cat','prereg','#fff',-999,-999,'','想念',true);
-  state.pets=[pet]; state.myPetId=pet.id;
+  const initial=S.normalizeState(null);
+  initial.avatarChosen=true;
+  initial.checkin={last:S.todayStr(),total:7};
+  const registered=S.mkPet('星宝','cat','prereg','#fff',-999,-999,'','想念',true);
+  initial.pets=[registered]; initial.myPetId=registered.id;
+  Object.assign(initial,overrides);
+  store[SAVE]=JSON.stringify(initial);
+  const state=adapter.readSave(),pet=state.pets[0];
   const scene=compiled.exports.createGameScene({getContext:()=>({})},state,{});
   // Stabilize initial entity clamping, then disable unrelated random wandering.
   Math.random=()=>0.5;scene.update(0);
-  store[SAVE]=JSON.stringify(state);
+  assert.equal(adapter.writeSave(state),true);
   toasts=[]; writes=0;
   return {state,pet,scene,t:scene.test};
 }
@@ -59,9 +64,8 @@ const cases=[];
 function run(name, fn) { try { fn(); cases.push({name,pass:true}); } catch(e) {cases.push({name,pass:false,error:e.stack});} }
 for (const key of [SAVE,BACKUP]) {
   run('pickup rollback and retry '+key,()=>{
-    const e=boot(), eco=e.t.ecosystem, item=eco.pickups[3]; near(e,item);
-    e.state.playerTotal=5; // persistence also grants a one-time milestone.
-    store[SAVE]=JSON.stringify(e.state);
+    // The first saved gameplay action also grants a one-time milestone.
+    const e=boot({playerTotal:5}), eco=e.t.ecosystem, item=eco.pickups[3]; near(e,item);
     const before=clone(e.state), beforeWorld=world(e), oldSave=store[SAVE];
     failKey=key; e.t.pickup(item); e.scene.update(0);
     assert.deepEqual(e.state,before); assert.deepEqual(world(e),beforeWorld);
@@ -99,23 +103,59 @@ for (const key of [SAVE,BACKUP]) {
   });
   run('rainbow rollback and retry '+key,()=>{
     const e=boot(),plot=S.PLOTS[0],before=clone(e.state),oldSave=store[SAVE];
-    const playerBefore=clone(e.t.player);failKey=key;
-    e.t.triggerRainbowCeremony(e.pet,plot);e.scene.update(5);
-    assert(!/安家啦|已住进/.test(e.t.ceremony.caption));
-    e.scene.update(2.1);
+    e.t.enterWish();
+    const playerBefore=clone(e.t.player),entryBefore=clone(e.t.entry);failKey=key;
+    e.t.triggerRainbowCeremony(e.pet,plot);
+    assert.equal(e.t.ceremony,null,'failed conversion must not start an animation');
+    assert.deepEqual(e.t.entry,entryBefore,'the original wish-house entry remains usable');
+    e.scene.update(7.1);
     assert.deepEqual(e.state,before);assert.equal(e.state.pets[0],e.pet);assert.equal(store[SAVE],oldSave);
     assert.equal(e.t.ceremony,null);assert.deepEqual(e.t.player,playerBefore);noSuccess();
     assert.deepEqual(restart(),S.normalizeState(before));
-    failKey=null;toasts=[];e.t.triggerRainbowCeremony(e.pet,plot);e.scene.update(7.1);
+    failKey=null;toasts=[];e.t.triggerRainbowCeremony(e.pet,plot);
     assert.equal(e.pet.status,'memorial');assert.equal(e.pet.plot,plot.no);assert.equal(e.pet.stoneTier,2);
-    assert.equal(e.pet.firstLightPending,true);assert.equal(e.t.selectedPet,e.pet);
+    assert.equal(e.pet.firstLightPending,true);
+    assert.deepEqual(restart(),S.normalizeState(e.state),'cold read is durable before frame one');
+    const committed=store[SAVE],committedWrites=writes;
+    assert(e.t.ceremony && e.t.ceremony.t===0);
+    e.scene.update(5);
+    assert(!/安家啦|已住进/.test(e.t.ceremony.caption));
+    assert.equal(store[SAVE],committed);assert.equal(writes,committedWrites);
+    assert.deepEqual(restart(),S.normalizeState(e.state),'cold read is durable during the animation');
+    e.scene.update(2.1);
+    assert.equal(writes,committedWrites,'animation completion must not save or grant twice');
+    assert.equal(e.t.selectedPet,e.pet);
     assert(toasts.some(t=>t.includes('已住进')));assert.deepEqual(restart(),S.normalizeState(e.state));
-    // An already registered memorial is durable before the animation starts.
+    // Consuming the free first light survives a repeated ceremony without another grant.
+    const lamps=e.state.inv.starLamp,lit=e.pet.counts.starLamp;
+    assert.equal(e.t.lightOrFlower(e.pet,'starLamp'),true);
+    assert.equal(e.pet.firstLightPending,false);assert.equal(e.state.inv.starLamp,lamps);
+    assert.equal(e.pet.counts.starLamp,lit+1);const alreadyLit=clone(e.state);
+    // An already registered memorial is durable and must not be written again.
     const savedWrites=writes;failKey=key;toasts=[];
     e.t.triggerRainbowCeremony(e.pet,plot);e.scene.update(7.1);
     assert.equal(writes,savedWrites);assert(toasts.some(t=>t.includes('已住进')));
+    assert.deepEqual(e.state,alreadyLit);assert.deepEqual(restart(),S.normalizeState(alreadyLit));
   });
 }
+run('conversion cold-start resumes a memorial without replaying or granting again',()=>{
+  const e=boot(),plot=S.PLOTS[0];e.t.enterWish();
+  e.t.triggerRainbowCeremony(e.pet,plot);
+  assert(e.t.ceremony && e.t.ceremony.t===0);
+  // Replace the active scene from saved bytes before the first animation frame.
+  const cold=adapter.readSave(),savedWrites=writes;
+  const scene=compiled.exports.createGameScene({getContext:()=>({})},cold,{});
+  const pet=cold.pets.find(p=>p.id===e.pet.id);
+  assert.equal(pet.status,'memorial');assert.equal(pet.plot,plot.no);
+  assert.equal(pet.stoneTier,2);assert.equal(pet.firstLightPending,true);
+  assert.equal(scene.test.ceremony,null);assert.equal(scene.test.entry.mode,'park');
+  assert.equal(scene.test.player.x,plot.x);assert.equal(scene.test.player.y,plot.y+56);
+  assert.equal(writes,savedWrites);assert.deepEqual(cold.inv,e.state.inv);
+  const lamps=cold.inv.starLamp,lit=pet.counts.starLamp;
+  assert.equal(scene.test.lightOrFlower(pet,'starLamp'),true);
+  assert.equal(cold.inv.starLamp,lamps);assert.equal(pet.counts.starLamp,lit+1);
+  assert.equal(restart().pets[0].firstLightPending,false);
+});
 run('blob no-drop and three-drop cap survive failure/retry',()=>{
   for (const capped of [false,true]) {
     const e=boot(),eco=e.t.ecosystem,blob=eco.blobs[0];near(e,blob);
@@ -146,6 +186,6 @@ run('capped, missing pickup, non-drifting blob and full garden validations',()=>
 if (out) fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({baseline:process.argv.includes('--expect-bugs'),cases},null,2));
 for(const c of cases) console.log((c.pass?'PASS ':'FAIL ')+c.name+(c.pass?'':'\n'+c.error));
 if(process.argv.includes('--expect-bugs')) {
-  assert.equal(cases.filter(c=>!c.pass).length,7,'baseline should reproduce all transaction failure cases');
+  assert.equal(cases.filter(c=>!c.pass).length,8,'baseline before v0.66.3 should reproduce transaction failures and lost conversion');
   console.log('EXPECTED BASELINE BUGS REPRODUCED');
 } else assert(cases.every(c=>c.pass),'transaction regression failure');

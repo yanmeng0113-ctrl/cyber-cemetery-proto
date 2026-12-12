@@ -17,6 +17,9 @@ const failedPackages = new Set();
 let blockedSave = false;
 let backupInUse = false;
 let saveFailed = false;
+let loadedPrimary;
+let emptyStoreLoaded = false;
+const stateBaselines = new WeakMap();
 
 function menuRect() {
   try {
@@ -207,21 +210,42 @@ function decodeStored(raw) {
   return data;
 }
 
+function storedFingerprint(raw) {
+  if (raw === '' || raw == null) return '';
+  return typeof raw === 'string' ? raw : JSON.stringify(raw);
+}
+
 function readSave() {
   if (!hasWx) return null;
+  loadedPrimary = undefined;
+  emptyStoreLoaded = false;
+  blockedSave = true;
+  backupInUse = false;
   let invalid = false;
-  for (const key of [SAVE_KEY, BACKUP_KEY, RESTORE_KEY]) {
-    try {
-      const raw = wx.getStorageSync(key);
+  try {
+    const primary = wx.getStorageSync(SAVE_KEY);
+    const baseline = storedFingerprint(primary);
+    for (const key of [SAVE_KEY, BACKUP_KEY, RESTORE_KEY]) {
+      // A failed read is not a corrupt record: a newer save may still be present.
+      const raw = key === SAVE_KEY ? primary : wx.getStorageSync(key);
       if (raw === '' || raw == null) continue;
-      const data = decodeStored(raw);
+      let data;
+      try { data = decodeStored(raw); }
+      catch (_) { invalid = true; continue; }
+      loadedPrimary = baseline;
+      stateBaselines.set(data, baseline);
       backupInUse = key !== SAVE_KEY;
       blockedSave = false;
       if (backupInUse) showToast('主存档异常，已从本机备份恢复');
       return data;
-    } catch (_) { invalid = true; }
+    }
+    loadedPrimary = baseline;
+  } catch (_) {
+    showToast('本机存档读取失败，已暂停覆盖，请重新打开');
+    return null;
   }
   blockedSave = invalid;
+  emptyStoreLoaded = !invalid;
   if (invalid) showToast('本机存档异常，已暂停覆盖，请导入备份');
   return null;
 }
@@ -244,11 +268,35 @@ function byteCount(text) {
 
 // Keep a distinct pre-import snapshot. A routine save must never rotate it away.
 function writeSave(stateObj, beforeImport = null) {
-  if (!hasWx || (blockedSave && !beforeImport)) { saveFailed = true; return false; }
+  if (!hasWx) { saveFailed = true; return false; }
   try {
+    if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj) ||
+        (beforeImport && (typeof beforeImport !== 'object' || Array.isArray(beforeImport)))) {
+      throw Error('Invalid save state');
+    }
+    if (loadedPrimary === undefined) {
+      // Direct first-time saves are safe only when every slot is reliably empty.
+      // An import must not bypass an earlier read failure using an old backup.
+      for (const key of [SAVE_KEY, BACKUP_KEY, RESTORE_KEY]) {
+        if (storedFingerprint(wx.getStorageSync(key)) !== '') throw Error('Save not loaded');
+      }
+      loadedPrimary = '';
+      emptyStoreLoaded = true;
+      backupInUse = blockedSave = false;
+    }
+    if (blockedSave && !beforeImport) throw Error('Unreadable save');
+    const current = beforeImport || stateObj;
+    const knownState = stateBaselines.has(current);
+    if (!knownState && !emptyStoreLoaded && !(blockedSave && beforeImport)) {
+      throw Error('State not loaded');
+    }
     const raw = JSON.stringify(stateObj);
     if (byteCount(raw) > 900 * 1024) throw Error('Save too large');
     const prev = wx.getStorageSync(SAVE_KEY);
+    const expected = knownState ? stateBaselines.get(current) : loadedPrimary;
+    // Check before touching either backup. Re-reading another session must not
+    // authorize an older state object to replace the newer primary.
+    if (storedFingerprint(prev) !== expected) throw Error('Save changed');
     const pendingKey = beforeImport ? RESTORE_KEY : BACKUP_KEY;
     const previousSnapshot = beforeImport ? wx.getStorageSync(pendingKey) : null;
     if (beforeImport) {
@@ -263,6 +311,10 @@ function writeSave(stateObj, beforeImport = null) {
       if (beforeImport) wx.setStorageSync(pendingKey, previousSnapshot || '');
       throw e;
     }
+    loadedPrimary = raw;
+    emptyStoreLoaded = false;
+    stateBaselines.set(stateObj, raw);
+    if (beforeImport) stateBaselines.set(beforeImport, raw);
     backupInUse = blockedSave = saveFailed = false;
     return true;
   } catch (_) {

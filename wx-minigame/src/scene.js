@@ -835,6 +835,15 @@ function createGameScene(canvas, state, audio) {
   function triggerRainbowCeremony(pet, targetPlot) {
     const plot = targetPlot || findFirstFreePlot();
     if (!plot) { wxAdapter.showToast('园内没有空位，已保留预登记'); return; }
+    // 转纪念先提交；写入失败时保留原界面，动画中退出也不会丢失登记。
+    if (pet.status === 'prereg' && !commitAction(() => {
+      pet.firstLightPending = true;
+      pet.status = 'memorial';
+      pet.stoneTier = Math.max(pet.stoneTier || 0, unlockedTier(state));
+      pet.plot = plot.no;
+      pet.x = plot.x;
+      pet.y = plot.y;
+    })) return;
     cancelRoute();
     guide = false;
     mode = 'park';
@@ -843,15 +852,6 @@ function createGameScene(canvas, state, audio) {
     selectedPlot = null;
     ceremony = createCeremony(pet, plot, () => {
       ceremony = null;
-      // 直接纪念登记已写入石位，仅预登记转纪念需要在过桥后提交。
-      if (pet.status === 'prereg' && !commitAction(() => {
-        pet.firstLightPending = true;
-        pet.status = 'memorial';
-        pet.stoneTier = Math.max(pet.stoneTier || 0, unlockedTier(state));
-        pet.plot = plot.no;
-        pet.x = plot.x;
-        pet.y = plot.y;
-      })) return;
       selectedPet = pet;
       player.x = plot.x;
       player.y = plot.y + 56;
