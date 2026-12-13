@@ -1,10 +1,10 @@
 {
   "version": "0.67.0",
-  "build_id": "2026-12-13-garden-polish-01",
+  "build_id": "2026-12-13-garden-polish-02",
   "base_commit": "3047da3c069e5d543ea0a8a0fe34f4e11f2df141",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "c8ff392f7f47fb7f1d9a0501b8123b428870dbd4866e0f47e5de9b34cfc8f3c1",
+    "index.html": "d5c01c47fd94a8f3779b4feaff00a18410aa429f26ffc8d01ee7ab81890aeab0",
     "wx-minigame/game.js": "3598779d82cf3bac4205dd20c3701d5e292e2e3a4fb711c53ee8dc52f6d2f56f",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
     "wx-minigame/src/scene.js": "58f4cb364a2813ff780b9d1c19bb0aef55bdbcfb527a4b6edeba969e7eadf475",
