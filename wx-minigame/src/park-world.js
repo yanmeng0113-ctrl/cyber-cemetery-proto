@@ -219,7 +219,7 @@ function createParkEcosystem(state) {
   }
 
   function disperseBlob(blob) {
-    if (!blob || blob.state !== 'drift') return null;
+    if (!blob || !blobs.includes(blob) || blob.state !== 'drift') return null;
     blob.state = 'dissolve';
     blob.t = 0;
     state.disperseTotal = (state.disperseTotal || 0) + 1;

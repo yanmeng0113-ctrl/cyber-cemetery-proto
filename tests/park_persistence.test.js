@@ -97,6 +97,13 @@ test('WX pending reward persists, collection is once only and completed blob nev
   assert.equal(world.blobs.some(b=>b.id===completed),false);assert.equal(s.inv.toy,before+1);
 });
 
+test('WX reset makes old pending references inert rather than rewarding a removed encounter',()=>{
+  const s=normalizeState(null);s.avatarChosen=true;const world=createParkEcosystem(s);
+  const old=world.blobs[0];world.reset();const before=clone(s);
+  assert.equal(world.disperseBlob(old),null);assert.deepEqual(s,before);
+  assert.equal(world.disperseBlob({...world.blobs[0]}),null);assert.deepEqual(s,before);
+});
+
 test('H5 completion rollback preserves live object; successful reward and cross-engine queue survive reload',()=>{
   let env=h5();env.context.failSave=true;
   const before=clone(env.state), ids=env.run('blobs.map(b=>b.id).join()');

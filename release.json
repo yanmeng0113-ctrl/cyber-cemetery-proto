@@ -13,7 +13,7 @@
     "wx-minigame/src/coats.js": "1229fe2b22a19e34d083ade78f6c673e8e0e437a025336f575a752d07cc19f64",
     "wx-minigame/src/pet-renderer.js": "5bc327aaf4ea7eaeb782f4ea2fe6d61a61974af90084947defe916ffdc9e78f1",
     "wx-minigame/src/park-state.js": "00e35e3f43a94b31589e1f6a2e0f73124003d076df3fd760425c4d963300b82b",
-    "wx-minigame/src/park-world.js": "9a7f58995c26ce69a49b469b94f86ae0855310de3b07f4158fad49ece6cabaea",
+    "wx-minigame/src/park-world.js": "d5d2ed76e803db022354bfd0efba3ac9994fafd02eaff0b062056dab60b5ab2a",
     "wx-minigame/src/pathfinding.js": "25595bfd53ed1b4787d40f61ebdcba240b0eca1a928ce79c1215a82e0cd5d168",
     "wx-minigame/src/milestones.js": "e164d3e7021d0ffff4aaa1137ac9840928316eef24f8234d6b99046c879848ec"
   }
