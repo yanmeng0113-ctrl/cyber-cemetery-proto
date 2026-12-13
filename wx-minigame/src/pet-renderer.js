@@ -215,7 +215,7 @@ function drawHousePetInRoom(ctx, pet, soul, now, assets) {
   const packRects = COATPACKS[coatKey];
   const rCoat=packRects && (packRects[pose] || packRects.stand || packRects.front || Object.values(packRects)[0]);
   let outfitPose=pose;
-  const coatImg = wxAdapter.subpackageState.coats
+  const coatImg = wxAdapter.ensureSubpackage('coats')
     ? wxAdapter.loadImage(`assets/v65/coats/${coatKey}.webp`)
     : null;
 

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 试玩版 v0.67.0</title>
+<title>星星小园 · 试玩版 v0.67.1</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -640,7 +640,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.0</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.1</span></h1>
   </header>
 
   <div id="hud">
@@ -691,7 +691,7 @@
     <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
-    试玩说明（v0.67.0）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
+    试玩说明（v0.67.1）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
     原型说明（v0.66.6）园友名录与小屋弹窗可连续键盘操作，选家具后保留当前焦点；名录搜索更易点选，横屏时入口与恢复按钮保持可达。<br>
     原型说明（v0.66.5）读取异常或损坏存档时保留原档，导入前先确认备份写入成功；不再静默丢弃损坏的宠物记录。选择造型保存失败时保留原造型，可直接重试。<br>
@@ -914,7 +914,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
-  <div class="tEdition">网页版试玩 · v0.67.0</div>
+  <div class="tEdition">网页版试玩 · v0.67.1</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -1042,9 +1042,17 @@
 
 
 <script src="wx-minigame/src/park-state.js"></script>
+<script src="wx-minigame/src/frame-clock.js"></script>
 <script>
 "use strict";
 const artRetry = document.getElementById("artRetry");
+if(typeof GardenParkState === "undefined" || typeof createGardenFrameClock !== "function"){
+  // 必需脚本缺失时，先停在读档前，让用户重新加载。
+  artRetry.textContent = "园子未载入 · 重新加载";
+  artRetry.hidden = false;
+  artRetry.onclick = ()=> location.reload();
+  throw new Error("园区脚本未载入");
+}
 const failedArt = new Set();
 function watchArt(image){
   image.addEventListener("error", () => { failedArt.add(image); artRetry.hidden = false; });
@@ -1426,7 +1434,6 @@ window.addEventListener("keydown", e=>{ if(/INPUT|TEXTAREA|SELECT/.test((e.targe
   if(["arrowup","arrowdown","arrowleft","arrowright"].includes(k)) e.preventDefault();
   keys[k] = true; });
 window.addEventListener("keyup",   e=>{ keys[e.key.toLowerCase()] = false; });
-window.addEventListener("blur", ()=>{ for(const k in keys) keys[k] = false; });
 canvas.addEventListener("pointerdown", e=>{
   const r = canvas.getBoundingClientRect();
   const cam = camera();
@@ -1590,10 +1597,11 @@ function findPath(x1, y1, x2, y2){
   }
   return out;
 }
-function cancelWalk(){
+function cancelWalk(){ resetWalk(); refreshRouteStatus(); }
+function resetWalk(){
   player.destQ = []; player.tx = player.x; player.ty = player.y;
   pendingHomePet = null; pendingPickup = null; pendingBlob = null; walkPlotTarget = null;
-  routeTarget = null; refreshRouteStatus();
+  routeTarget = null;
 }
 function setDest(x, y, {home = null, pickup = null, blob = null, plot = null, wish = false, visit = null} = {}){
   pendingHomePet = home; pendingPickup = pickup; pendingBlob = blob;
@@ -2082,17 +2090,19 @@ function drawPlayer(now){
 
 /* ============ v0.33：摇杆 + 全园地图 + 情境动作键 ============ */
 const joyVec = { x: 0, y: 0 };
-(function(){
+const clearJoy = (function(){
   const joy = document.getElementById("joy"), knob = document.getElementById("joyKnob");
-  if(!joy) return;
+  if(!joy) return ()=>{};
   let pid = null; const R = 34;
   function setKnob(dx, dy){ knob.style.transform = "translate(" + dx + "px," + dy + "px)"; }
   function move(e){ const r = joy.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy); if(d > R){ dx = dx / d * R; dy = dy / d * R; } setKnob(dx, dy); joyVec.x = Math.abs(dx) < 6 ? 0 : dx / R; joyVec.y = Math.abs(dy) < 6 ? 0 : dy / R; }
   joy.addEventListener("pointerdown", e => { pid = e.pointerId; try{ joy.setPointerCapture(pid); }catch(_){} move(e); e.preventDefault(); });
   joy.addEventListener("pointermove", e => { if(e.pointerId === pid) move(e); });
-  function end(e){ if(e.pointerId !== pid) return; pid = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); }
+  function clear(){ pid = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); }
+  function end(e){ if(e.pointerId === pid) clear(); }
   joy.addEventListener("pointerup", end); joy.addEventListener("pointercancel", end);
-  setInterval(() => { const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0; const show = touch && !housePet && !blessTimer && !ceremony; if(!show && (joyVec.x || joyVec.y)){ joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); } joy.style.display = show ? "block" : "none"; }, 600); // v0.36：隐藏时清方向，防残留自走
+  setInterval(() => { const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0; const show = touch && !housePet && !blessTimer && !ceremony; if(!show && pid !== null) clear(); joy.style.display = show ? "block" : "none"; }, 600); // v0.36：隐藏时清方向，防残留自走
+  return clear;
 })();
 function walkToPlot(plot){
   closeMap();
@@ -2258,18 +2268,33 @@ document.getElementById("btnAct").onclick = (e) => { const b = e.currentTarget; 
   else if(b._mode === "blob"){ if(Math.hypot(player.x - b._tgt.x, player.y - b._tgt.y) < 78){ disperseBlob(b._tgt); pendingBlob = null; } else { setDest(b._tgt.x, b._tgt.y, {blob:b._tgt.id}); } }
 };
 /* ============ 主循环 ============ */
-let lastT = performance.now(), nearestPet = null;
+const parkClock = createGardenFrameClock(performance.now());
+let nearestPet = null, parkPausedAt = document.hidden ? performance.now() : null;
+function pausePark(){
+  if(parkPausedAt === null) parkPausedAt = performance.now();
+  for(const k in keys) keys[k] = false;
+  clearJoy();
+}
+function resumePark(){
+  if(document.hidden || parkPausedAt === null) return;
+  const now = performance.now();
+  // 仪式按前台实时时长播放。失焦、隐藏和页面挂起可能同时发生，只扣一次。
+  if(ceremony) ceremony.t0 += now - Math.max(parkPausedAt, ceremony.t0);
+  parkPausedAt = null;
+  parkClock.reset(now);
+}
+window.addEventListener("blur", pausePark);
+window.addEventListener("focus", resumePark);
+window.addEventListener("pagehide", pausePark);
+window.addEventListener("pageshow", resumePark);
+document.addEventListener("visibilitychange", ()=> document.hidden ? pausePark() : resumePark());
 const parkDialogs = ["mapOverlay","dirOverlay","convertOverlay","resetOverlay","firstCandle","savePreviewOverlay"].map(id => document.getElementById(id));
 function parkActive(){
-  return !housePet && !blessTimer && titleOverlay.style.display === "none" &&
+  return parkPausedAt === null && !housePet && !blessTimer && titleOverlay.style.display === "none" &&
     avatarOverlay.style.display === "none" && regOverlay.style.display === "none" &&
     !parkDialogs.some(panel => panel.classList.contains("show"));
 }
-function loop(t){
-  requestAnimationFrame(loop); /* v0.47：先排下一帧——某一帧抛错也不停摆 */
-  try{
-  const dt = Math.min(.05,(t-lastT)/1000); lastT = t;
-  if(parkActive()){
+function stepPark(dt){
     let dx=0, dy=0;
     if(keys["w"]||keys["arrowup"]) dy-=1; if(keys["s"]||keys["arrowdown"]) dy+=1;
     if(keys["a"]||keys["arrowleft"]) dx-=1; if(keys["d"]||keys["arrowright"]) dx+=1;
@@ -2278,7 +2303,7 @@ function loop(t){
     if(dx||dy) player.face = Math.abs(dx)>Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"down":"up");
     else { const ddx = player.tx-player.x, ddy = player.ty-player.y;
       if(Math.hypot(ddx,ddy)>4){ player.moving = true; player.face = Math.abs(ddx)>Math.abs(ddy) ? (ddx>0?"right":"left") : (ddy>0?"down":"up"); } }
-    if(dx||dy){ cancelWalk(); const l=Math.hypot(dx,dy), spd=player.speed*Math.min(1,l); player.x+=dx/l*spd*dt; player.y+=dy/l*spd*dt; }
+    if(dx||dy){ const l=Math.hypot(dx,dy), spd=player.speed*Math.min(1,l); player.x+=dx/l*spd*dt; player.y+=dy/l*spd*dt; }
     else { if(player.destQ && player.destQ.length && Math.hypot(player.tx-player.x, player.ty-player.y) <= 12){ const nx = player.destQ.shift(); player.tx = nx.x; player.ty = nx.y; }
       const d = Math.hypot(player.tx-player.x, player.ty-player.y);
       if(d>4){ const step = Math.min(d, player.speed*dt); player.x += (player.tx-player.x)/d*step; player.y += (player.ty-player.y)/d*step; } }
@@ -2300,8 +2325,16 @@ function loop(t){
         else if(m===pl){ player.x = r.x0; player.tx = player.x; } else { player.x = r.x1; player.tx = player.x; }
       }
     }
-    rollDay(); // 报告4：「今日已捡」跨天自动清零
+    // 松手后留在最终落脚点，避免再朝最后一个子步的起点倒退。
+    if(dx||dy) resetWalk();
     blobTick(dt); FXM.step("park", dt);
+}
+function loop(t){
+  requestAnimationFrame(loop); /* v0.47：先排下一帧——某一帧抛错也不停摆 */
+  try{
+    if(!parkActive()){ parkClock.reset(t); return; }
+    rollDay(); // 报告4：「今日已捡」跨天自动清零
+    parkClock.advance(t, stepPark);
     // 捡拾（v0.32：点选拾取——点中哪件走过去捡哪件，走过不再自动捡）
     if(pendingPickup && !pickups.includes(pendingPickup)) pendingPickup = null;
     for(let i=pickups.length-1;i>=0;i--){ const p = pickups[i];
@@ -2345,9 +2378,11 @@ function loop(t){
         else actBtn.style.display = "none"; } }
     updateInfoPanel();
     refreshRouteStatus();
-    if(ceremony) ceremonyTick(t);
+    if(ceremony){
+      ceremonyTick(t);
+      if(!ceremony) return; // finishCeremony 已在首烛弹窗前绘制园景。
+    }
     draw();
-  }
   }catch(e){ if(!window._loopErrAt || Date.now()-window._loopErrAt > 10000){ window._loopErrAt = Date.now(); console.warn("跳过一帧：", e); } }
 }
 

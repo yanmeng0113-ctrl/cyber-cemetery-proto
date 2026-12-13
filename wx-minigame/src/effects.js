@@ -100,6 +100,8 @@ function createCeremony(pet, targetPlot, onComplete) {
 function stepCeremony(cer, dt) {
   if (!cer || cer.done) return;
   cer.t += dt;
+  // 140 × 0.05 s can land just below 7 s. Finish on this frame.
+  if (Math.abs(cer.t - cer.duration) < 1e-10) cer.t = cer.duration;
   const u = Math.min(1, cer.t / cer.duration);
   cer.dusk = u < 0.2 ? u / 0.2 : (u > 0.85 ? (1 - u) / 0.15 : 1);
   cer.rainbow = u < 0.15 ? 0 : (u < 0.35 ? (u - 0.15) / 0.2 : (u > 0.85 ? (1 - u) / 0.15 : 1));

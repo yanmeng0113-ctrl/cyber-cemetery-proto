@@ -207,7 +207,7 @@ function createGameScene(canvas, state, audio) {
 
   let ecosystem = createParkEcosystem(state);
   let detail = null;
-  const fx = createFxManager();
+  let fx;
 
   const player = {
     x: 3050,
@@ -233,56 +233,57 @@ function createGameScene(canvas, state, audio) {
   }
   resetPlayerToHome();
 
-  // 主包资源
-  const imgCover = wxAdapter.loadImage('assets/v65/cover.webp');
-  const imgPark = wxAdapter.loadImage('assets/v65/park.webp');
-  const imgRoom = wxAdapter.loadImage('assets/v65/room-spring.webp');
-  const imgRoomActions = wxAdapter.loadImage('assets/v65/room-actions.webp');
-  const imgStoneHouse = wxAdapter.loadImage('assets/v65/stone-and-house.webp');
-  const imgStoneTiers = wxAdapter.loadImage('assets/v65/stone-tiers.webp');
-  const imgCandle = wxAdapter.loadImage('assets/v65/candle.webp');
-  const imgPickups = wxAdapter.loadImage('assets/v65/pickups.webp');
-  const imgBlob = wxAdapter.loadImage('assets/v65/park-spirit.webp');
-  const imgCat = wxAdapter.loadImage('assets/v65/pets/cat.webp');
-  const imgDog = wxAdapter.loadImage('assets/v65/pets/dog.webp');
-  const imgBird = wxAdapter.loadImage('assets/v65/pets/bird.webp');
-  const imgCatOutfit = wxAdapter.loadImage('assets/v65/pets/cat-outfit.webp');
-  const imgOutfit = wxAdapter.loadImage('assets/v65/outfits.webp');
-  const imgPhotoFrame = wxAdapter.loadImage('assets/v65/photo-frame.webp');
-  const imgBowl = wxAdapter.loadImage('assets/v65/bowl.webp');
-  const imgOfferings = wxAdapter.loadImage('assets/v65/offerings.webp');
-  const imgKeepsakes = wxAdapter.loadImage('assets/v65/keepsakes.webp');
-
-  const houseAssets = {
-    imgRoom,
-    imgCat,
-    imgDog,
-    imgBird,
-    imgCatOutfit,
-    imgOutfit,
-    imgPhotoFrame,
-    imgBowl,
-    imgOfferings,
-    imgKeepsakes,
-    imgFurn: null,
-  };
-
+  // 首次只准备当前场景。进入园区时同步建立特效管理器，保留后续切换的缓存。
+  let imgCover, imgPark, imgStoneHouse, imgStoneTiers, imgCandle, imgPickups, imgBlob;
   const avatarImgs = {
     a1: wxAdapter.loadImage('assets/v65/avatars/a1.webp'),
     a2: wxAdapter.loadImage('assets/v65/avatars/a2.webp'),
     a3: wxAdapter.loadImage('assets/v65/avatars/a3.webp'),
     a4: wxAdapter.loadImage('assets/v65/avatars/a4.webp'),
   };
+  function preparePark() {
+    if (imgPark) return;
+    imgPark = wxAdapter.loadImage('assets/v65/park.webp');
+    imgStoneHouse = wxAdapter.loadImage('assets/v65/stone-and-house.webp');
+    imgStoneTiers = wxAdapter.loadImage('assets/v65/stone-tiers.webp');
+    imgCandle = wxAdapter.loadImage('assets/v65/candle.webp');
+    imgPickups = wxAdapter.loadImage('assets/v65/pickups.webp');
+    imgBlob = wxAdapter.loadImage('assets/v65/park-spirit.webp');
+    fx = createFxManager();
+  }
+  if (mode === 'park') preparePark();
 
-  // 分包资源
-  let imgWishExt = null;
-  let imgWishRoom = null;
+  let houseAssets, imgWishExt, imgWishRoom;
+  let musicPending = true;
   function refreshExtraImages() {
-    if (!wxAdapter.subpackageState.extras) return;
-    imgWishExt = wxAdapter.loadImage('assets/v65/shrine-exterior.webp');
-    imgWishRoom = wxAdapter.loadImage('assets/v65/shrine-room.webp');
-    houseAssets.imgFurn = wxAdapter.loadImage('assets/v65/furniture.webp');
-    if (!state.muted && !state.musicOff && mode !== 'title') audio.startBgm();
+    // 分包完成时只更新就绪状态。按当前场景和静音设置取图或播放，离开后不执行旧请求。
+    if (musicPending && mode !== 'title' && !state.muted && !state.musicOff &&
+        audio.supportsMusic && wxAdapter.ensureSubpackage('extras')) {
+      musicPending = false;
+      audio.startBgm();
+    }
+    if (mode === 'house') {
+      if (!houseAssets) houseAssets = {
+        imgRoom: wxAdapter.loadImage('assets/v65/room-spring.webp'),
+        imgRoomActions: wxAdapter.loadImage('assets/v65/room-actions.webp'),
+        imgCat: wxAdapter.loadImage('assets/v65/pets/cat.webp'),
+        imgDog: wxAdapter.loadImage('assets/v65/pets/dog.webp'),
+        imgBird: wxAdapter.loadImage('assets/v65/pets/bird.webp'),
+        imgCatOutfit: wxAdapter.loadImage('assets/v65/pets/cat-outfit.webp'),
+        imgOutfit: wxAdapter.loadImage('assets/v65/outfits.webp'),
+        imgPhotoFrame: wxAdapter.loadImage('assets/v65/photo-frame.webp'),
+        imgBowl: wxAdapter.loadImage('assets/v65/bowl.webp'),
+        imgOfferings: wxAdapter.loadImage('assets/v65/offerings.webp'),
+        imgKeepsakes: wxAdapter.loadImage('assets/v65/keepsakes.webp'),
+        imgFurn: null,
+      };
+      if (!houseAssets.imgFurn && wxAdapter.ensureSubpackage('extras')) {
+        houseAssets.imgFurn = wxAdapter.loadImage('assets/v65/furniture.webp');
+      }
+    }
+    if (mode === 'wishHouse' && !imgWishRoom && wxAdapter.ensureSubpackage('extras')) {
+      imgWishRoom = wxAdapter.loadImage('assets/v65/shrine-room.webp');
+    }
   }
 
   function persist() {
@@ -447,7 +448,7 @@ function createGameScene(canvas, state, audio) {
     resetPlayerToHome();
     audio.setMuted(!!(state.muted || state.musicOff));
     mode = state.avatarChosen ? 'park' : 'title';
-    if (mode === 'park' && !state.muted) audio.startBgm();
+    musicPending = true;
     nextDayCheck = 0;
     wxAdapter.showToast('园子存档已恢复');
   }
@@ -559,6 +560,7 @@ function createGameScene(canvas, state, audio) {
   }
 
   function drawTitle() {
+    if (!imgCover) imgCover = wxAdapter.loadImage('assets/v65/cover.webp');
     ctx.fillStyle = '#f5eedc';
     ctx.fillRect(0, 0, view.w, view.h);
 
@@ -619,7 +621,8 @@ function createGameScene(canvas, state, audio) {
     addButton(40, cardY + 232, view.w - 80, 48, '进入星星小园', () => {
       if (!checkIn(true)) return;
       mode = 'park';
-      audio.startBgm();
+      preparePark();
+      refreshExtraImages();
     }, {
       bg: '#6f9c54',
       border: '#5b8543',
@@ -715,6 +718,12 @@ function createGameScene(canvas, state, audio) {
 
     ecosystem.drawWorldEntities(ctx, now, imgPickups, imgBlob, visible);
 
+    // Cover the full exterior, including its roof, when it reaches the viewport.
+    if (!imgWishExt && WISH_HOUSE.x + 195 >= cam.x && WISH_HOUSE.x - 195 <= cam.x + vw() &&
+        WISH_HOUSE.y + 30 >= cam.y && WISH_HOUSE.y - 385 <= cam.y + vh() &&
+        wxAdapter.ensureSubpackage('extras')) {
+      imgWishExt = wxAdapter.loadImage('assets/v65/shrine-exterior.webp');
+    }
     if (wxAdapter.isImageReady(imgWishExt)) {
       const w = 390;
       const h = (imgWishExt.height / imgWishExt.width) * w;
@@ -822,7 +831,8 @@ function createGameScene(canvas, state, audio) {
       state.muted = !(state.muted || state.musicOff);
       state.musicOff = false;
       audio.setMuted(state.muted);
-      if (!state.muted) audio.startBgm();
+      musicPending = !state.muted;
+      refreshExtraImages();
       persist();
       wxAdapter.showToast(state.muted ? '已静音' : '已开启背景音乐');
     }, {
@@ -1307,7 +1317,7 @@ function createGameScene(canvas, state, audio) {
         wxAdapter.showToast('已换为' + item.label);
       }, { radius: 12, bg: selected ? '#e4f1d7' : '#f6f0e3',
         border: selected ? '#49783f' : '#e2d8c2', borderWidth: selected ? 2.5 : 1 });
-      const img = wxAdapter.subpackageState.coats && wxAdapter.loadImage('assets/v65/coats/' + item.key + '.webp');
+      const img = wxAdapter.ensureSubpackage('coats') && wxAdapter.loadImage('assets/v65/coats/' + item.key + '.webp');
       const pack = COATPACKS[item.key];
       const rect = pack.stand || pack.front || pack.side0;
       if (wxAdapter.isImageReady(img) && rect) {
@@ -1441,6 +1451,7 @@ function createGameScene(canvas, state, audio) {
   }
 
   function drawHouse(now) {
+    const { imgRoomActions, imgBowl, imgOfferings, imgOutfit } = houseAssets;
     if (layoutDraft) {
       layoutTap=drawLayout(ctx,view,houseAssets,layoutDraft,now,addButton,closeLayout,drawRoundRect);
       return;
@@ -2021,6 +2032,7 @@ function createGameScene(canvas, state, audio) {
     ctx.imageSmoothingEnabled = true;
     ctx.textBaseline = 'middle';
 
+    refreshExtraImages();
     if (mode === 'title') drawTitle();
     else if (mode === 'park') drawPark(now);
     else if (mode === 'house') drawHouse(now);
@@ -2047,7 +2059,7 @@ function createGameScene(canvas, state, audio) {
         if (artError) {
           for (const img of wxAdapter.frameFailures) wxAdapter.retryImage(img);
         }
-        if (wxAdapter.failedPackages.size) wxAdapter.loadSubpackages(refreshExtraImages, true);
+        if (wxAdapter.failedPackages.size) wxAdapter.loadSubpackages(null, true);
         hintUntil = 0;
       }, {bg: '#354c36', color: '#fffbea', border: '#728568', fontSize: 12, radius: 17});
     }
@@ -2090,7 +2102,7 @@ function createGameScene(canvas, state, audio) {
         const plan=roomLayout(pet);
         const hit=hitRoom(plan,lx,ly,Math.min(112,38*ROOM_W/rv.w));
         if (hit) {
-          const visibleAsset=hit.mode==='toBowl'?imgBowl:hit.mode==='toToy'?imgOfferings:houseAssets.imgFurn;
+          const visibleAsset=hit.mode==='toBowl'?houseAssets.imgBowl:hit.mode==='toToy'?houseAssets.imgOfferings:houseAssets.imgFurn;
           if (!roomAsset(visibleAsset)) return;
           if (hit.mode==='toBowl' && !pet.bowl) {
             wxAdapter.showToast('食盆空啦，点下方「喂食」放粮吧');

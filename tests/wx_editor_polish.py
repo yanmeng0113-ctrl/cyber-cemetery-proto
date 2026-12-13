@@ -27,7 +27,8 @@ owner.decor=['decor_tree','decor_lamp'];
 store[mainKey]=JSON.stringify(st);moduleOf('game');tick();
 ''')
         p=boot(w,h,t,b,seed=15)
-        p.evaluate('tap(143,'+str(t+60 if w<348 else t+23)+');tick(7);clickText("进屋");ready();clickText("布置")')
+        p.evaluate('tap(143,'+str(t+60 if w<348 else t+23)+');tick(7);clickText("进屋");ready()')
+        p.evaluate('clickText("布置")')
         initial=p.evaluate('JSON.stringify(save())')
         # Number badges share the same logical slot as the sprite beneath them.
         for slot in range(6):

@@ -8,7 +8,7 @@ function portrait(ctx, pet, x, baseline, size) {
   const key=pet.coat || DEFAULT_COAT[pet.species];
   const pack=COATPACKS[key];
   const r=pack && (pack.stand || pack.front || pack.side0);
-  const img=wxAdapter.subpackageState.coats && wxAdapter.loadImage('assets/v65/coats/'+key+'.webp');
+  const img=r && wxAdapter.ensureSubpackage('coats') && wxAdapter.loadImage('assets/v65/coats/'+key+'.webp');
   if (!r || !wxAdapter.isImageReady(img)) {
     drawPawIcon(ctx,x,baseline-size/2,size*.32,'#925c3e');
     return;

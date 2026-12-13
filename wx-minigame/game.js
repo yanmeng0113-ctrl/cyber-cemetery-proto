@@ -5,6 +5,7 @@
 const wxAdapter = require('./src/wx-adapter');
 const { normalizeState } = require('./src/state');
 const { createGameScene } = require('./src/scene');
+const createGardenFrameClock = require('./src/frame-clock');
 
 wxAdapter.initPrivacyListener();
 
@@ -15,20 +16,13 @@ audio.setMuted(!!(state.muted || state.musicOff));
 
 const scene = createGameScene(canvas, state, audio);
 let hidden = false;
-let lastTime = Date.now();
+const frameClock = createGardenFrameClock(Date.now());
 if (typeof wx.onWindowResize === 'function') wx.onWindowResize(scene.resize);
 if (typeof wx.onHide === 'function') wx.onHide(() => { hidden = true; });
 if (typeof wx.onShow === 'function') wx.onShow(() => {
   hidden = false;
-  lastTime = Date.now();
+  frameClock.reset(Date.now());
   scene.resume();
-});
-
-// 异步加载分包（extras + coats）
-wxAdapter.loadSubpackages((pkgName) => {
-  if (pkgName === 'extras' || pkgName === 'all') {
-    scene.refreshExtraImages();
-  }
 });
 
 // 触控事件绑定
@@ -46,10 +40,7 @@ if (wxAdapter.hasWx && typeof wx.onTouchStart === 'function') {
 function tick() {
   if (hidden) { requestAnimationFrame(tick); return; }
   const now = Date.now();
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-  lastTime = now;
-
-  scene.update(dt);
+  frameClock.advance(now, scene.update);
   scene.render(now);
   requestAnimationFrame(tick);
 }

@@ -216,16 +216,29 @@ function installMediaRecovery() {
     }
   } catch (_) {}
 }
+
+// Renderers poll readiness without queuing callbacks for old scenes or pets.
+// Only the existing retry timer, recovery event or retry button can restart a failure.
+function ensureSubpackage(name) {
+  if (!subpackageState[name] && !inFlight.has(name) && !failedPackages.has(name)) {
+    loadSubpackages(null, false, name);
+  }
+  return subpackageState[name];
+}
+
 function loadSubpackages(onEachLoaded, retry = false, only = '') {
   if (typeof onEachLoaded === 'function') mediaRecoveryOnEachLoaded = onEachLoaded;
   installMediaRecovery();
   if (!hasWx || typeof wx.loadSubpackage !== 'function') {
-    subpackageState.extras = subpackageState.coats = true;
-    if (onEachLoaded) onEachLoaded('all');
+    if (only) subpackageState[only] = true;
+    else subpackageState.extras = subpackageState.coats = true;
+    if (onEachLoaded) onEachLoaded(only || 'all');
     return Promise.resolve();
   }
   const loadOne = name => {
-    if ((only && only!==name) || subpackageState[name]) return Promise.resolve(true);
+    if ((only && only!==name) || subpackageState[name] || (retry && !failedPackages.has(name))) {
+      return Promise.resolve(true);
+    }
     if (inFlight.has(name)) return inFlight.get(name);
     let resolve;
     const task = new Promise(done => { resolve = done; });
@@ -277,7 +290,15 @@ function storedFingerprint(raw) {
   return typeof raw === 'string' ? raw : JSON.stringify(raw);
 }
 
+// Keep rollback files pinned across asynchronous photo decoding and canvas export.
+// Any intervening load or save invalidates an outstanding directory listing.
+const stagedPhotos = new Set();
+const photoSlots = [BACKUP_KEY, RESTORE_KEY, CORRUPT_KEY, SAVE_KEY];
+let photoSweep = null;
+let nextPhotoSweep = 0;
+
 function readSave() {
+  photoSweep = null;
   if (!hasWx) return null;
   loadedPrimary = undefined;
   emptyStoreLoaded = false;
@@ -314,6 +335,7 @@ function readSave() {
 }
 
 function readBeforeImport() {
+  photoSweep = null;
   try {
     const raw = wx.getStorageSync(RESTORE_KEY);
     return raw ? decodeStored(raw) : null;
@@ -345,6 +367,7 @@ function preserveCorruptPrimary(raw) {
 
 // Keep a distinct pre-import snapshot. A routine save must never rotate it away.
 function writeSave(stateObj, beforeImport = null) {
+  photoSweep = null;
   if (!hasWx) { saveFailed = true; return false; }
   try {
     if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj) ||
@@ -394,6 +417,8 @@ function writeSave(stateObj, beforeImport = null) {
     stateBaselines.set(stateObj, raw);
     if (beforeImport) stateBaselines.set(beforeImport, raw);
     backupInUse = corruptPrimary = blockedSave = saveFailed = false;
+    // Maintenance must never turn a durable commit into a reported failure.
+    try { afterPhotoCommit(raw); } catch (_) { photoSweep = null; }
     return true;
   } catch (_) {
     saveFailed = true;
@@ -401,11 +426,94 @@ function writeSave(stateObj, beforeImport = null) {
   }
 }
 
-function discardNewPhoto(path) {
-  if (!isLocalPhoto(path)) return;
-  try { wx.getFileSystemManager().unlinkSync(path); } catch (_) {}
+function removePhotoFile(fs, path) {
+  fs.unlinkSync(path);
   imageCache.delete(path);
   recentTextures.delete(path);
+}
+
+function discardNewPhoto(path) {
+  if (!stagedPhotos.delete(path) || !isLocalPhoto(path)) return;
+  try {
+    // Another writer can adopt this path even before decoding completes.
+    if (protectedPhotos(photoSlots.map(photoSlotBytes)).has(path.split('/').pop())) return;
+    removePhotoFile(wx.getFileSystemManager(), path);
+  } catch (_) {}
+}
+
+function photoSlotBytes(key) {
+  const raw = wx.getStorageSync(key);
+  if (raw == null) throw Error('Uncertain photo snapshot');
+  return storedFingerprint(raw);
+}
+
+function protectedPhotos(records) {
+  const names = new Set();
+  for (const raw of records) {
+    if (raw === '') continue;
+    const record = JSON.parse(raw);
+    const decoded = decodeStored(record);
+    // The normal loader can repair fields. Deletion requires unambiguous
+    // original bytes, including any extra fields the loader would drop.
+    if (record.saveV !== decoded.saveV || JSON.stringify(record) !== raw ||
+        record.pets.some(p => p.photoPath != null && !isLocalPhoto(p.photoPath))) {
+      throw Error('Ambiguous photo snapshot');
+    }
+    for (const name of raw.match(/pet_(?:photo|import)_\d+_\d+\.(?:jpg|png|webp)/g) || []) names.add(name);
+  }
+  return names;
+}
+
+function afterPhotoCommit(raw) {
+  if (stagedPhotos.size) {
+    for (const pet of JSON.parse(raw).pets) stagedPhotos.delete(pet.photoPath);
+  }
+  const now = Date.now();
+  if (stagedPhotos.size || now < nextPhotoSweep || !wx.env || !wx.env.USER_DATA_PATH ||
+      typeof wx.getFileSystemManager !== 'function') return;
+  const interval = 10 * 60 * 1000;
+  nextPhotoSweep = now + interval;
+  const dir = wx.env.USER_DATA_PATH;
+  const fs = wx.getFileSystemManager();
+  if (typeof fs.readdir !== 'function' || typeof fs.unlinkSync !== 'function') return;
+  const ticket = {};
+  photoSweep = ticket;
+  const finish = () => { if (photoSweep === ticket) photoSweep = null; };
+  fs.readdir({
+    dirPath: dir,
+    fail: finish,
+    success(result) {
+      if (photoSweep !== ticket) return;
+      try {
+        const files = result && result.files;
+        if (!Array.isArray(files) || !files.length || stagedPhotos.size || dir !== wx.env.USER_DATA_PATH) return;
+        // Examine one rotating window. Only the two exact formats generated
+        // below qualify, never legacy names, subdirectories or recent files.
+        const start = (Math.floor(now / interval) % Math.ceil(files.length / 256)) * 256;
+        const candidates = new Set();
+        for (const name of files.slice(start, start + 256)) {
+          if (typeof name !== 'string') continue;
+          const match = /^pet_(photo|import)_([1-9]\d{12})_[1-9]\d{0,8}\.(jpg|png|webp)$/.exec(name);
+          if (!match || (match[1] === 'photo' && match[3] !== 'jpg')) continue;
+          if (now - Number(match[2]) >= 24 * 60 * 60 * 1000) candidates.add(name);
+        }
+        if (!candidates.size) return;
+        const records = photoSlots.map(photoSlotBytes);
+        if (records[records.length - 1] !== raw) return;
+        const keep = protectedPhotos(records);
+        let removed = 0;
+        for (const name of candidates) {
+          if (keep.has(name)) continue;
+          // Recheck every snapshot synchronously before each individual unlink.
+          if (photoSlots.some((key, i) => photoSlotBytes(key) !== records[i]) ||
+              photoSweep !== ticket || stagedPhotos.size || dir !== wx.env.USER_DATA_PATH) return;
+          removePhotoFile(fs, dir + '/' + name);
+          if (++removed === 4) break;
+        }
+      } catch (_) { /* Leave files alone on any read, validation or filesystem failure. */ }
+      finally { finish(); }
+    },
+  });
 }
 
 function portableSave(state) {
@@ -424,6 +532,7 @@ function portableSave(state) {
 }
 
 async function stagePhotos(imported) {
+  photoSweep = null;
   const created = [];
   try {
     for (const pet of imported.pets) {
@@ -475,6 +584,7 @@ function initPrivacyListener() {
 }
 
 function pickAndSavePhoto() {
+  photoSweep = null;
   return new Promise((resolve, reject) => {
     if (!hasWx || (typeof wx.chooseMedia !== 'function' && typeof wx.chooseImage !== 'function')) {
       reject(new Error('当前环境不支持选图'));
@@ -517,6 +627,7 @@ function pickAndSavePhoto() {
             const fs = wx.getFileSystemManager();
             const targetPath = `${wx.env.USER_DATA_PATH}/pet_photo_${Date.now()}_${++photoSerial}.jpg`;
             fs.saveFileSync(srcPath, targetPath);
+            stagedPhotos.add(targetPath);
             finish(null, targetPath);
           } catch (err) {
             finish(err);
@@ -572,6 +683,7 @@ function persistDataUrlPhoto(dataUrl) {
     const ext = dataUrl.startsWith('data:image/png') ? 'png' : dataUrl.startsWith('data:image/webp') ? 'webp' : 'jpg';
     const targetPath = `${wx.env.USER_DATA_PATH}/pet_import_${Date.now()}_${++photoSerial}.${ext}`;
     fs.writeFileSync(targetPath, b64, 'base64');
+    stagedPhotos.add(targetPath);
     return targetPath;
   } catch (_) {
     return null;
@@ -676,11 +788,15 @@ function createAudioManager() {
     if (!hasWx || muted || !subpackageState.extras) return;
     if (!bgm) {
       if (typeof wx.createInnerAudioContext !== 'function') return;
-      bgm = wx.createInnerAudioContext();
-      bgm.src = resolveAssetPath('assets/v65/music.mp3');
-      bgm.loop = true;
-      bgm.volume = 0.45;
-      bgm.onError(() => {});
+      // A failed native audio context must not interrupt a scene's render pass.
+      try {
+        const context = wx.createInnerAudioContext();
+        context.src = resolveAssetPath('assets/v65/music.mp3');
+        context.loop = true;
+        context.volume = 0.45;
+        context.onError(() => {});
+        bgm = context;
+      } catch (_) { return; }
     }
     try { bgm.play(); } catch (_) {}
   }
@@ -703,6 +819,7 @@ function createAudioManager() {
   }
 
   return {
+    supportsMusic: hasWx && typeof wx.createInnerAudioContext === 'function',
     startBgm,
     setMuted,
     isMuted: () => muted,
@@ -727,6 +844,7 @@ module.exports = {
   loadImage,
   isImageReady,
   retryImage,
+  ensureSubpackage,
   loadSubpackages,
   readSave,
   writeSave,
