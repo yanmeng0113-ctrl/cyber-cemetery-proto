@@ -20,7 +20,8 @@ with sync_playwright() as pw:
     result=p.evaluate("""([mode,index])=>{gallerySoul.mode=mode;gallerySoul.toyIndex=index;let n=0;while(gallerySoul.mode===mode&&n<180){tick(1,50);n++}return {mode:gallerySoul.mode,ticks:n,soul:{...gallerySoul},view:roomView,sprites:petDraws,faults:[...faults]}}""",[mode,index])
     assert result['mode']=={'toBowl':'eat','toBed':'sleep','toToy':'toy'}[mode],result
     if coat.startswith('rabbit-longhair-') and mode in ('toBowl','toBed'):
-     assert any(s.endswith('/'+coat+'.webp') for s in result['sprites']),result
+     expected=p.evaluate("c=>moduleOf('wx-adapter').resolveAssetPath('assets/v65/coats/'+c+'.webp')",coat)
+     assert any(s.endswith('/'+expected) for s in result['sprites']),result
     rv=result.pop('view');name=f'{coat}-{mode}-{index}.png'
     p.screenshot(path=out/name,clip=dict(x=rv['x'],y=rv['y'],width=rv['w'],height=rv['h']))
     result.update(species=sp,coat=coat,file=name);results.append(result)

@@ -5,8 +5,11 @@ const fs=require('node:fs'), vm=require('node:vm');
 function fixture() {
   const timers=new Map(), jobs=[], images=[];
   let seq=0;
+  const events = {};
   const wx={
-    createImage() { const img={width:48,height:48}; images.push(img);return img; },
+    onShow(fn) { events.show=fn; },
+    onNetworkStatusChange(fn) { events.network=fn; },
+    createImage() { const img=Object.preventExtensions({width:48,height:48,onload:null,onerror:null,src:null}); images.push(img);return img; },
     loadSubpackage(job) {jobs.push(job);}
   };
   const ctx={wx,module:{exports:{}},require,console,
@@ -16,17 +19,16 @@ function fixture() {
   function after(delay) {
     for (const [id,t] of [...timers]) if (t.ms===delay) { timers.delete(id);t.fn(); }
   }
-  return {adapter:ctx.module.exports,timers,after,jobs,images};
+  return {adapter:ctx.module.exports,timers,after,jobs,images,events};
 }
 
 test('silent decode timeout, manual retry and late callback cannot regress a recovered image',()=>{
   const {adapter:a,after,timers}=fixture();
   const img=a.loadImage('assets/v65/room-spring.webp'), stale=img.onerror;
   after(12000);
-  assert.ok(img._failed);
   assert.equal(a.isImageReady(img),false);
   assert.ok(a.frameFailures.has(img));
-  img._retry();
+  a.retryImage(img);
   img.onload();
   stale();
   assert.equal(a.isImageReady(img),true);
@@ -40,10 +42,11 @@ test('two bounded image retries then manual recovery without poisoning other ass
   const other=a.loadImage('assets/v65/bowl.webp');
   other.onload();
   img.onerror();after(250);img.onerror();after(500);img.onerror();
-  assert.ok(img._failed);
+  assert.equal(a.isImageReady(img),false);
+  assert.ok(a.frameFailures.has(img));
   assert.equal(timers.size,0);
   assert.ok(a.isImageReady(other));
-  img._retry();img.onload();
+  a.retryImage(img);img.onload();
   assert.ok(a.isImageReady(img));
 });
 
@@ -77,4 +80,34 @@ test('valid custom slots survive reload, duplicate positions use free slots and 
   while (p.offerings.length<6) assert.ok(f.addFloorToy(p).ok);
   assert.equal(new Set(f.toyPositions(p.offerings)).size,6);
   assert.equal(p.offerings[1].kind,'bell');
+});
+
+test('reconnect retries only the missing package after both attempts fail',async()=>{
+  const {adapter:a,events,jobs,after}=fixture();
+  const loaded=[];
+  const first=a.loadSubpackages(name=>loaded.push(name));
+  jobs[0].success(); jobs[1].fail();
+  await first; after(1500); jobs[2].fail();
+  events.network({isConnected:false});
+  assert.equal(jobs.length,3);
+  events.network({isConnected:true});
+  events.show();
+  assert.equal(jobs.length,4);
+  assert.equal(jobs[3].name,'coats');
+  jobs[3].success();
+  assert.deepEqual(loaded,['extras','coats']);
+  assert.equal(a.failedPackages.size,0);
+});
+
+test('foreground retries a stalled room image without a package failure',()=>{
+  const {adapter:a,after,events}=fixture();
+  const img=a.loadImage('assets/v65/room-spring.webp');
+  after(12000);
+  assert.equal(a.isImageReady(img),false);
+  assert.ok(a.frameFailures.has(img));
+  const previous=img.onload;
+  events.show();
+  assert.notEqual(img.onload,previous);
+  img.onload();
+  assert.ok(a.isImageReady(img));
 });

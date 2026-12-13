@@ -1,0 +1,746 @@
+{
+  "assets/v65/avatars/a1.webp": {
+    "h5": "176d7e023bbf33a34d204da5efab1ec0ec1d372b18e77226cd9ac0e1edd4a37d",
+    "wx": "2c6bfadecc4a16e36508cc0708b3f84ffc876338b1a55ff047be3978501e36f8"
+  },
+  "assets/v65/avatars/a2.webp": {
+    "h5": "9496b4260f9f2ff04a1741ad8111cead7b462edbab311ecfd314ad65e6738eac",
+    "wx": "d40b7d8a3839ddbf07f6ed03e3e8c10a1637eee643492425af1d50df86f0696e"
+  },
+  "assets/v65/avatars/a3.webp": {
+    "h5": "057dc3317743b37a6c11f7f110bbdb983399ebd6b1b2091963e0d0d56db50410",
+    "wx": "e616acbf1efc32e6118f79bf0a76449e9d6630a783de493157e2bb9c22204bc5"
+  },
+  "assets/v65/avatars/a4.webp": {
+    "h5": "6fa95ee161dbac6875b0135b9bd5b0091fa9b31ea57ff600d60e25b209acfebc",
+    "wx": "7efb20b010e245bd2da845a28bb2fcf676a364d74f490e7971ec311bfc123f22"
+  },
+  "assets/v65/bowl.webp": {
+    "h5": "e8759034d0b86a0e566e01817014ca3ca24fe2e00bee503e90a9f530a373858e",
+    "wx": "3f8b2c30311594ec7454b55f4c7e594443a2e7ca9ce4af123613bd63db78c3fe"
+  },
+  "assets/v65/candle.webp": {
+    "h5": "ebb9e35ca867f3ed7bd183a4653950f40123daf5e080a2e0cdfa02c80b3e1c38",
+    "wx": "e39a1620f2b686129da7a2d0d2f7a4c0aff134b84d2581421122fc505a1cfe1b"
+  },
+  "assets/v65/coats/bird-cockatiel-gray.webp": {
+    "h5": "0f3b351d0acfedfe634bce449f3d6533d722283eb2ab6ad5dd3ec44550e073c3",
+    "wx": "a87dee75e9bc159ff3b643bbd95cd04b3d83399fd1559c812cf3de55ddfdd090"
+  },
+  "assets/v65/coats/bird-cockatiel-lutino.webp": {
+    "h5": "8b881916135c4d9a026ce56e5bc97a4f46ef59cb595b38311b5a65430268f950",
+    "wx": "1e26f1abfcdf70a6484e8b98c96f196fdc6660036d6a412c0c61142f6be8b8b2"
+  },
+  "assets/v65/coats/bird-cockatiel-pearl.webp": {
+    "h5": "478d377cc75e56b0fc998f1b73111c2548e4067b30cceba87eb261aa0e6730ea",
+    "wx": "f287df732c7234306aa03b07ff41e0c1f5c2176e7af18fb25a5cbfc61922c327"
+  },
+  "assets/v65/coats/bird-large-colorful.webp": {
+    "h5": "599675e4b0d73ed9853b0773071f3724a3069d38b5630584d99450f9ecc21121",
+    "wx": "e7a8039447af93374ba510e466b1f3243126a2aeff50da22c216c2d5560b6515"
+  },
+  "assets/v65/coats/bird-large-gray.webp": {
+    "h5": "f254340bb9c3d4e4b9c04a8eb81dfe220349b63ad4816d404f30b571f3cbdac8",
+    "wx": "2a2c65127a9603837303b89289df864908da9026b3897a010b44f8a65a2eb9a5"
+  },
+  "assets/v65/coats/bird-large-white.webp": {
+    "h5": "176a082e9eaf33b628f56bae5ed511680baf4658815caf45ffe161b6e6538e56",
+    "wx": "85ccbff4d93df9dc9da694ccf7fb030db39c3c756ac999a126e4978fc7d3e7b9"
+  },
+  "assets/v65/coats/bird-medium-blue.webp": {
+    "h5": "1f970d348f2bc47fe0024cdb5787fbd48b2c9da400a2e59c30c075fca4586f63",
+    "wx": "38ed28bae52e5999726a3f47ad76b0cf869f800872d33686153eccd52d87500e"
+  },
+  "assets/v65/coats/bird-medium-green.webp": {
+    "h5": "18853186f55ab9be8837f582cdebad0eb66bea3b50f57bfb9d02cbe66c936c95",
+    "wx": "c951a86f53cd75ced5db7a02a466fdc05962682ea06a2a0fd1f14c7d1e80fe2a"
+  },
+  "assets/v65/coats/bird-medium-peach.webp": {
+    "h5": "12cbfa41267b304efcd3ff9428a5a97ad8c1a09f997522fc4f2ffa2f30ae98b1",
+    "wx": "cca746e9daaed2d20ef33fdfcf3230525a53d27399a7072810c589f91c21b2a5"
+  },
+  "assets/v65/coats/bird-small-blue.webp": {
+    "h5": "c3fc09cc82f54219c14edd2d37962e276f8cc480370fa74fa16a2f6762118141",
+    "wx": "7c27ebab932b440b6c68b87875163abc6cfbdfd522b1012452d0f245498dd395"
+  },
+  "assets/v65/coats/bird-small-colorful.webp": {
+    "h5": "381505c6e5e89d869ad3dcc5d428199235ce3aa80f8ea1379affe0dc2aa9987b",
+    "wx": "199d61f44815b6435b32b767d330c00c1555650e7c4d4276afbaccded20e506a"
+  },
+  "assets/v65/coats/bird-small-green.webp": {
+    "h5": "bfcecd123819fe7dceb2021736e8e9f8e9945fe6a871a927ee69a1868da71b32",
+    "wx": "07cd833e126ae2e65b4cdf1e0eb8c0225cb3b88c54de522f34ec6b2b7012ff0f"
+  },
+  "assets/v65/coats/bird-small-white.webp": {
+    "h5": "0565ced271dcf8fdbc5ea0590afba8bf16666f7fa28d95b13c980acc88c90829",
+    "wx": "cf68082a7096fd3b262c3ea96d852f814ff5f7ac9f9fe2c7cf873a52ee56fbf0"
+  },
+  "assets/v65/coats/bird-small-yellow.webp": {
+    "h5": "fe19572d39fea8583a583fbaff29fe15c8b8176bd114561ace6811fd2088a29d",
+    "wx": "2faaaed0ce852554a2f11af2a93728a7a332cfc18577e01344aa4a761e56df4e"
+  },
+  "assets/v65/coats/cat-bobtail-calico.webp": {
+    "h5": "640ef830502e717200d5f686b2439457707a6f0e33437963a2207bba4ac03228",
+    "wx": "de0b165064e3221ebc58e9ecd921c929863bec79ee267ced4ab00e18bc8e3bfb"
+  },
+  "assets/v65/coats/cat-bobtail-tabby.webp": {
+    "h5": "3ad6e71969de85725c8ee9d7eec641709823b9ba1660b78db4234a9c46c2ef8f",
+    "wx": "d95b73a96b7417b9023a4c9436fcf930748034af6f67a740915609fd4f55710a"
+  },
+  "assets/v65/coats/cat-curl-orange.webp": {
+    "h5": "3aacc6b99bbd304926bb84f8125b8d7a12d60e39fc551efdf4592b340bf71c6a",
+    "wx": "09c8381e3e25db49adfe66f8b78200012ec52850aa9208c7eb271bc1f95f4da1"
+  },
+  "assets/v65/coats/cat-curl-tabby.webp": {
+    "h5": "c68bdcb426198fc1ed7b3d84efdac3681f7208addbc1ab8ab11c71541127dc37",
+    "wx": "4c48e20aa155f442d0935b22ddaf1c1116d94e37fd55c36a16a3d6d4bf964e84"
+  },
+  "assets/v65/coats/cat-curl-white.webp": {
+    "h5": "ec7bbf21f5e4be8c332dd774dcc8646c1f4064c9d4f5974394537204eb329a7c",
+    "wx": "25d3aa63f9961531302d35b2516ea410e13739dfe1dd2ca42a90b720c9cf918d"
+  },
+  "assets/v65/coats/cat-fold-blue.webp": {
+    "h5": "285d04f6983c2d8ba6b0793d642688ad06d54a65418bd50323df138538fa9403",
+    "wx": "ff9a0c6c967242a65b11cb2bda68a567737a4c49e73ff6efb9a21e9d9d50d325"
+  },
+  "assets/v65/coats/cat-fold-cow.webp": {
+    "h5": "ef331889688f718212483a84d68edba944dacd5abf87567c4a9739c6459ca10c",
+    "wx": "20d715f107ac26ef4ef6e84427837b3f6cb15ee17dcad0d03cb4e608645a3b77"
+  },
+  "assets/v65/coats/cat-fold-white.webp": {
+    "h5": "581a3ebcd149b45f6ece647287f8ef34fb1a695ca971425f02966bc6b15ec55a",
+    "wx": "83295329ff72b367847856693d0415d57d2857f33192e314bf37464bc6e984fa"
+  },
+  "assets/v65/coats/cat-hairless-gray.webp": {
+    "h5": "a783ed221749616e0ca79a4b7c5714ba3cf4a3c62c4eaccd4829ccd3779ddd04",
+    "wx": "784c78a85f7f80c62384f2d79c21889243fc0e77d149cbf85d64d62f83dcf596"
+  },
+  "assets/v65/coats/cat-hairless-pink.webp": {
+    "h5": "dde19c2a0b717764c19547ee877c2a6e48c65131e3628abd41a1727c5d057d13",
+    "wx": "0d5267b714a6c97feb98be4a451122f93e8e5673a2522644f21c1588c79039bc"
+  },
+  "assets/v65/coats/cat-long-black.webp": {
+    "h5": "55b299d2c7a725ba19b26a662cbaec9c3e80d8655779fa24baee7b533b171a32",
+    "wx": "a876a57dbe8c6d1d813d22f6ba9ffce4a683e5c418f864effd5672de5398c1d0"
+  },
+  "assets/v65/coats/cat-long-calico.webp": {
+    "h5": "d63980b41d8ca9361153e8f5cfbf9e521cc4f0ef243b703529c2bf0eafad0356",
+    "wx": "5e68290aecb6834bcc9457ab5ed29db41e94361da313e18e26ddce0a0f378fba"
+  },
+  "assets/v65/coats/cat-long-colorpointwhite.webp": {
+    "h5": "ee27727288613255ee2aed24173abb2271373b4f3b8a96f1c33058ae65615766",
+    "wx": "9363d85a651491ff03ebf0a4b58345e84dce2a8091ea9df83353054101f10d8f"
+  },
+  "assets/v65/coats/cat-long-cow.webp": {
+    "h5": "311969a36cd0de105005c60394547dbb841d753bd4d5a99a83fc1c50a3754a77",
+    "wx": "d7d980484a06b57ae5e7bdaaafcd5f831b92e00ad2bc4a60d78d7b5ab02c498b"
+  },
+  "assets/v65/coats/cat-long-cream.webp": {
+    "h5": "e8ae61398dfbf943d5e072598fd448821e084e99854e0da54e6ec8c60dfd5835",
+    "wx": "31ce2f7f5d07fd35b610da2a1d8c28277b0a3afd408bbe7ef6c0c60e21d8e8e1"
+  },
+  "assets/v65/coats/cat-long-goldshade.webp": {
+    "h5": "6139ce6d29ac659a62477be837d228af7bfbbd4dca8548b9519367305e67ed7e",
+    "wx": "bd23f50afa110ace332f8e8e8ecf113163ae92a9b95f22949c56f70e45cc2836"
+  },
+  "assets/v65/coats/cat-long-orangewhite.webp": {
+    "h5": "6f7b4df151a608dfeccb1bdb49430596c6a65926e104c76cb5653bc7755b3e3e",
+    "wx": "f8f597d3e4cbcdd5d22c769747cafff2260c9953148a5bdda1aa78495435fcba"
+  },
+  "assets/v65/coats/cat-long-silver.webp": {
+    "h5": "f8d4c7cae983ba8b6c2a9df6a79c8a732b4b78ff7fcfd3b371ecb6936b964985",
+    "wx": "84b820c90572a59645c9f010e6f91f9538389adc8da5b0961f1e04eed80e0afc"
+  },
+  "assets/v65/coats/cat-long-white.webp": {
+    "h5": "4c1f384fd73191523f0df39fc6ffb4942b05f59d8ec7bec8d51ba76ae1cf3695",
+    "wx": "54545e86fbb85c404d782eccd4ac1b50aad8347a790ae6579a444bba045159c7"
+  },
+  "assets/v65/coats/cat-munchkin-calico.webp": {
+    "h5": "6fbe6e2432857dcd69b1dd5b773cdaf830fad25e1d394555ad5d0fc706e2b831",
+    "wx": "e2a7736f26fe5c6693e87b4ea33eb0bb5d5496824bca84a43a4a5f1ae848ad6c"
+  },
+  "assets/v65/coats/cat-munchkin-cow.webp": {
+    "h5": "577f971fa09c37e36bdebcd11e1d8538d10bb80902206c74e1e0cbec3fc1aae6",
+    "wx": "cabdbd3ba799e59d727da696af68ff84777b9db31bafb20a2af5872b76cdd028"
+  },
+  "assets/v65/coats/cat-munchkin-orangewhite.webp": {
+    "h5": "27d35f9995fcff036037649e0001d915798acdfdd9505daba225b6a55286d4c6",
+    "wx": "ab584d27cb3fe38482986217cd83ebace5904cbbeeaf610a2c5025323d2c873b"
+  },
+  "assets/v65/coats/cat-short-black.webp": {
+    "h5": "666a311e7d56a61c43ab9ded2a1ff44113dcd314c30ff274b3ed9c3a61261a5d",
+    "wx": "782def9cf676e5ef5eafa01041b903f5f5449235048c2a91916123f04926e0e3"
+  },
+  "assets/v65/coats/cat-short-blue.webp": {
+    "h5": "f44c79015ea2c8c617d601b431bc83956c8f9625667a7063185f3d2b9554ed89",
+    "wx": "e8a42bd696325f225142c8af1ca63c766560a56ce9432955bbf64a8cc11bdc4a"
+  },
+  "assets/v65/coats/cat-short-bluewhite.webp": {
+    "h5": "b2eab8a5d25dd0ae223dae8a53fe0df8e9213449f85ad3bfaba5244382c20843",
+    "wx": "eaaeae51f154fa50ec8db1d1da7806a25371479a80a7fbec864c66463aa31793"
+  },
+  "assets/v65/coats/cat-short-calico.webp": {
+    "h5": "f6221002c445d5f8a20ea8314d6af172c14d0afadd38bcee2f1602d65528362b",
+    "wx": "369999d4c0dd8b0337268cf838fed120ce6f76d4f6e0e40816420aecf8fae512"
+  },
+  "assets/v65/coats/cat-short-colorpoint.webp": {
+    "h5": "a080d78734a917010c94dd89a2bccacab482e64a95f4ad049b826b082841c2bd",
+    "wx": "44f89d51c84a0663e8c52df728255b784e698d68cc2dc25b27442caf1bde4923"
+  },
+  "assets/v65/coats/cat-short-colorpointwhite.webp": {
+    "h5": "4fd95435a4e0be86b90df4235e524a441f93d7d6a2cb998dd0e6e4f717fc261e",
+    "wx": "ebf19aab6d0436b3245cb7fa103b69952c9d8b994d13f4a0f84b34ca7c7419c4"
+  },
+  "assets/v65/coats/cat-short-cow.webp": {
+    "h5": "02fa6fa23ed5503daf625adcebc69bee35667cfc1648f8f3f68cc91068878597",
+    "wx": "4866523cdd4e329e79b2fa56fd81b99436d7ed04398b69d5fd003df820bff276"
+  },
+  "assets/v65/coats/cat-short-cream.webp": {
+    "h5": "26f2191a12c7604c888c52be7471eec364c155f61bb91e53804cf9a5f4453183",
+    "wx": "522160d8b39826029203a9e4eac5a3e34d09eeb1897962221af0f51ff86d2bca"
+  },
+  "assets/v65/coats/cat-short-goldshade.webp": {
+    "h5": "3952f98293a837be0a2ca6652532659b97f533a0780c478b4ba545bc47767076",
+    "wx": "a650e06a55a4228ea81875fd04f004a52f16a57f561f670c25bec9e924aad8f1"
+  },
+  "assets/v65/coats/cat-short-goldtabby.webp": {
+    "h5": "9a150daf5b27a612d4fbb3250b0fb1d891b09df81d294bfbf42540b06b667fd7",
+    "wx": "2a1df2ff0e60463df4cf7f56698fb187145b5303a2cf0bdea7faa2448009096f"
+  },
+  "assets/v65/coats/cat-short-orange.webp": {
+    "h5": "9214831096c6fb2dd366bad2e208e740d2e589aabced5e499650d0f0276f6996",
+    "wx": "616355da765a17257cdc2eeeee8b5a296de933cfdf5de93566a6b4481242b172"
+  },
+  "assets/v65/coats/cat-short-orangewhite.webp": {
+    "h5": "15e251e9038a3ebeb9877f60c1c4c0182672b2191b5876c742f5103bb833a2ef",
+    "wx": "b0e69716e26e541ff14e0343d483354541763cfb7f14206f59beed7c4ac5b8cd"
+  },
+  "assets/v65/coats/cat-short-silvertabby.webp": {
+    "h5": "c26070d780f3758e2e39427aced20aaca0fa4b8771ac268d50ea91e47602192d",
+    "wx": "08fb6954d144088700188350065caf33c12ea190f3799f15436ff1524ffd0a74"
+  },
+  "assets/v65/coats/cat-short-tabby.webp": {
+    "h5": "657ff7700d4bf5a79c91cc603d585eac465514bd22727c067ddb1028ce0ee1ca",
+    "wx": "3c58ae7fe0d7911e4a86007a0bbdb7c3916c901cb5fd4df430db08e6fcded41e"
+  },
+  "assets/v65/coats/cat-short-tortoise.webp": {
+    "h5": "d618c34bb581910b18914b72ff431dfca4238cffdff0cb8c7fe887b19f392a0a",
+    "wx": "42a71908a51620690c58f01a8d6e5936feae6dde67ce908bf9787e950699616e"
+  },
+  "assets/v65/coats/cat-short-white.webp": {
+    "h5": "aed10202a5ba01b4c1ad873d4324ba60726c1777ab44b790356db0efd5aa1577",
+    "wx": "f600193f07af5ab40efee07d360b7ff067ad3193210570482ff3664eb845d1e7"
+  },
+  "assets/v65/coats/chinchilla-std-beige.webp": {
+    "h5": "7a73373c78348ba3fe6276026e2f471ae136c631f1e58c85d40f7fdfb5cf75f8",
+    "wx": "26a2c4cb4e180b9374fee649d0e90d404f437240e311237b0e510944ba2fcfe6"
+  },
+  "assets/v65/coats/chinchilla-std-black.webp": {
+    "h5": "f39a61bbefbf8e23c14db7b5630a5492a096d52c756ef7b130820f818a6ced05",
+    "wx": "2dcdd149d7333ca1d23341afbb3222d7c5cc614d79be444b9405c30b2bf4c58d"
+  },
+  "assets/v65/coats/chinchilla-std-grey.webp": {
+    "h5": "0eebcd1e60348114c13ce793da6c647ff76dc285437565b5ffc55dd7af91c6d3",
+    "wx": "3774b47914eb52ac668318d602b6853fb7509ced9d8a98fb351dbb5ec150b350"
+  },
+  "assets/v65/coats/chinchilla-std-pinkwhite.webp": {
+    "h5": "7b9011af6c6980478f22a2ef4b3c567be5340070b6d1a36abc2f97785db894b5",
+    "wx": "20758868a8e65fbaa923dd3487eda8d21402333ad29c48ee9830faf83b9a2def"
+  },
+  "assets/v65/coats/chinchilla-std-silverwhite.webp": {
+    "h5": "2258e77e8b09876cde264775f1d0aeb79a8fa863aafa5a7ccb44e48e315ff0d6",
+    "wx": "c0e6e5f96ea04531223663660389e6d128772ad466242834e0127a8097840954"
+  },
+  "assets/v65/coats/chinchilla-std-violet.webp": {
+    "h5": "535f4d7b375331f19a1340b1f37a9e1a7ba139d34c41c787073b25aecbf00ed1",
+    "wx": "a33883be840256426c6569164087fecf01621e4368c04f42499202e91036efa7"
+  },
+  "assets/v65/coats/dog-curly-chocolate.webp": {
+    "h5": "64ea1843219d4cfe0a6666ddc04e81aa7f81693789584e558e813007836b4520",
+    "wx": "41dba7f888d474f2a50123d64cca05eaa72e155ee774ee31b86a77d61000d189"
+  },
+  "assets/v65/coats/dog-curly-cream.webp": {
+    "h5": "83603bad9c91712fbc6e750eac518847977e72baf90f6fbf8c1aa4d8aebe4879",
+    "wx": "55002d7ceb3c7a0476597eaa3d66a7be6bab251268f4d43f4f7da7dc0bf9bf7c"
+  },
+  "assets/v65/coats/dog-curly-redbrown.webp": {
+    "h5": "46237c5c528906955a520f7819ec0c3e6214bb1ccafbad472bf6598e17131b64",
+    "wx": "2af97cfdf560c582e5816176e6b626953ecc2230043d90643c655cf2f58e8836"
+  },
+  "assets/v65/coats/dog-curly-white.webp": {
+    "h5": "78537f524515e0f0b7a4bc5e3f3846408491668be57de4a1f7011867b5395475",
+    "wx": "128359f7d1ed541c9afdd052c467cf206f8e2bf5072686ffbacafd1cc1f4103c"
+  },
+  "assets/v65/coats/dog-flatface-black.webp": {
+    "h5": "6fbf23a13f60cddd39272f03ffea00ddba2751ef4e2cf09bfd39590f76346709",
+    "wx": "f077d1cdba96aaef066655a966d4b7c75520e4a7979558f276b8789a49c3b06c"
+  },
+  "assets/v65/coats/dog-flatface-brindle.webp": {
+    "h5": "ab7a7cf347cd0777bca9126c2a914110d77250a88fc5dff29c2a3ea261256cd9",
+    "wx": "e558faf8cc994c08480f56a0ec083a29f72a6b66e1d621191f38ff5be8b8e3f3"
+  },
+  "assets/v65/coats/dog-flatface-cream.webp": {
+    "h5": "4932eba97aff7e61ba3034e536bc55443209fe538554c26fdff398af7d34a2ea",
+    "wx": "93dc670b5536e71a016fe44a97756758b404282baecfe1f46fe78aba3780b35e"
+  },
+  "assets/v65/coats/dog-flatface-white.webp": {
+    "h5": "b2c0f7b70d9f42d104e4dd6359b7a436b194e166fa8adec9b68033ac29bed351",
+    "wx": "31750e5a306fb81babc45f44db4c83657def7de8c2cdba964882e6e2f8712764"
+  },
+  "assets/v65/coats/dog-fluffy-gold.webp": {
+    "h5": "c1ba9e5673beb3a661412810e25d75bb53f1b5c687659bad83f79402a0472a9a",
+    "wx": "61e379f0d47d9ab3349375149ee056be45ff0ef6cf5d7c61110ba0438a8fb7e7"
+  },
+  "assets/v65/coats/dog-fluffy-graywhite.webp": {
+    "h5": "f2dcd59911c5e61733019aa02e09ae507bcd71134af14da4465a8fe5fd9a61fd",
+    "wx": "0c3901f2b537a52f23807c8a364c81f77f80f2ead39b246cc8067b65bde0ad47"
+  },
+  "assets/v65/coats/dog-fluffy-white.webp": {
+    "h5": "4939e773da6f00981dcd6d7e8121083f62d8664c68f73d35b2d62d4959dcacae",
+    "wx": "95474171d856fb20b8130d37c2d13a51f1d7e03564299bc442202c6e302734ac"
+  },
+  "assets/v65/coats/dog-giant-black.webp": {
+    "h5": "36728e343b96dd688bcf8e9cb11c0454337d7d2bf1372be0c1edaa1c658046a2",
+    "wx": "172eae2daea23f0bb77e8444aad2f33f5b890d8504f22740a69d19131beb38d6"
+  },
+  "assets/v65/coats/dog-giant-tricolor.webp": {
+    "h5": "c246277b1d1992580b1038901470ba8ea8da10ca8ffc4e2819b5c39419005021",
+    "wx": "b246913680ddbff8a804e943e69f249971dd7ef20aafb297259e8abde32a0f87"
+  },
+  "assets/v65/coats/dog-giant-white.webp": {
+    "h5": "e40129cdf1cf2fccbd40b980b89fee4df2433a49aaddf8dd5b8f5dd4912cb1eb",
+    "wx": "d725c8845c47dcdf16d4d359971c1176a2c077a536a7284e5642c67ed786c44c"
+  },
+  "assets/v65/coats/dog-shortleg-blackwhite.webp": {
+    "h5": "3af1251f17d27cad613cd0a29546ff829b065b3bd5b528ec9229e73c49fa92d5",
+    "wx": "661e75ed7e18f4a183e68ef777281ad531d34e90940056ba6be88ceeb235b623"
+  },
+  "assets/v65/coats/dog-shortleg-tricolor.webp": {
+    "h5": "983d7ef0a27edf897b84139e3b768ff9803793e23089b151e96b87c2d63c5cfa",
+    "wx": "97b9510bff8af61d0a308d1629b73efa79491c9ae829adef47732b9ac1171b32"
+  },
+  "assets/v65/coats/dog-shortleg-yellow.webp": {
+    "h5": "14be281597d2bcaee69de533e210f051189a714a675da26a490c24f8769cfebd",
+    "wx": "07745d2eb255ab4448a0d101d3efcfc95dfa5958edef4436b8284d693e11a578"
+  },
+  "assets/v65/coats/dog-std-black.webp": {
+    "h5": "2de13d9d669f916fe8e7d9ee7e461ff47aaac7cdbd4d2bdec43c2cccf52b9861",
+    "wx": "b8a3760bee5acb450141439fbf470e4de5a8af87ecd83dbbfa2a243fb5af0e03"
+  },
+  "assets/v65/coats/dog-std-blackwhite.webp": {
+    "h5": "a6c5dd15c8acfb33955435d94cdcf2e65ce2a1ee8395390cbc9c79989cc1ad4c",
+    "wx": "4bf764572db3700cb17f0554a0c4c6ecea3c7f33067db90adb97da2386c61df0"
+  },
+  "assets/v65/coats/dog-std-brindle.webp": {
+    "h5": "d6e6d2b103b1d7ac7380868b3569ef9a32559390a1355edcaa103e4f11974e75",
+    "wx": "792f6bd9859ecb66750f1f20c6f549eb8c8869525f0d8e972ced9b006d55b2f1"
+  },
+  "assets/v65/coats/dog-std-chocolate.webp": {
+    "h5": "fa3a87bbb786a7a7fd7ccad89fd33c4feb26c070b1555d965a885fb0f5108d13",
+    "wx": "17b86e61b63714cf53795fd798c02df2adc9da2b718f8f382c62e11de94dd99c"
+  },
+  "assets/v65/coats/dog-std-cream.webp": {
+    "h5": "2bbcf0cadd8965c6e868c38951d629e0a763bbed4771877d45c34b9834e2e259",
+    "wx": "d38efa613ff7208ff4f16c58ac36eba831a0b32152704383b086de3282903688"
+  },
+  "assets/v65/coats/dog-std-gold.webp": {
+    "h5": "b7ad31962107e26a3c45fd67830311a7d3978bbeecb9268295ea9e6f8d3ecb79",
+    "wx": "23c3df2ac98628789928e9416abe34a1e68ab19b3848526c26c7ceec42dc6194"
+  },
+  "assets/v65/coats/dog-std-graywhite.webp": {
+    "h5": "5f83f33bca34dce9758e6404e343ba5cce72f70e306dbaeeffba16e34e739b7d",
+    "wx": "cdd23887554ccbc7f8f6ef9ddacd661b453f953de136d0f3dbfc7ce988eda2ea"
+  },
+  "assets/v65/coats/dog-std-merle.webp": {
+    "h5": "a84de86a8a6f6d3b4c8d5f82622ec4482638b8b83d0eef22d9c01bd830cf177c",
+    "wx": "d169db8e6ba5ed31ad04a392f1ee76e33611419651d8c71d3e06deb7fb68e0d4"
+  },
+  "assets/v65/coats/dog-std-redbrown.webp": {
+    "h5": "c3550855778affc86e28cfd6f7117772ddfcb06e280e6c2c23684bb6e89cb7a0",
+    "wx": "79b95888ce3d69552cfc501a77d24413efb730b5c3c8715c777854d0d80e3d8b"
+  },
+  "assets/v65/coats/dog-std-spotted.webp": {
+    "h5": "222299c2df1c7ee3d3567a94114e058286fa4779ad9f538d863492eac2bc59e1",
+    "wx": "95efc8728e6fb08821d4b81fbd62f2639300f1b2bb6f2b05517fb36ffcf1bc63"
+  },
+  "assets/v65/coats/dog-std-tricolor.webp": {
+    "h5": "a2eeee6f748ea73bceabce34938948a076ae88fcb1bd703fa17b7addb9cb14d4",
+    "wx": "be774850d0c57b8a0d11aba55da0205bdc11e2b28de7378ed6fbe075f1430649"
+  },
+  "assets/v65/coats/dog-std-white.webp": {
+    "h5": "df232051666bb3ae0bad5d7db2ec55c2a739cee0f5a4fde857ed37e9bd39292e",
+    "wx": "9a8eb010919b6fcd9569fde6999e47daa64bb7bf4287bc727b46b52e48172204"
+  },
+  "assets/v65/coats/dog-std-yellow.webp": {
+    "h5": "4efddb94f188a36fb529a5f1923c1deb52d752730d738e476b45746d90da1b36",
+    "wx": "d8141bf810eedb04c892a02b3ebb88c8aaf15be6d8bad2bb80e78042455c58c9"
+  },
+  "assets/v65/coats/ferret-std-blaze.webp": {
+    "h5": "1aefb8dbeb3f2e5e96b551b593eab08661afd3a13e7997602179285a98b2f591",
+    "wx": "2ff163d5914f5aa35d1097ef3c41708e9777711ead457530772c369ed04cc5f4"
+  },
+  "assets/v65/coats/ferret-std-panda.webp": {
+    "h5": "6a6b3a6106145e6101f352a0b247f43833d399104d4d0844392a9d7d495d5cd1",
+    "wx": "7af9cd5a9ce6ac91804d36de13b73489011f37e45a8721103a147362ad01c126"
+  },
+  "assets/v65/coats/ferret-std-sable.webp": {
+    "h5": "d0babb788bcf958bcc3aa685506996ab4bdf27965c644495071b36e86dbb2989",
+    "wx": "e3eca5ba3d2a2d83843b619287f69dce956460cf94158a49723d4bdf620a9add"
+  },
+  "assets/v65/coats/ferret-std-white.webp": {
+    "h5": "ed9ce1e424feb9ba4b5da083bf342aa182274978530c0b08185a94b1679c6538",
+    "wx": "b00afffc9d2edf823f85fa10ddf19410587669eb8ff5cf7ea5092668c672aed3"
+  },
+  "assets/v65/coats/guineapig-hairless-hairless.webp": {
+    "h5": "a2a91d4e385e8094671ab9fe9904851e84a1299c704dadaa780f73a45864d1cf",
+    "wx": "10a036ae553fc4d4a59340e71dd3d9462398f5af728352d86075dfb3a1400538"
+  },
+  "assets/v65/coats/guineapig-longhair-longhair.webp": {
+    "h5": "c9d8e2b963a9c9437d8965091387851eae05766dd270127bea1f357375094267",
+    "wx": "a02e1a1860f0a75c8b24d5a947feea1a631f2de50ba5344ad1b7ec49193d55a1"
+  },
+  "assets/v65/coats/guineapig-short-bicolor.webp": {
+    "h5": "ca5c2f12cc82fd07bcdb00d51734cd86e52b246ad56693d1e04ab4ab77f79a2a",
+    "wx": "da59d826960f2a90b5b12156074e3ac57350506498d675ff8a18c6e262864cc4"
+  },
+  "assets/v65/coats/guineapig-short-solid.webp": {
+    "h5": "56875ca7afa34a70676310ebc213d47bcb7a2046884c8ef7bc8e67f9d34a2dcd",
+    "wx": "50cefc08f91d6b63b9ffd07742965cbe32bba169e0ac071aeca38c57cfa7d0b2"
+  },
+  "assets/v65/coats/guineapig-short-tricolor.webp": {
+    "h5": "8231ec3f987679adb35e99f3745bc891ca5036e39466ce626aaf4d0c8da7bd7b",
+    "wx": "e89b029adfbc8593a99601148e67aa9883c7be3f8d88220d0c4bd315b6a6dcc8"
+  },
+  "assets/v65/coats/hamster-dwarf-black.webp": {
+    "h5": "b670320973e0346ca961d3c2640418c0e4cb3051cf2c69889c060d0af1772b02",
+    "wx": "b11dda95299f170877e42351944cdf770fcd402e4fadfa686b652da1db3a5619"
+  },
+  "assets/v65/coats/hamster-dwarf-cream.webp": {
+    "h5": "ebaa3fed82c8130c952e5a43392f5bef191140d0fd9796e91acb5a3c290cd10e",
+    "wx": "2022b3d0c74f8b415a43f0d36344fceced736a4ccac3cf0da324c96b0f066bad"
+  },
+  "assets/v65/coats/hamster-dwarf-purple.webp": {
+    "h5": "ebea2667c8c30d579cde9f05fd85d7677d60f0ccf88b2327b6149cfa295441dc",
+    "wx": "dc288913cb328a9f013a4c9c7a6750976d52567691920c90af0d2e7bbf554fa6"
+  },
+  "assets/v65/coats/hamster-dwarf-silver.webp": {
+    "h5": "04431887907cd4a38918288c8939f62bae2ae7cbe4ac71ab690fc4e03fcad418",
+    "wx": "cbacebca31b2cb0c9924630cc0f4b7d9b0c9e1a3c6db2ddd933bbb26eb8f3645"
+  },
+  "assets/v65/coats/hamster-dwarf-spots.webp": {
+    "h5": "0af2af4ae95ef7ccb63288b32841087f2ad45e5a153d9086a5dc6feb7ed65576",
+    "wx": "cc9ba861211b4685bcabc33f6c2587fdab41e1ce49f33d090ea988254c1e0e43"
+  },
+  "assets/v65/coats/hamster-dwarf-white.webp": {
+    "h5": "92b2dfb68c21a4ff9d6e59ddbd0d4b7682b02c40ee44352661a948118895c6e0",
+    "wx": "f973e54ba1a36df62064ab3718e6b70de9c540682a9f52832e17218da576bf3c"
+  },
+  "assets/v65/coats/hamster-golden-cream.webp": {
+    "h5": "17ea7558a3737b4ccdbe050a2772a11c3c1f7fd86cdc27fa85036a0658098804",
+    "wx": "15c3a32c42174f00902dafaeedd8dcfb6ac13aca19d032d9dcae0ba8d3026af7"
+  },
+  "assets/v65/coats/hamster-golden-gold.webp": {
+    "h5": "40e94cf80de98ac36c70ef66221bbd52b1425b3fdca6a81a0643a42f2e627343",
+    "wx": "874b6dd38c578de4274cc22966ad6578c43f792b5682ea9c2816189f23b062ba"
+  },
+  "assets/v65/coats/hamster-golden-tiger.webp": {
+    "h5": "7c261c8dad8aa4699d04baa3fae18a37025db26f252173bec60d058c97a356f4",
+    "wx": "204d13f217c1ab025a04371f23da97970e3630ace53dab5080ca7d76307e9080"
+  },
+  "assets/v65/coats/hamster-golden-white.webp": {
+    "h5": "506e7568cc7a52256acfe26c61596c6f0314805cf53272e41b069ba5fc5ed788",
+    "wx": "060a052b72e1923d7a739ca7e0a0ab4c2bc98030cd77e9e2c188ec668d1df254"
+  },
+  "assets/v65/coats/hedgehog-std-albino.webp": {
+    "h5": "7addb4174de93ad6110f9f8b8f7b62163c95d6405b362b1f414fc83b32d601d7",
+    "wx": "4cc91720af72b802b63872b9619812019103f5450b1a0a1d606a9a00371a7a8f"
+  },
+  "assets/v65/coats/hedgehog-std-apricot.webp": {
+    "h5": "dbef7ca9933526f0884d95448455fe5e147a17c9c277ef20f1e8ca16ea9acfc7",
+    "wx": "dd6c10da7b8bf53314ab9cd4f848d8f01659095eb7bb06441903d99fe5fa2751"
+  },
+  "assets/v65/coats/hedgehog-std-snowflake.webp": {
+    "h5": "f4506cec7c6eeebbd4e2bffc029992546bb535ef26700f6fd60ae614b0c10d54",
+    "wx": "8ede6a9bed4eff89f9f6508e6d1330406185b075baf885821ea04c54e2a782c2"
+  },
+  "assets/v65/coats/hedgehog-std-standard.webp": {
+    "h5": "ad336193b214530b12bd698879c054fc8c003dd53b4856604c9d60bd8aa68a65",
+    "wx": "8f9d7a2e4515741ae81b149805c4b24d9c1b0160761c143e5e0298bdfc771995"
+  },
+  "assets/v65/coats/lizard-beardie-orange.webp": {
+    "h5": "c3090afb9af70b4aa5e63687a199301916be7b6d026999f6ce2bc8aaf850341b",
+    "wx": "96e520ab411b9c976cbf6b46faa124245405cb44470b8f053271d252cc58c841"
+  },
+  "assets/v65/coats/lizard-beardie-red.webp": {
+    "h5": "273e36f055f1a58f312dd266e55fa3238e08a9b94f2b79467923b173ebd05aa2",
+    "wx": "0a9c2d81f6c7683c53c81e9614b4dfe28a2687b927b53599e3cce47a5a11a00a"
+  },
+  "assets/v65/coats/lizard-beardie-tan.webp": {
+    "h5": "903eb619db4a844da2111e0a7150101431664ec8797c430dda6d10e8e882e6f4",
+    "wx": "f30b0800a4ad375873429b33639b62265f5b56d8e5b5867a5806cb5b6ca835fc"
+  },
+  "assets/v65/coats/lizard-gecko-albino.webp": {
+    "h5": "7a62395aa4fc444e39e6fd9a6188e513ed355408f03dcad60f99953ece9d68ab",
+    "wx": "87cb7645db27fb8d158e204314e3c8da4a681ae9623852d81627cba77790393b"
+  },
+  "assets/v65/coats/lizard-gecko-orange.webp": {
+    "h5": "4e5a747cdce81a72fcbf58979b1bebdf011e8671ddc66b85ea333f6981e399f4",
+    "wx": "0b2520343ae72de9b07ca2119fdecaa36fe202a360a338bed3f6b3f0f56dcdce"
+  },
+  "assets/v65/coats/lizard-gecko-tan.webp": {
+    "h5": "79e90c7cbc5ec8420f1814a65084ed7941cf3c79813da8355684cfa7bfbd6653",
+    "wx": "5dc86e104de17ebfad72df655c0f42f9bd9f0faba66476428476dbf68e5336f6"
+  },
+  "assets/v65/coats/lizard-gecko-yellow.webp": {
+    "h5": "84f7799ac856c407cf23f451a6611fb2a6aa9df268ccb65ef659acc82e562c5c",
+    "wx": "49307416951b484f9c392dab8a5999a7bb23aa50223e4c0d9da569484d6d2cbe"
+  },
+  "assets/v65/coats/lizard-iguana-blue.webp": {
+    "h5": "69358448f75d12a9bd8f316827d33cd8229b08de7ae104c8b912ca1c26816758",
+    "wx": "0136680f99760249982357a86ba343574c363e3f3cba4705cd21c324af0a0870"
+  },
+  "assets/v65/coats/lizard-iguana-green.webp": {
+    "h5": "9d8cddc737d76666b79b68602bc7f574617434edd4e952eb67dfff0a8d6dbf1a",
+    "wx": "38e0cc74d67cd0a4bafd3c80e69f640b26a777eefcfd3a4897eda099e19e3bfe"
+  },
+  "assets/v65/coats/rabbit-longhair-brown.webp": {
+    "h5": "3d4b73b7e771848a3905b68e22ccb27d06a913daf394ecc19b1ddd64a37c2b20",
+    "wx": "2c937899d06ca0d3cef7c3e2cdd7f0c71d2f4f31f98ecb8c51fecf35d5616771"
+  },
+  "assets/v65/coats/rabbit-longhair-gray.webp": {
+    "h5": "e411d6993f2ff0f47e2a1ebe3b6b488edefad108a6ecc5360aa65f0c5fa02d81",
+    "wx": "28010358817083c7685de5a855e92d19a31d5c5f6c0f025fddf117c4dbee827d"
+  },
+  "assets/v65/coats/rabbit-longhair-white.webp": {
+    "h5": "54b8e24b95d87acb0cf31f9655384ad4005e5a26cd7b023d777aeecce21ca3d1",
+    "wx": "ef782740c6c578ef2cce4bd5b920adb53fe679e2a52041a096820b72a4c55c49"
+  },
+  "assets/v65/coats/rabbit-lop-gray.webp": {
+    "h5": "99c783ffec4b47f82484bf756dfa4bbd36529a8670432011412b8ef370b3935b",
+    "wx": "d01593853579a9623c0d7a4e09eb411d45e7b4f3c2d106d4f275be58622b6301"
+  },
+  "assets/v65/coats/rabbit-lop-orangewhite.webp": {
+    "h5": "579067794a4112e5130cd87496952e75aaacfb80999a8492246df2f8fba4e593",
+    "wx": "a37b197c6b5033cdb8d68514f35f50392a41b1d179fa6289ada165998434f8ae"
+  },
+  "assets/v65/coats/rabbit-lop-panda.webp": {
+    "h5": "1f7f50e245c12ca501aae3dd12a89c3904a8cd48f0ed8125b5ddb35f0b683757",
+    "wx": "35efbea004da7bb4cd60e8356a193a9f09fefac50f291cab185a76d3747e8ee4"
+  },
+  "assets/v65/coats/rabbit-lop-white.webp": {
+    "h5": "cf2dd4e9cd2abaae0f04d81d2187bffedfa7bbcfbd34a24fac5a1414d51fbb36",
+    "wx": "2ca661c75916077836f82fdae0092e5ec2ac6f126be83e255899d4116bbad36d"
+  },
+  "assets/v65/coats/rabbit-upright-agouti.webp": {
+    "h5": "fcd3394734eacc625ea5a0b68e5b37cce5374a6e11e3ed13c8aed332dd10245c",
+    "wx": "ac0c570381e53780a20ee7e88fb1b1da69aa1c4176d4bf9d061a3d4993815900"
+  },
+  "assets/v65/coats/rabbit-upright-black.webp": {
+    "h5": "2621105ac78cc1eeb442ebf64ce454e307dd7b20dfb239e8a42f810e229809fa",
+    "wx": "173150cfd05f462242171fd35a42051c0f95843ecaa138537e9c1b4affb5774a"
+  },
+  "assets/v65/coats/rabbit-upright-brown.webp": {
+    "h5": "5b642f6b5cc9dbf31344c0eac57783e45b7bd2d747ab657f4d4b331c09ea0a4d",
+    "wx": "55abba575c51b0b74314a3d7d21979f371686251b4ca8498773797f19df7e24c"
+  },
+  "assets/v65/coats/rabbit-upright-butterfly.webp": {
+    "h5": "c65b15298e4c143c9eefac1cee35a3fc01dc4f9a9d7d1f100e5bc823124e4b3f",
+    "wx": "a3c5b4447791c45af5233403d7e026fb13098ecb532723df67b684dcf2824e3a"
+  },
+  "assets/v65/coats/rabbit-upright-colorpoint.webp": {
+    "h5": "95cabae680e4df542d2362698bf069eea146d6b13a37cf4ea22c6f5b03148a1b",
+    "wx": "1631cbc1669748dcd2a01981cb0a9464e0364fc480657284029851419266bf56"
+  },
+  "assets/v65/coats/rabbit-upright-gray.webp": {
+    "h5": "d069a788dad79d4bd290e09dd3327dd8b66f3f774f8a4244f9814ed9eab555cb",
+    "wx": "ac08e33e0d51bdcf7110bc891d4ddb17a0b9fe98041defea39a22f00b262fe74"
+  },
+  "assets/v65/coats/rabbit-upright-orangewhite.webp": {
+    "h5": "6e368ce35b91f7c64b9d3c537a6e3556a30a5c73ef7f26a3cf5208ae78f1e7cc",
+    "wx": "6e3b2b1524b0b677b0fd48a2563c4d5e2fd998b2396bf2caff65fb53c4046eae"
+  },
+  "assets/v65/coats/rabbit-upright-panda.webp": {
+    "h5": "026a6e8e1676552bccbfc4f8cbc441389fdf22fcb9181b6b2efc06d0b2653628",
+    "wx": "8f0f11f6569d0792e1fd329805327e6cf51b75d62e71d4ca61b87a8342835f4a"
+  },
+  "assets/v65/coats/rabbit-upright-spots.webp": {
+    "h5": "f18df6c0f51e24454c0fa29d5ac6769d5679204d9724d45ef8017463161a5558",
+    "wx": "a800e34adfe77ddaa211bfa63d7b4da4f8a73954f891dab91d514426e32f26cb"
+  },
+  "assets/v65/coats/rabbit-upright-white.webp": {
+    "h5": "733b7c5aaab63286a8c0f21a44859b6fba4928cd0c9e32c429aae211b1ab787c",
+    "wx": "9f8f2bac4c25db2c78e15efe80ea74aea76e663930eb0cb8457a626a43d3a7f7"
+  },
+  "assets/v65/coats/snake-std-albino.webp": {
+    "h5": "90a2dfaf7f8f5daec903d456702da5c884ef4230a2bd4452a63b18fff4705d16",
+    "wx": "d58a609d69d8e9740d1ae237569ef594d49c2466efbfe4987a20e6e9d889d674"
+  },
+  "assets/v65/coats/snake-std-anery.webp": {
+    "h5": "eeb5be10814964686a3d586703f8a41f9155b65e65e8c54a0fe99c1c5961326d",
+    "wx": "7cb31978fc8fb20cbda8ed593fe639847e162d56ddc8253cfd212a4a4457be31"
+  },
+  "assets/v65/coats/snake-std-classic.webp": {
+    "h5": "d13886ed76a454c6197cfa3774c55ff1c465a29376b46405c20ef5de33662b70",
+    "wx": "81d4cdcec219b0f5a0f497070cb98688c0d692e39667ade95252f2a3bf144e58"
+  },
+  "assets/v65/coats/snake-std-snow.webp": {
+    "h5": "f5ef18a35e910b6b0fe614d7ea7f4604189032179fd82be87930165258c8a1dc",
+    "wx": "2b48599b3ea13d6982ff91f76e8e5d7a9029eedc984d92cdd2d490636f114a2c"
+  },
+  "assets/v65/coats/turtle-land-leopard.webp": {
+    "h5": "93bfd70a97870b08b2eaba8272c313aed582a8dd5f9957ef052a3cf4d47d9fc1",
+    "wx": "79b7cde74260a540eb38d0ba63116ee378b41846bbb18f659f61d23029aa025d"
+  },
+  "assets/v65/coats/turtle-land-radial.webp": {
+    "h5": "5b1b6116e41bb36945ccfe0d327199f0ad40d64ce400decb24e89d2825d38413",
+    "wx": "645e01c02cf7bf3896100eed8315bdcb356c781350473de8010f145d36a697f6"
+  },
+  "assets/v65/coats/turtle-land-yellow.webp": {
+    "h5": "81a31b677f6df63f4213373eed30b85cf863ec7517b057da7c156a4635d1691b",
+    "wx": "32e0fb40f5f48f1a5d0c3d1aff912cd84d2a11b342ca28793dfce735e766e58a"
+  },
+  "assets/v65/coats/turtle-water-darkgreen.webp": {
+    "h5": "16bb37befdfbd6d37c5b6cb14ed7943909912eea8b872d0a47aa750c81a45d68",
+    "wx": "6743a60aea46a17f4807425abf1e580d5d1799026d27bfb49dd38c6d4a0bb8aa"
+  },
+  "assets/v65/coats/turtle-water-flame.webp": {
+    "h5": "351008657e79b9c470629ad6919d197d580c7f5dff6716c24edf71d05ad47ef7",
+    "wx": "2d8317e4300e50c75ae58592fb6543407c7b9bb137a7632f848c62826513884e"
+  },
+  "assets/v65/coats/turtle-water-map.webp": {
+    "h5": "dcb8173bb1b65161c521d053ef15524b041718724c085657607c1f45701bce11",
+    "wx": "93de9c5930c6ef20ba1a36eb6c42d4559982e4706450269a3c6a576e96974459"
+  },
+  "assets/v65/coats/turtle-water-melan.webp": {
+    "h5": "45b5b612a6545fb18160effef8eda1ddb692fb8491138acf8b548bbdccd97b6e",
+    "wx": "90322b7d3278bb32adaeb18e45436f25bf04c370c86e6043a676df56ae3133d6"
+  },
+  "assets/v65/coats/turtle-water-yellow.webp": {
+    "h5": "d23899eaa0dcbd866935d0a952b6797ace7ba727f5bcdef63cc9df089c7003ba",
+    "wx": "9243e464124f3bbe6a8ac57866c03c73d3872a497d1e61590ce764a96f1d86af"
+  },
+  "assets/v65/cover.webp": {
+    "h5": "51b4331fe5c9cc60baa1c4adda517ca00afb5a11f6132fc2380c33e31b25f9af",
+    "wx": "dfd25789f0740a49eaba8e649424812904b2d636c2f705b63d558b44802561e7"
+  },
+  "assets/v65/effects/blessing.webp": {
+    "h5": "b8f8ecc20ca7c2a26ebdf8e5ef8c1604e2a9e83ff1fc88d9423680203697338f",
+    "wx": "fcccad588256316d2b4399680a9524c515497dd9136793f01cf8893c4094ab23"
+  },
+  "assets/v65/effects/collect.webp": {
+    "h5": "77c9c00e4a7f029465bb1085ebbe07ccddf41d8086ba60f34f542a3a13b795aa",
+    "wx": "bc1a5643bd1484902bd243f43ca08cd687671726cad8a8b00ff95c0d50b9ad96"
+  },
+  "assets/v65/effects/sleep.webp": {
+    "h5": "bb7f84e27b1ea909d2ab6f4943a920d6dcf5fbfddb627babeadd3db34d1bd9a7",
+    "wx": "e5f92f405232c4ae17e2a5ab3c0194ccb74eacaece564db119cacd012e67b934"
+  },
+  "assets/v65/furniture.webp": {
+    "h5": "b8a258c85195679f7a3a105372e067c3066066986bc4161debf6a0c25edca74b",
+    "wx": "d939652c7a7ffa3a19d5ee87877cb8db320d064f5dfc4d99e789cd76fff08837"
+  },
+  "assets/v65/keepsakes.webp": {
+    "h5": "d5165f4e8830bf7e02d52cd475df03c8e9998b493ba53f7d319fbdc8492d9bcc",
+    "wx": "8d601ecca3b19453f8df7184735877da1eb9b6c26e5b75c550aa7172345ea11f"
+  },
+  "assets/v65/offerings.webp": {
+    "h5": "2f7756e7816db48ee5f756ef7a8b06264e9e848a80c75e895ae5b1fbc128634f",
+    "wx": "fb320ebcd58820d4f75b8ad608c4e7fb0e52d898bc114303d63c7e1f2bf7b364"
+  },
+  "assets/v65/outfits.webp": {
+    "h5": "03405d32d3da4f0af78a5e474ca35505f014b37a8430f979c44ff95a7ea77bff",
+    "wx": "443d5ccf823f29ffe389a4944411285916d5d31da364f6b6311ac4864b473ee0"
+  },
+  "assets/v65/park-spirit.webp": {
+    "h5": "f90dac6e025c4004b83024c5c211468283bf4831a45ce5b8e9ee8851c9da5de7",
+    "wx": "44b0286e8bdbc38c4ea7d60ae4fb467dcdffc5322a9722484bd646e2d21d2bfc"
+  },
+  "assets/v65/park.webp": {
+    "h5": "c9b2d3180fa5466f3758df2cb5d33c5d3828a24863d1fe621e11aa123410ac8f",
+    "wx": "ef456b25c3e06c9c0a2fc573adc9100da5d9c83f6769b5469e315a9cf64fef1e"
+  },
+  "assets/v65/pets/bird.webp": {
+    "h5": "e6ed44def4cffbfc804670e8958274da69751ba9a8d706befe2b8f1d9bf68048",
+    "wx": "be5a3cb43f1bc637ee24eb141434cb220462d1daaa85db07a1ec6f39d20892a6"
+  },
+  "assets/v65/pets/cat-outfit.webp": {
+    "h5": "4400ba7314dd01274e16cbe59882c76ca1d7971aa60143f5cb71306b647cb57a",
+    "wx": "a5cab0818eba1cfa6465993f35945e7836951811b765c2781e8208ba0d854917"
+  },
+  "assets/v65/pets/cat.webp": {
+    "h5": "893c8e773f0bcc11ba112f3f51ed3420e8bf69c456b3b166d1aba4267db8c981",
+    "wx": "c4d8a77fc0136d5afadad5799c9c5ad364cd2e53f238f4d1f748b6a1a39b702a"
+  },
+  "assets/v65/pets/chinchilla.webp": {
+    "h5": "7c8482bccce0d3187115f2cb65746a176e723d591a862c688b02ec672bfb8b31",
+    "wx": "ed56a04d88bf9e7f8fe67717c8a551ef7402920580fb7442410f5e8c9e203c5d"
+  },
+  "assets/v65/pets/dog.webp": {
+    "h5": "e84390a4653a4902141e1da838ff7669f31911bf9b09ac417bd65f467920ae9f",
+    "wx": "470984c8064728c48bbfe8398b6f05abb752cb722bfbfe4b74a44f21e1508abd"
+  },
+  "assets/v65/pets/ferret.webp": {
+    "h5": "a9f08f382773944d68bcb8ca92f01501fd87a27573d88d5ad2b1670d4a226700",
+    "wx": "1b65f67fe71fceef4699a14bcad6743674ab97ecac0dcab1d2d1a89e26077656"
+  },
+  "assets/v65/pets/guineapig.webp": {
+    "h5": "4ade12c9bf28d7354fa432852c7eec3792829e7fb798f3c102eee2754d0f4b27",
+    "wx": "fef0d6ba1b6618e1c3a8f8ad14a8b928f30b323bfc15289cded1e474b3b3e8fc"
+  },
+  "assets/v65/pets/hamster.webp": {
+    "h5": "9452140ddd3aa808daa3aef5a0e74540a83c9b527bf45648fb1126f7227d566b",
+    "wx": "4567008c3950f42b6c8d98643355756b76e36cc2e0d11528904baf8e3551dd58"
+  },
+  "assets/v65/pets/hedgehog.webp": {
+    "h5": "28577a614f82af9207a43db95fd028f48981d94a6dc5acd42f25addbdddcfb70",
+    "wx": "fb65800e6ca94195a4f42fe66da85f0531da90d01fc338ec06d47a8aad0b623f"
+  },
+  "assets/v65/pets/lizard.webp": {
+    "h5": "463100ce40aa9acfa3153c880947b7fad71052dc5241b375dee67ba522d28e92",
+    "wx": "94179192b4b964f9b48060efe93a71f3c7b8230a18ab57773fa3bab2ae5d1599"
+  },
+  "assets/v65/pets/rabbit.webp": {
+    "h5": "8c4109f48412fc4b1c9d8342247f7bfacfa71d1acbee66208b9d61f3d77bc551",
+    "wx": "53e3c271328e36a22f3c3af5091e5a7e7eedd751aae8d6cd08d38a35aa5a607b"
+  },
+  "assets/v65/pets/snake.webp": {
+    "h5": "c91c5aa153adcd801825ca1478ee03291d4f2a18a87a68e9ccb49000c0dcc772",
+    "wx": "5402358f4f76d518da69672a786a1a8a889c3bff2d3ff0cb94db0fe669bd40b2"
+  },
+  "assets/v65/pets/turtle.webp": {
+    "h5": "e9146383e6935e32cfe36056ba707a3fec73f819a3423827132597e96eef50da",
+    "wx": "90466274ed93611f3812ad48ffd78012f190b85fff3e0c5bfe0dc418ad872e82"
+  },
+  "assets/v65/photo-frame.webp": {
+    "h5": "3fb8018e84389b0fa9690c722bf7012190cee63640d09aa033207b7772168d62",
+    "wx": "54fd0b44caf3fdafbae22b1448c2de62d3c2e82a6cf4f9c8788f9512875d6ed7"
+  },
+  "assets/v65/pickups.webp": {
+    "h5": "4d2f6eec213842314836cb18c64d9f4187240ad1a037ba45320fd91b19e1b5ce",
+    "wx": "fba9bcfa3409228e1832c74c03e2ab90886650b6e09e4c434c1dbed1925442d8"
+  },
+  "assets/v65/room-actions.webp": {
+    "h5": "01318596cf22ff3f02f8c0961414df4c3acbaeff065b04623de8c7f79d222921",
+    "wx": "28055f48b8c701594ce45d63642e29282b0737200a653dbad47f02a13d24de39"
+  },
+  "assets/v65/room-spring.webp": {
+    "h5": "5df86fc135ee819fb89869ab1c3ae5c7b00d25ebc5024a6c4808b4865303ec5e",
+    "wx": "a48a1fa3d835b9158d9ee720b0fd43a36adb538d56ec3b9d68b2e664df2ebc50"
+  },
+  "assets/v65/shrine-exterior.webp": {
+    "h5": "ac2e45a846b901c17a68a3a8061b848c504aa85debff29bfc004a6a0dce345f0",
+    "wx": "5ee091b207e9aacf830d32a6c1e5a2b36fbb96d2d5418e73efb5b349b4fc2ab3"
+  },
+  "assets/v65/shrine-room.webp": {
+    "h5": "0173f094c1e2dbfe1d4593a8c97d68bb2d1bc024e002e776818c9502788f30cc",
+    "wx": "cb6d11bd7b32d3b5cbf554b36a96bad772d08c8c3115bcfbd1505d24158fb61e"
+  },
+  "assets/v65/stone-and-house.webp": {
+    "h5": "cc5da786400faf0c3c4a2d06d08d99fc6898e6517481e1a8e9cc96b0e21c75b7",
+    "wx": "9db8c3124f2061ccd7d39fc822eef8387e32b156b00e7a5353e7374ebb4fd1f0"
+  },
+  "assets/v65/stone-tiers.webp": {
+    "h5": "2e361843cb4ae4e600aab8c3e27f0e6a09bca5ad8f7dbde49062f61328886445",
+    "wx": "a602329a83da2582d884eeba7d8d342cc7bce28ca3a2fee3c17da39931953565"
+  }
+}

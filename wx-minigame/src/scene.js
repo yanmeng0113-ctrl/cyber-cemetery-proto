@@ -411,7 +411,16 @@ function createGameScene(canvas, state, audio) {
       wxAdapter.showToast('旧备份仅含照片路径，请在原机重新导出');
       return;
     }
-    if (saveSignature(imported) === saveSignature(state)) {
+    let identical = saveSignature(imported) === saveSignature(state);
+    if (!restore && !identical) {
+      // Exported photos contain image data; live saves use a device-local path.
+      // Compare the same portable representation before creating files/backups.
+      try {
+        const portable = parseSave(JSON.stringify(wxAdapter.portableSave(state)));
+        identical = saveSignature(imported) === saveSignature(portable);
+      } catch (_) { /* Unreadable local photos must not block a valid replacement. */ }
+    }
+    if (identical) {
       wxAdapter.showToast('这份存档与当前园子相同');
       return;
     }
@@ -1315,7 +1324,7 @@ function createGameScene(canvas, state, audio) {
 
   function roomAsset(img) {
     if (wxAdapter.isImageReady(img)) return true;
-    if (img && img._failed && img._retry) img._retry();
+    wxAdapter.retryImage(img);
     wxAdapter.showToast('素材正在加载，请稍后再试');
     return false;
   }
@@ -2016,7 +2025,7 @@ function createGameScene(canvas, state, audio) {
       addButton(inset, y, view.w - inset*2, 34, fitBanner(msg,view.w-inset*2), () => {
         if (error) { if (layoutDraft) closeLayout(true); else if (state.avatarChosen && state.checkin.last!==todayStr()) checkIn(false); else persist(); }
         if (artError) {
-          for (const img of wxAdapter.frameFailures) img._retry();
+          for (const img of wxAdapter.frameFailures) wxAdapter.retryImage(img);
         }
         if (wxAdapter.failedPackages.size) wxAdapter.loadSubpackages(refreshExtraImages, true);
         hintUntil = 0;

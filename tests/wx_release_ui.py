@@ -4,6 +4,8 @@ import sys, json, os
 from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 exec((here/'wx_play.py').read_text('utf8').split('with sync_playwright() as pw:')[0])
+# Expose the private WeakMap only inside the simulated module, never in the game package.
+sources['wx-adapter'] += "\nmodule.exports.simulateFailure = img => {const meta=imageInfo.get(img); meta.loaded=false;meta.failed=true;};"
 normal=shim
 report=[]
 def capture(label):
@@ -74,7 +76,7 @@ with sync_playwright() as pw:
         previous=saved()
         original=p.evaluate('save().inv')
         p.evaluate("""k=>{const a=moduleOf('wx-adapter'); const pic=a.loadImage('assets/v65/'+k+'.webp');
-           pic._loaded=false;pic._failed=true;tick(2)}""",key)
+           a.simulateFailure(pic);tick(2)}""",key)
         assert '画面加载失败 · 点击重试' in names(),names()
         if key=='furniture':
             capture('missing-furniture')

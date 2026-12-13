@@ -2,6 +2,8 @@
 import argparse, hashlib, html, json, math, re, subprocess
 from pathlib import Path
 import tempfile
+
+IMAGE_SUFFIXES = {'.webp', '.png', '.jpg', '.jpeg'}
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,10 +21,15 @@ issues=[]; warnings=[]; rows=[]; crop_rows=[]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def logical(p):
     rel=p.relative_to(ROOT/'wx-minigame').as_posix()
-    return re.sub(r'^subpackages/(coats|extras)/v65/', 'assets/v65/', rel)
+    rel = re.sub(r'^subpackages/(coats|extras)/v65/', 'assets/v65/', rel)
+    if p.suffix.lower() in IMAGE_SUFFIXES and (ROOT / Path(rel).with_suffix('.webp')).exists():
+        rel = str(Path(rel).with_suffix('.webp')).replace('\\', '/')
+    return rel
 wxfiles=[p for p in (ROOT/'wx-minigame').rglob('*') if p.is_file()]
 h5files=[p for p in (ROOT/'assets').rglob('*') if p.is_file()]
 images={}; audio=[]
+hash_file = ROOT/'tests/wx_media_hashes.json'
+media_hashes = json.loads(hash_file.read_text('utf8')) if hash_file.exists() else {}
 for surface,files in [('H5',h5files),('WX',wxfiles)]:
     for p in files:
         if p.suffix.lower() not in ['.webp','.png','.jpg','.jpeg','.mp3','.wav','.ogg']:continue
@@ -42,8 +49,18 @@ for surface,files in [('H5',h5files),('WX',wxfiles)]:
         except Exception as e:
             row['decode_ok']=False;row['error']=str(e);issues.append({'type':'decode','path':rel,'error':str(e)})
         if surface=='WX':
-            other=ROOT/logical(p);row['h5_peer']=str(other.relative_to(ROOT));row['same_as_h5']=other.exists() and sha(other)==row['sha256']
-            if not row['same_as_h5']:issues.append({'type':'h5_wx_difference','path':rel,'h5_peer':row['h5_peer']})
+            other=ROOT/logical(p);row['h5_peer']=other.relative_to(ROOT).as_posix();row['same_as_h5']=other.exists() and sha(other)==row['sha256']
+            if p.suffix.lower() in IMAGE_SUFFIXES:
+                proof = media_hashes.get(logical(p))
+                row['approved_media_hashes'] = bool(proof and proof.get('h5') == (sha(other) if other.exists() else None) and proof.get('wx') == row['sha256'])
+                peer = images.get(row['h5_peer']); native = images.get(rel)
+                row['same_dimensions'] = peer is not None and native is not None and peer.size == native.size
+                row['same_alpha'] = bool(row['same_dimensions'] and peer.getchannel('A').tobytes() == native.getchannel('A').tobytes())
+                # Approved byte hashes bind the separately reviewed native conversion;
+                # JPEG color pixels are lossy, while dimensions and alpha must agree.
+                if not (row['approved_media_hashes'] and row['same_dimensions'] and row['same_alpha']):
+                    issues.append({'type':'h5_wx_image_provenance','path':rel,'h5_peer':row['h5_peer']})
+            elif not row['same_as_h5']:issues.append({'type':'h5_wx_difference','path':rel,'h5_peer':row['h5_peer']})
         rows.append(row)
 
 # Read exact runtime constants without adding exports to production files.
@@ -68,16 +85,15 @@ console.log(JSON.stringify(result));
 metadata=json.loads(subprocess.check_output(['node','-e',node],cwd=ROOT,text=True,encoding='utf-8'))
 (OUT/'runtime-atlas-constants.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf-8')
 
+# Resolve exactly as the shipping adapter does, including native extensions.
+asset_logs=sorted({logical(p) for p in wxfiles if p.suffix.lower() in IMAGE_SUFFIXES})
+resolver="const a=require('./wx-minigame/src/wx-adapter');console.log(JSON.stringify(Object.fromEntries(JSON.parse(process.argv[1]).map(p=>[p,a.resolveAssetPath(p)]))))"
+resolved_paths=json.loads(subprocess.check_output(['node','-e',resolver,json.dumps(asset_logs)],cwd=ROOT,text=True,encoding='utf8'))
 def wx_path(log):
-    p=ROOT/'wx-minigame'/log
-    if not p.exists():
-        for package in ['extras','coats']:
-            candidate=ROOT/'wx-minigame'/'subpackages'/package/log.removeprefix('assets/')
-            if candidate.exists():return candidate.relative_to(ROOT).as_posix()
-    return p.relative_to(ROOT).as_posix()
+    return 'wx-minigame/'+resolved_paths.get(log, log)
 
-def slice_atlas(label,log,rects):
-    path=wx_path(log);im=images.get(path)
+def slice_atlas(label,log,rects,surface='WX'):
+    path=wx_path(log) if surface=='WX' else log;im=images.get(path)
     if im is None:issues.append({'type':'missing_atlas','label':label,'path':path});return
     for name,r in rects.items():
         x,y,w,h=r[:4];ok=x>=0 and y>=0 and w>0 and h>0 and x+w<=im.width and y+h<=im.height
@@ -90,7 +106,7 @@ def slice_atlas(label,log,rects):
             crop_rows.append((f'{label}/{name}',crop))
         slices.append(info)
 slices=[]
-slice_atlas('rabbit-rest','assets/v65/coats/rabbit-rest.webp',{color+'-'+pose:[i*96,j*96,96,96,74] for i,color in enumerate(['white','brown','gray']) for j,pose in enumerate(['lie','eat'])})
+slice_atlas('rabbit-rest','assets/v65/coats/rabbit-rest.webp',{color+'-'+pose:[i*96,j*96,96,96,74] for i,color in enumerate(['white','brown','gray']) for j,pose in enumerate(['lie','eat'])},surface='H5')
 for coat,rects in metadata['coats']['COATPACKS'].items():slice_atlas('coat:'+coat,'assets/v65/coats/'+coat+'.webp',rects)
 map_atlas={('coats','OUTR'):'outfits',('scene','PROPR'):'stone-and-house',('scene','FLAMER'):'candle',('furniture','BOWLR'):'bowl',('furniture','OFFR'):'offerings',('furniture','KEEPR'):'keepsakes',('furniture','FRAMER'):'photo-frame',('furniture','FURNR'):'furniture',('pet-renderer','CATR'):'pets/cat',('pet-renderer','DOGR'):'pets/dog',('pet-renderer','BIRDR'):'pets/bird',('park-world','ITEMR'):'pickups',('park-world','BLOBR'):'park-spirit'}
 for (module,key),name in map_atlas.items():slice_atlas(key,'assets/v65/'+name+'.webp',metadata[module][key])
@@ -99,10 +115,10 @@ for avatar in ['a1','a2','a3','a4']:slice_atlas('avatar:'+avatar,'assets/v65/ava
 for key,sh in metadata['effects']['FXSHEETS'].items():
     name={'blessing':'blessing','sleep':'sleep','collectBurst':'collect'}[key]
     slice_atlas('fx:'+key,'assets/v65/effects/'+name+'.webp',{str(i):[i*sh['fw'],0,sh['fw'],sh['fh']] for i in range(sh['n'])})
-for species,pack in metadata['browser']['NEW_PACKS'].items():slice_atlas('base:'+species,pack['path'],pack['rects'])
-slice_atlas('legacy','assets/v65/pets/legacy.webp',metadata['browser']['R2'])
-slice_atlas('photo-cat','assets/v65/pets/photo-cat.webp',metadata['browser']['PCATR'])
-slice_atlas('photo-cat-walk','assets/v65/pets/photo-cat-walk.webp',{str(i):[i*126,0,126,96] for i in range(8)})
+for species,pack in metadata['browser']['NEW_PACKS'].items():slice_atlas('base:'+species,pack['path'],pack['rects'],surface='H5')
+slice_atlas('legacy','assets/v65/pets/legacy.webp',metadata['browser']['R2'],surface='H5')
+slice_atlas('photo-cat','assets/v65/pets/photo-cat.webp',metadata['browser']['PCATR'],surface='H5')
+slice_atlas('photo-cat-walk','assets/v65/pets/photo-cat-walk.webp',{str(i):[i*126,0,126,96] for i in range(8)},surface='H5')
 slice_atlas('cat-outfit','assets/v65/pets/cat-outfit.webp',metadata['pet-renderer']['CATR'])
 # Stone tiers are dynamically sliced into five equal horizontal cells in scene.js.
 path=wx_path('assets/v65/stone-tiers.webp')
@@ -139,7 +155,7 @@ def file_sizes(files):
     return {'total_bytes':sum(p.stat().st_size for p in files),'main_bytes':sum(p.stat().st_size for p in files if not any(p.relative_to(ROOT/'wx-minigame').as_posix().startswith(pkg['root']) for pkg in packages)),'subpackages':{pkg['name']:sum(p.stat().st_size for p in files if p.relative_to(ROOT/'wx-minigame').as_posix().startswith(pkg['root'])) for pkg in packages}}
 excluded=[p for p in wxfiles if p.relative_to(ROOT/'wx-minigame').as_posix() in ignored]
 size={'scope':'Source-file bytes before compilation; after_config_ignore applies configured file exclusions only. Official developer-tool upload sizes may differ.','source_files':file_sizes(wxfiles),'after_config_ignore':file_sizes([p for p in wxfiles if p not in excluded]),'excluded_files':[p.relative_to(ROOT/'wx-minigame').as_posix() for p in excluded]}
-report={'scope':'Offline decode, byte comparison, runtime rectangle bounds and nontransparent content; thumbnails require human visual review; no real-device rendering or listening claimed.','counts':{'h5_media':sum(r['surface']=='H5' for r in rows),'wx_media':sum(r['surface']=='WX' for r in rows),'coat_atlases':len(metadata['coats']['COATPACKS']),'slices':len(slices)},'package_size':size,'issues':issues,'warnings':warnings,'unreferenced_candidates':unref,'assets':rows,'slices':slices,'gallery_pages':asset_pages+coat_pages+other_pages}
+report={'scope':'Offline decode, approved H5/native hash provenance, dimensions/alpha, audio byte comparison, runtime rectangle bounds and nontransparent content; thumbnails require human visual review; no real-device rendering or listening claimed.','counts':{'h5_media':sum(r['surface']=='H5' for r in rows),'wx_media':sum(r['surface']=='WX' for r in rows),'coat_atlases':len(metadata['coats']['COATPACKS']),'slices':len(slices)},'package_size':size,'issues':issues,'warnings':warnings,'unreferenced_candidates':unref,'assets':rows,'slices':slices,'gallery_pages':asset_pages+coat_pages+other_pages}
 (OUT/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 page='<meta charset="utf-8"><title>星星小园素材审核</title><style>body{background:#f8faf7;font:16px sans-serif;margin:24px}img{max-width:100%;display:block;margin-bottom:30px}pre{white-space:pre-wrap}</style><h1>星星小园素材审核</h1><p>原始图集按文件切片展示。头像原图中分散在相邻行的帽沿已在游戏绘制时拼合，实际效果见 avatar-poses.png。</p><pre>'+html.escape(json.dumps({k:report[k] for k in ['counts','package_size','issues','warnings','unreferenced_candidates']},ensure_ascii=False,indent=2))+'</pre>'
 for name in [fn for fn in ['coat-before-after-01.jpg','coat-before-after-02.jpg','../after/avatar-poses.png'] if (OUT/fn).exists()]+report['gallery_pages']:page+=f'<h2>{name}</h2><a href="{name}"><img loading="lazy" src="{name}"></a>'

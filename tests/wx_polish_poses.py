@@ -66,9 +66,9 @@ with sync_playwright() as pw:
  r.drawHousePetInRoom(ctx,pet,soul,now,polishAssets);
  ctx.drawImage=draw;
  f.drawNearProps(ctx,pet,soul,now,polishAssets,plan);
- const body=calls.find(v=>v.src.includes('/coats/'+coat+'.webp'));
+ const body=calls.find(v=>v.src.endsWith('/'+a.resolveAssetPath('assets/v65/coats/'+coat+'.webp')));
  const expected=c.COATPACKS[coat][pose].slice(0,4);
- const hat=calls.find(v=>v.src.endsWith('/outfits.webp')&&v.rect.every((x,i)=>x===c.OUTR.hat[i]));
+ const hat=calls.find(v=>v.src.endsWith('/'+a.resolveAssetPath('assets/v65/outfits.webp'))&&v.rect.every((x,i)=>x===c.OUTR.hat[i]));
  const cv=document.createElement('canvas');cv.width=360;cv.height=240;
  const x=Math.max(0,Math.min(520,soul.x-170)),y=Math.max(0,Math.min(640,soul.y-180));
  cv.getContext('2d').drawImage(canvas,x,y,360,240,0,0,360,240);

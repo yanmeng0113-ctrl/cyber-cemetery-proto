@@ -43,12 +43,27 @@ const EXTRA_FILE_MAP = {
   'assets/v65/music.mp3': 'subpackages/extras/v65/music.mp3',
 };
 
-function resolveAssetPath(rawPath) {
+function packagePath(rawPath) {
   if (EXTRA_FILE_MAP[rawPath]) return EXTRA_FILE_MAP[rawPath];
   if (rawPath.startsWith('assets/v65/coats/')) {
     return rawPath.replace('assets/v65/coats/', 'subpackages/coats/v65/coats/');
   }
   return rawPath;
+}
+
+// H5 和小游戏共用逻辑名称，微信只从包内直接读 JPG 与 PNG。
+function resolveAssetPath(rawPath) {
+  const p = packagePath(rawPath);
+  if (!(p.startsWith('assets/') || p.startsWith('subpackages/')) || !p.endsWith('.webp')) return p;
+  const jpg = /\/(cover|park|room-spring|shrine-room)\.webp$/.test(p);
+  return p.slice(0,-5) + (jpg ? '.jpg' : '.png');
+}
+
+// 原生 Image 只使用 onload、onerror 和 src，避免依赖宿主对象的自定义属性。
+const imageInfo = new WeakMap();
+function retryImage(img) {
+  const info = img && imageInfo.get(img);
+  if (info && info.failed) info.retry();
 }
 
 function getViewport() {
@@ -92,6 +107,7 @@ function createOffscreenCanvas(w, h) {
 }
 
 function loadImage(rawPath, onLoad) {
+  installMediaRecovery();
   const resolved = resolveAssetPath(rawPath);
   // Only the currently visible swatches and a few recently worn coats need decoded textures.
   if (resolved.startsWith('subpackages/coats/') || isLocalPhoto(resolved)) {
@@ -105,19 +121,17 @@ function loadImage(rawPath, onLoad) {
   }
   if (imageCache.has(resolved)) {
     const cached = imageCache.get(resolved);
-    if (cached._loaded && onLoad) onLoad(cached);
+    if (imageInfo.get(cached).loaded && onLoad) onLoad(cached);
     return cached;
   }
   const img = hasWx ? wx.createImage() : {};
-  img._path = resolved;
-  img._loaded = false;
-  img._failed = false;
-  img._retries = 0;
+  const meta = { path:resolved, loaded:false, failed:false, retries:0 };
+  imageInfo.set(img, meta);
   let timer, generation = 0;
   function request() {
     const seq = ++generation;
     clearTimeout(timer);
-    img._failed = img._loaded = false;
+    meta.failed = meta.loaded = false;
     const done = () => {
       if (seq !== generation) return false;
       generation++;
@@ -126,22 +140,22 @@ function loadImage(rawPath, onLoad) {
     };
     img.onload = () => {
       if (!done()) return;
-      img._loaded = true;
+      meta.loaded = true;
       if (onLoad) onLoad(img);
     };
     img.onerror = () => {
       if (!done()) return;
-      if (img._retries < 2 && imageCache.get(resolved)===img) {
-        timer = setTimeout(request, 250 * ++img._retries);
-      } else img._failed = true;
+      if (meta.retries < 2 && imageCache.get(resolved)===img) {
+        timer = setTimeout(request, 250 * ++meta.retries);
+      } else meta.failed = true;
     };
     // 某些解码失败没有回调。留给用户一次主动重试，不让旧计时器重写新状态。
-    timer = setTimeout(() => { if (done()) img._failed = true; }, 12000);
+    timer = setTimeout(() => { if (done()) meta.failed = true; }, 12000);
     try { img.src = resolved; } catch (_) { img.onerror(); }
   }
-  img._retry = () => {
-    if (!img._failed) return;
-    img._retries = 0;
+  meta.retry = () => {
+    if (!meta.failed) return;
+    meta.retries = 0;
     request();
   };
   imageCache.set(resolved, img);
@@ -150,13 +164,59 @@ function loadImage(rawPath, onLoad) {
 }
 
 function isImageReady(img) {
-  if (img && img._failed && !isLocalPhoto(img._path)) frameFailures.add(img);
-  return !!(img && img._loaded && img.width > 0 && img.height > 0);
+  const meta = img && imageInfo.get(img);
+  if (meta && meta.failed && !isLocalPhoto(meta.path)) frameFailures.add(img);
+  return !!(meta && meta.loaded && img.width > 0 && img.height > 0);
 }
 
 const frameFailures = new Set();
 const inFlight = new Map();
+let mediaRecoveryInstalled = false;
+let mediaRecoveryLastAt = -Infinity;
+let mediaRecoveryTimer;
+let mediaRecoveryOnEachLoaded;
+
+// A failed initial attempt has one automatic retry. Afterwards, only a real
+// foreground/online event or the existing manual button may start another pass.
+// Deduplication and a shared cooldown also bound bursts of lifecycle events.
+function installMediaRecovery() {
+  if (!hasWx || mediaRecoveryInstalled) return;
+  mediaRecoveryInstalled = true;
+  const recover = () => {
+    const failedImages = [];
+    for (const img of imageCache.values()) {
+      const meta = imageInfo.get(img);
+      if (meta && meta.failed && !isLocalPhoto(meta.path)) failedImages.push(img);
+    }
+    const needsPackages = [...failedPackages].some(name => !inFlight.has(name));
+    if (!needsPackages && !failedImages.length) return;
+    const now = Date.now();
+    const wait = 3000 - (now - mediaRecoveryLastAt);
+    if (wait > 0) {
+      // Keep a single trailing request: a real online signal just after a
+      // failed foreground pass must survive the shared event cooldown.
+      if (!mediaRecoveryTimer) mediaRecoveryTimer = setTimeout(() => {
+        mediaRecoveryTimer = undefined;
+        recover();
+      }, wait);
+      return;
+    }
+    clearTimeout(mediaRecoveryTimer);
+    mediaRecoveryTimer = undefined;
+    mediaRecoveryLastAt = now;
+    failedImages.forEach(retryImage);
+    if (failedPackages.size) loadSubpackages(mediaRecoveryOnEachLoaded, true);
+  };
+  try { if (typeof wx.onShow === 'function') wx.onShow(recover); } catch (_) {}
+  try {
+    if (typeof wx.onNetworkStatusChange === 'function') {
+      wx.onNetworkStatusChange(status => { if (status && status.isConnected) recover(); });
+    }
+  } catch (_) {}
+}
 function loadSubpackages(onEachLoaded, retry = false, only = '') {
+  if (typeof onEachLoaded === 'function') mediaRecoveryOnEachLoaded = onEachLoaded;
+  installMediaRecovery();
   if (!hasWx || typeof wx.loadSubpackage !== 'function') {
     subpackageState.extras = subpackageState.coats = true;
     if (onEachLoaded) onEachLoaded('all');
@@ -176,7 +236,7 @@ function loadSubpackages(onEachLoaded, retry = false, only = '') {
         subpackageState[name] = true;
         failedPackages.delete(name);
         for (const [k, v] of imageCache) {
-          if (v._failed && k.startsWith('subpackages/'+name+'/')) v._retry();
+          if (k.startsWith('subpackages/'+name+'/')) retryImage(v);
         }
         if (onEachLoaded) onEachLoaded(name);
       } else {
@@ -648,6 +708,7 @@ module.exports = {
   createOffscreenCanvas,
   loadImage,
   isImageReady,
+  retryImage,
   loadSubpackages,
   readSave,
   writeSave,

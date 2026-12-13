@@ -37,7 +37,7 @@ shim = r"""
      if(!main){main=c;c.style.width=w+'px';c.style.height=h+'px';document.body.appendChild(c);
        const ctx=c.getContext('2d'), fill=ctx.fillText.bind(ctx),draw=ctx.drawImage.bind(ctx);
        ctx.fillText=(...a)=>{const m=ctx.getTransform();texts.push([String(a[0]),(a[1]*m.a+m.e)/2,(a[2]*m.d+m.f)/2]);fill(...a)};
-       ctx.drawImage=(img,...a)=>{if(a.length===8&&(a[0]<0||a[1]<0||a[0]+a[2]>img.width+0.01||a[1]+a[3]>img.height+0.01))errors.push('crop '+img._path+' '+a);draw(img,...a)};
+       ctx.drawImage=(img,...a)=>{if(a.length===8&&(a[0]<0||a[1]<0||a[0]+a[2]>img.width+0.01||a[1]+a[3]>img.height+0.01))errors.push('crop '+img.src+' '+a);draw(img,...a)};
      }
      c.toTempFilePath=o=>{files['tmp.jpg']=c.toDataURL('image/jpeg',.85).split(',')[1];o.success({tempFilePath:'tmp.jpg'})};return c},
    createImage:()=>{const i=new Image();q.push(i);const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
@@ -51,7 +51,7 @@ shim = r"""
    onKeyboardConfirm:f=>listeners.kc=f,onKeyboardComplete:f=>listeners.ke=f,offKeyboardConfirm(){},offKeyboardComplete(){},
    hideKeyboard(){},showKeyboard:o=>listeners.kc({value:val.slice(0,o.maxLength)}),
    env:{USER_DATA_PATH:'wxfile://usr'},
-   chooseMedia:o=>o.success({tempFiles:[{tempFilePath:'assets/v65/cover.webp'}]}),
+   chooseMedia:o=>o.success({tempFiles:[{tempFilePath:'assets/v65/cover.jpg'}]}),
    getFileSystemManager:()=>({writeFileSync(k,v){if(window.noSpace)throw Error('full');files[k]=v},
     readFileSync(k){if(!files[k])throw Error('missing');return files[k]},saveFileSync(a,b){files[b]=files[a];return b},
     unlinkSync(k){delete files[k]}}),

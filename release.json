@@ -1,14 +1,14 @@
 {
   "version": "0.66.7",
-  "build_id": "2026-12-13-room-and-touch-polish",
-  "base_commit": "b234d426e5e970f23acca80f1952e2864ee8a9d4",
+  "build_id": "2026-12-13-device-recovery-02",
+  "base_commit": "b388b2d68410c8205e06d3c1ba84ecc5b73a1fd9",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "7d71532e0c9a3e9624c504f07ff2a845720e5aaa844e8b7cf0f9b71b756866f5",
+    "index.html": "8f0804434ebacdbcc2b41695096bd61c03797d82d0c26e26c2e47ec3de6fc34b",
     "wx-minigame/game.js": "3598779d82cf3bac4205dd20c3701d5e292e2e3a4fb711c53ee8dc52f6d2f56f",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
-    "wx-minigame/src/scene.js": "4cb96ee95187f7926bbdbecddf5b9a9637b252250483f6da83b66398f4860f08",
-    "wx-minigame/src/wx-adapter.js": "1f02849e00f2424eb52b3e7aa2ca131e1905eaabd3809e9a28a38ce7f7154586",
+    "wx-minigame/src/scene.js": "2bdba3462eac12d696a397993f009e8c920e9e1e1b6c19a1d7a12a7251335f1d",
+    "wx-minigame/src/wx-adapter.js": "9673d8be2b43ec976c3e4716b62353bd632fff544a52c5a2afbf5e199ac43620",
     "wx-minigame/src/state.js": "d6efa762c81335de8af35f3fb4b45a3b3bb1da3355c29306fe9b6edc3ea64a3a",
     "wx-minigame/src/coats.js": "1229fe2b22a19e34d083ade78f6c673e8e0e437a025336f575a752d07cc19f64",
     "wx-minigame/src/pet-renderer.js": "5bc327aaf4ea7eaeb782f4ea2fe6d61a61974af90084947defe916ffdc9e78f1"

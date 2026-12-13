@@ -108,7 +108,7 @@ store[mainKey]=JSON.stringify(gs);
         assert len([d for d in data['draws'] if d['id'].startswith('keep:')])==3
         assert all(any(d['id']==k for d in data['draws']) for k in ['bowl','water','decor_tree','decor_lamp',*owner['furnish'].values()])
         assert data['pet'], 'No real pet sprite was drawn'
-        assert any('/'+sp+'-' in v or '/'+sp+'.webp' in v for v in data['pet']), (sp,data['pet'])
+        assert any('/'+sp+'-' in v or '/'+sp+ext in v for ext in ('.webp','.png','.jpg') for v in data['pet']), (sp,data['pet'])
         # Save is a generated fixture, captured for reproducibility.
         (out/(name+'-fixture.json')).write_text(json.dumps(data['save'],ensure_ascii=False,indent=2),'utf8')
         bounded=[d for d in data['draws'] if d['id'] and d['id']!='room']

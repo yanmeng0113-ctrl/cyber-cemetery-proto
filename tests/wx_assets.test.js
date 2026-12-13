@@ -20,13 +20,23 @@ test('every WeChat runtime asset survives package exclusions and matches its H5 
  const game=JSON.parse(fs.readFileSync(path.join(wxRoot,'game.json'),'utf8'));
  const ignored=new Set(project.packOptions.ignore.filter(rule=>rule.type==='file').map(rule=>rule.value));
  const source=[fs.readFileSync(path.join(wxRoot,'game.js'),'utf8'),...fs.readdirSync(path.join(wxRoot,'src')).filter(name=>name.endsWith('.js')).map(name=>fs.readFileSync(path.join(wxRoot,'src',name),'utf8'))].join('\n');
- const assets=new Set([...literalAssets(source),...coatAssets]);
+ // WeChat filters WebP at pack time. Pin the native and web encodings of each approved image.
+ const pairs=require('./wx_media_hashes.json');
+ const hash=buffer=>require('node:crypto').createHash('sha256').update(buffer).digest('hex');
+ const assets=new Set([...literalAssets(source),...coatAssets,...Object.keys(pairs)]);
+ assert.equal(Object.keys(pairs).length,186);
+ const physical=new Set();
  for(const asset of assets){
   const packaged=resolveAssetPath(asset);
   assert.ok(!ignored.has(packaged),'runtime asset is excluded: '+packaged);
   if(packaged.startsWith('subpackages/'))assert.ok(game.subpackages.some(pkg=>packaged.startsWith(pkg.root)),'undeclared subpackage: '+packaged);
   assert.ok(fs.existsSync(path.join(wxRoot,packaged)),packaged);
-  assert.deepEqual(fs.readFileSync(path.join(wxRoot,packaged)),fs.readFileSync(path.join(root,asset)),asset);
+  const mobile=fs.readFileSync(path.join(wxRoot,packaged)),web=fs.readFileSync(path.join(root,asset));
+  if(!asset.endsWith('.webp')){assert.deepEqual(mobile,web,asset);continue;}
+  assert.match(packaged,/\.(png|jpg)$/);
+  assert.ok(!physical.has(packaged),packaged);
+  physical.add(packaged);
+  assert.deepEqual({h5:hash(web),wx:hash(mobile)},pairs[asset],asset);
  }
  for(const pkg of game.subpackages)assert.ok(fs.existsSync(path.join(wxRoot,pkg.root,'game.js')),'missing subpackage entry: '+pkg.name);
 });
