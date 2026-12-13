@@ -6,6 +6,7 @@
 const SAVE_KEY = 'star_garden_wx_save_v1';
 const BACKUP_KEY = 'star_garden_wx_backup_v1';
 const RESTORE_KEY = 'star_garden_wx_before_import_v1';
+const CORRUPT_KEY = 'star_garden_wx_corrupt_v1';
 const PHOTO_SAVED_EDGE = 480;
 
 const hasWx = typeof wx !== 'undefined';
@@ -16,6 +17,7 @@ let photoSerial = 0;
 const failedPackages = new Set();
 let blockedSave = false;
 let backupInUse = false;
+let corruptPrimary = false;
 let saveFailed = false;
 let loadedPrimary;
 let emptyStoreLoaded = false;
@@ -281,6 +283,7 @@ function readSave() {
   emptyStoreLoaded = false;
   blockedSave = true;
   backupInUse = false;
+  corruptPrimary = false;
   let invalid = false;
   try {
     const primary = wx.getStorageSync(SAVE_KEY);
@@ -291,7 +294,7 @@ function readSave() {
       if (raw === '' || raw == null) continue;
       let data;
       try { data = decodeStored(raw); }
-      catch (_) { invalid = true; continue; }
+      catch (_) { invalid = true; if (key === SAVE_KEY) corruptPrimary = true; continue; }
       loadedPrimary = baseline;
       stateBaselines.set(data, baseline);
       backupInUse = key !== SAVE_KEY;
@@ -326,6 +329,20 @@ function byteCount(text) {
   return bytes;
 }
 
+function preserveCorruptPrimary(raw) {
+  if (!corruptPrimary || raw === '' || raw == null) return;
+  try {
+    // Keep the exact string (or legacy stored object), independently of the good
+    // recovery/import snapshots. A failed quarantine must never replace primary.
+    if (storedFingerprint(wx.getStorageSync(CORRUPT_KEY)) !== storedFingerprint(raw)) {
+      wx.setStorageSync(CORRUPT_KEY, raw);
+    }
+  } catch (error) {
+    if (!saveFailed) showToast('原存档暂未能留存，已暂停覆盖。请导出备份并检查本机空间后重试');
+    throw error;
+  }
+}
+
 // Keep a distinct pre-import snapshot. A routine save must never rotate it away.
 function writeSave(stateObj, beforeImport = null) {
   if (!hasWx) { saveFailed = true; return false; }
@@ -357,6 +374,7 @@ function writeSave(stateObj, beforeImport = null) {
     // Check before touching either backup. Re-reading another session must not
     // authorize an older state object to replace the newer primary.
     if (storedFingerprint(prev) !== expected) throw Error('Save changed');
+    preserveCorruptPrimary(prev);
     const pendingKey = beforeImport ? RESTORE_KEY : BACKUP_KEY;
     const previousSnapshot = beforeImport ? wx.getStorageSync(pendingKey) : null;
     if (beforeImport) {
@@ -375,7 +393,7 @@ function writeSave(stateObj, beforeImport = null) {
     emptyStoreLoaded = false;
     stateBaselines.set(stateObj, raw);
     if (beforeImport) stateBaselines.set(beforeImport, raw);
-    backupInUse = blockedSave = saveFailed = false;
+    backupInUse = corruptPrimary = blockedSave = saveFailed = false;
     return true;
   } catch (_) {
     saveFailed = true;

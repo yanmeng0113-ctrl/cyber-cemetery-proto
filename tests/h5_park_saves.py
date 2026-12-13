@@ -55,6 +55,7 @@ SCENARIO = """kind => {
     const plot = allocPlot(), item = {x:player.x,y:player.y,type:'flower',emoji:'🌸',born:Date.now()};
     const blob = {id:'trial',x:player.x,y:player.y,state:'drift',t:0,motes:[],wait:10};
     pickups = [item]; blobs = [blob]; blob.tx=blob.x; blob.ty=blob.y;
+    syncParkWorld(); // The fixture's runtime entities must match its persisted queue.
     if(!save()) throw Error('cannot seed');
     const stored = localStorage.getItem(SAVE_KEY);
     const old = JSON.stringify(S);

@@ -159,7 +159,7 @@ run('conversion cold-start resumes a memorial without replaying or granting agai
 run('blob no-drop and three-drop cap survive failure/retry',()=>{
   for (const capped of [false,true]) {
     const e=boot(),eco=e.t.ecosystem,blob=eco.blobs[0];near(e,blob);
-    if(capped)e.state.blobDrops=3;
+    if(capped){e.state.blobDrops=3;e.state.blobSpawned=5;} // Three completed, two still active.
     const before=clone(e.state),beforeWorld=world(e),random=Math.random;
     Math.random=()=>0.99;failKey=SAVE;
     try {

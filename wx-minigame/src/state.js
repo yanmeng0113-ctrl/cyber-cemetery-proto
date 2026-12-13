@@ -2,6 +2,8 @@
  * 《星星小园》微信小游戏核心状态与世界数据
  */
 
+const ParkState = require('./park-state');
+
 const WORLD = { w: 4800, h: 3200, riverY: 1088, riverH: 960 };
 const BRIDGE = { x0: 2400, x1: 3360 };
 const POND = { x0: 2200, y0: 2140, x1: 3650, y1: 2900 };
@@ -242,6 +244,7 @@ function validateSave(obj) {
   if (clean.wishHouseDate === undefined) clean.wishHouseDate = clean.incenseDate;
   delete clean.incenseDate;
   for (const key of ['creditDate','pickDate','wishHouseDate','lastGiftDate','blobDate','lastGuardDate']) clean[key] = normalizeDay(clean[key]);
+  ParkState.normalize(clean);
   const checkin = record(clean.checkin);
   clean.checkin = { total: safeNonNegInt(checkin.total), last: normalizeDay(checkin.last) };
   clean.avatar = ['a1', 'a2', 'a3', 'a4'].includes(clean.avatar) ? clean.avatar : 'a1';

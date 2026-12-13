@@ -7,7 +7,7 @@ const { isMine } = require('./state');
 const PLAYER_MS = [
   { n: 5, label: '鲜花×3 · 星灯×3', reward: { flower: 3, starLamp: 3 } },
   { n: 15, label: '玩具×1', reward: { toy: 1 } },
-  { n: 30, label: '纪念围巾×1', reward: { clothes: 1 } },
+  { n: 30, label: '衣服×1（配饰可重复使用）', reward: { clothes: 1 } },
   { n: 50, label: '星灯×5 · 称号「常来看看的人」', reward: { starLamp: 5 }, title: '常来看看的人' },
   { n: 100, label: '衣服×2', reward: { clothes: 2 } },
   { n: 200, label: '玩具×2', reward: { toy: 2 } },

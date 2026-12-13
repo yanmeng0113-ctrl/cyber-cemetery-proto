@@ -129,7 +129,7 @@ with sync_playwright() as pw:
           tap(w/2-.066*iw,t+ih*.25);
         }""",[w,h,top,bottom])
         assert any(t.startswith('伙伴6 ·') for t in names()),names()
-        click('祝福');click('平平安安');click('全园点灯')
+        click('祝福');click('愿你安宁');click('全园点灯')
         assert p.evaluate("save().pets[5].counts.wish===1 && save().pets[5].counts.bless===1 && save().pets[0].counts.wish===0 && save().pets.every(p=>p.counts.incense===1)")
         capture(str(w)+'-lit')
         p.close(); report.append('full garden + name search + shelf '+str(w))

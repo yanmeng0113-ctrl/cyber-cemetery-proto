@@ -56,7 +56,7 @@ const {
   saveSignature,
   describeSave,
 } = require('./state');
-const { clamp, buildPath } = require('./pathfinding');
+const { clamp, buildPath, landPoint, isClear } = require('./pathfinding');
 
 const PLAYR = {
   down_0: [0, 0, 45, 64, 58], down_1: [45, 0, 44, 64, 58], down_2: [89, 0, 45, 64, 58], down_3: [134, 0, 45, 64, 58],
@@ -176,7 +176,7 @@ function createGameScene(canvas, state, audio) {
     cancelRoute();
     selectedPet = selectedPlot = null;
     guide = false;
-    player.destQ = buildPath(player.x, player.y, x, y);
+    player.destQ = buildPath(player.x, player.y, x, y, state.pets);
   }
   function goToWish() {
     route(WISH_HOUSE.x, WISH_HOUSE.y + 76);
@@ -478,7 +478,17 @@ function createGameScene(canvas, state, audio) {
     }
 
     ecosystem.update(dt, player);
+    const safe=landPoint(player.x,player.y,state.pets);
+    if (safe.x!==player.x || safe.y!==player.y) {
+      const target=player.destQ.at(-1);
+      player.x=safe.x;player.y=safe.y;
+      player.destQ=target?buildPath(safe.x,safe.y,target.x,target.y,state.pets):[];
+    }
 
+    if (player.destQ.length && !isClear(player,player.destQ[0],state.pets)) {
+      const goal=player.destQ.at(-1);
+      player.destQ=buildPath(player.x,player.y,goal.x,goal.y,state.pets);
+    }
     if (player.destQ.length > 0) {
       const target = player.destQ[0];
       const dx = target.x - player.x;
@@ -1362,6 +1372,15 @@ function createGameScene(canvas, state, audio) {
     wxAdapter.showToast(counted?(kind==='play'?'陪它玩了一会儿':'送出一份心愿'):'今天已记满 3 次，还可以继续陪伴');
   }
 
+  function wishOptions(pet) {
+    return pet && pet.status === 'memorial'
+      ? ['想你了','愿你安宁','愿你有光','谢谢陪伴']
+      : ['健健康康','平平安安','长命百岁','天天开心'];
+  }
+  function wishMessage(pet,wish) {
+    return pet.status === 'memorial' ? '对'+pet.name+'说：「'+wish+'」' : '愿'+pet.name+wish;
+  }
+
   function drawDetail() {
     const {type,pet}=detail;
     const tier=type==='tier', blessing=type==='blessing';
@@ -1376,13 +1395,14 @@ function createGameScene(canvas, state, audio) {
         if (locked) {wxAdapter.showToast('签到满 '+TIER_REQ[i]+' 天解锁');return;}
         if (commitAction(()=>{pet.stoneTier=i;})) dismiss();
       }};
-    }):blessing?['健健康康','平平安安','长命百岁','天天开心'].map(wish=>({label:wish,click:()=>{
+    }):blessing?wishOptions(pet).map(wish=>({label:wish,click:()=>{
+      if (!wishOptions(pet).includes(wish)) return;
       if (pet.lastWishDate===todayStr()) {dismiss();return;}
       if (!commitAction(()=>{
         pet.lastWishDate=todayStr();pet.blessWish=wish;
         pet.counts.bless++;pet.counts.wish++;grantCredit(state,1);
       })) return;
-      dismiss();wxAdapter.showToast('愿'+pet.name+wish);
+      dismiss();wxAdapter.showToast(wishMessage(pet,wish));
     }})):[
       {label:'陪它玩',click:()=>care(pet,'play')},
       {label:'心愿祝福',click:()=>care(pet,'pray')},
@@ -1587,7 +1607,7 @@ function createGameScene(canvas, state, audio) {
         const curIdx = OUTFIT_LIST.indexOf(pet.outfit || '');
         const nextOutfit = OUTFIT_LIST[(curIdx + 1) % OUTFIT_LIST.length];
         if (!commitAction(()=>{pet.outfit=nextOutfit;})) return;
-        wxAdapter.showToast(nextOutfit ? `已戴上：${nextOutfit}` : '已取下配饰');
+        wxAdapter.showToast(nextOutfit ? `已戴上：${nextOutfit}（可重复使用）` : '已取下配饰');
       }, {
         caption: '配饰', drawIcon: (c, cx, cy, s, col) => icons.drawBowIcon(c, cx, cy, s, col),
       });

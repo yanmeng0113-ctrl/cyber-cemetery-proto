@@ -317,3 +317,72 @@ test('a failed empty-store bootstrap can retry once all three reads succeed', ()
   assert.equal(adapter.writeSave(first), true);
   assert.equal(disk().playerTotal, 1);
 });
+
+const CORRUPT = 'star_garden_wx_corrupt_v1';
+for (const damaged of ['  {broken exact bytes\n', { pets: [null], latestUnrecoverableField: 'keep me' }]) {
+  test('automatic fallback isolates the original primary independently of both valid snapshots: ' + typeof damaged, () => {
+    store.set(MAIN, structuredClone(damaged));
+    const backup = rawGarden(7), restore = rawGarden(3);
+    store.set(BACKUP, backup); store.set(RESTORE, restore);
+    const recovered = adapter.readSave(); recovered.playerTotal = 8;
+    assert.equal(adapter.writeSave(recovered), true);
+    assert.deepEqual(store.get(CORRUPT), damaged);
+    assert.equal(store.get(BACKUP), backup);
+    assert.equal(store.get(RESTORE), restore);
+    assert(writes.indexOf(CORRUPT) < writes.indexOf(MAIN));
+    recovered.playerTotal = 9;
+    assert.equal(adapter.writeSave(recovered), true);
+    assert.deepEqual(store.get(CORRUPT), damaged, 'routine saves never rotate away the isolated original');
+  });
+}
+
+for (const fault of ['read', 'write']) {
+  test('failed corrupt-primary isolation ' + fault + ' blocks recovery and import writes and safely retries', () => {
+    const damaged = ' {broken primary\n', oldIsolation = '{older recovery';
+    store.set(MAIN, damaged); store.set(BACKUP, rawGarden(7)); store.set(RESTORE, rawGarden(3));
+    store.set(CORRUPT, oldIsolation);
+    const recovered = adapter.readSave(), before = snapshot();
+    recovered.playerTotal = 8;
+    if (fault === 'read') readFailure = CORRUPT; else writeFailure = CORRUPT;
+    assert.equal(adapter.writeSave(recovered), false);
+    assert.equal(adapter.writeSave(garden(50), recovered), false);
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(writes, []);
+    readFailure = writeFailure = null;
+    assert.equal(adapter.writeSave(recovered), true);
+    assert.equal(store.get(CORRUPT), damaged);
+    assert.equal(disk().playerTotal, 8);
+    assert.equal(store.get(BACKUP), before[BACKUP]);
+    assert.equal(store.get(RESTORE), before[RESTORE]);
+  });
+}
+
+test('primary failure after isolation retains exact corrupt bytes and good fallback for retry', () => {
+  const damaged = ' {broken primary\n', backup = rawGarden(7), restore = rawGarden(3);
+  store.set(MAIN, damaged); store.set(BACKUP, backup); store.set(RESTORE, restore);
+  const recovered = adapter.readSave(); recovered.playerTotal = 8;
+  writeFailure = MAIN;
+  assert.equal(adapter.writeSave(recovered), false);
+  assert.equal(store.get(MAIN), damaged);
+  assert.equal(store.get(CORRUPT), damaged);
+  assert.equal(store.get(BACKUP), backup);
+  assert.equal(store.get(RESTORE), restore);
+  // No second copy is needed: an already isolated original can survive a quota
+  // failure affecting only that slot while the primary save succeeds on retry.
+  writeFailure = CORRUPT;
+  assert.equal(adapter.writeSave(recovered), true);
+  assert.equal(disk().playerTotal, 8);
+  assert.equal(store.get(CORRUPT), damaged);
+  assert.equal(writes.filter(key => key === CORRUPT).length, 1);
+});
+
+test('a replacement seen after corrupt-primary recovery is rejected before touching quarantine', () => {
+  store.set(MAIN, '{broken'); store.set(BACKUP, rawGarden(7));
+  const recovered = adapter.readSave();
+  store.set(MAIN, rawGarden(99));
+  const before = snapshot();
+  assert.equal(adapter.writeSave(recovered), false);
+  assert.equal(adapter.writeSave(garden(9), recovered), false);
+  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(writes, []);
+});

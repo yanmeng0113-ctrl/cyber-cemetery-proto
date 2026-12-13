@@ -30,7 +30,11 @@ def canonical(s):
  inv=s.get('inv',{})
  return dict(inv={k:inv.get('starLamp',inv.get('candle',0)) if k=='starLamp' else inv.get(k,0) for k in ['food','starLamp','flower','toy','clothes']},
   claimed={k:s.get('claimed',{}).get(k,False) for k in ['pioneer','loginSession']},lastGiftDate=s.get('lastGiftDate',''),loginDays=s.get('loginDays',0),
-  checkin=s.get('checkin',{'total':0,'last':''}),playerTotal=s.get('playerTotal',0),avatar=s.get('avatar','a1'),avatarChosen=s.get('avatarChosen',False))
+  checkin=s.get('checkin',{'total':0,'last':''}),playerTotal=s.get('playerTotal',0),avatar=s.get('avatar','a1'),avatarChosen=s.get('avatarChosen',False),
+  blobDate=s.get('blobDate',''),blobSpawned=s.get('blobSpawned',0),blobDrops=s.get('blobDrops',0),
+  parkState=dict(v=s.get('parkState',{}).get('v'),day=s.get('parkState',{}).get('day'),
+   blobs=[dict(id=b['id']) for b in s.get('parkState',{}).get('blobs',[])],
+   drops=s.get('parkState',{}).get('drops',[])))
 
 def compare(label,a,b,case):
  ca,cb=canonical(a),canonical(b)
@@ -129,7 +133,9 @@ with sync_playwright() as pw:
       pet.keepsakes=['心愿祝福牌'];pet.decor=['decor_tree'];pet.counts.bless=7;pet.counts.pray=3;
       // Daily spawns normally continue while settings are open. Seed a completed
       // spawn day to isolate cancellation from background progression.
-      S.blobDate=todayStr();S.blobSpawned=5;
+      S.blobDate=todayStr();S.blobSpawned=5;blobs=[];
+      pickups=pickups.filter(item=>!item.fromBlob);
+      S.blobDrops=1;pickups.push({id:'roundtrip_drop',x:180,y:2600,type:'candle',emoji:'🕯️',fromBlob:true});syncParkWorld();
       S.pets.push(pet);S.myPetId=pet.id;save();
     }""")
    if clipboard:
@@ -138,6 +144,9 @@ with sync_playwright() as pw:
       Object.assign(pet,{mine:true,breed:'自定义',coat:'',outfit:'项圈',furnish:{A:'none',B:'none'}});
       S.pets.push(pet);save();
     }""")
+   # Keep live-entity IDs stable while each renderer may move their coordinates.
+   # Seeded cases also carry a real pending drop through both normal import flows.
+   p.evaluate('S.blobSpawned=5;syncParkWorld();save()')
    raw=export_h5(p);start=json.loads(raw);(out/(case['name']+'-h5-start.json')).write_bytes(raw)
    p.screenshot(path=out/(case['name']+'-h5-start.png'));c.close()
    # Import through the WX Canvas save controls, with the actual imported payload in the simulated clipboard.

@@ -4,7 +4,8 @@
 
 const wxAdapter = require('./wx-adapter');
 const { WORLD, todayStr, grantCredit, onWishHouse } = require('./state');
-const { clamp, isClear } = require('./pathfinding');
+const { clamp, isClear, landPoint } = require('./pathfinding');
+const ParkState = require('./park-state');
 
 const ITEMR = {
   food: [0, 0, 86, 96],
@@ -63,6 +64,7 @@ function performDailyCheckin(state) {
 function createParkEcosystem(state) {
   const pickups = [];
   const blobs = [];
+  ParkState.normalize(state);
   let spawnTimer = 0;
   let blobTimer = 2;
 
@@ -79,11 +81,11 @@ function createParkEcosystem(state) {
       }
       const inRiver = y > WORLD.riverY - 50 && y < WORLD.riverY + WORLD.riverH + 50;
       const inPond = x > 2200 && x < 3650 && y > 2140 && y < 2900;
-      if (!inRiver && !inPond && !onWishHouse(x, y - 10, 50) && isClear({x, y}, {x, y})) {
+      if (!inRiver && !inPond && !onWishHouse(x, y - 10, 50) && isClear({x, y}, {x, y}, state.pets)) {
         return { x, y };
       }
     }
-    return { x: 340 + Math.random() * 320, y: 2450 + Math.random() * 260 };
+    return landPoint(340 + Math.random() * 320, 2450 + Math.random() * 260, state.pets);
   }
 
   function spawnPickup(player, fromBlobPos = null) {
@@ -111,14 +113,17 @@ function createParkEcosystem(state) {
   function rollDay() {
     const today=todayStr();
     if (state.pickDate!==today) {state.pickDate=today; state.pickToday=0;}
-    if (state.blobDate!==today) {state.blobDate=today; state.blobDrops=0; state.blobSpawned=0; blobs.length=0;}
+    if (ParkState.rollDay(state,today,'starLamp')) {
+      blobs.length=0;
+      for (let i=pickups.length-1;i>=0;i--) if (pickups[i].fromBlob) pickups.splice(i,1);
+    }
   }
   function spawnBlob(player) {
     if (state.blobSpawned>=5) return;
     state.blobSpawned++;
     const pos = randomLandPos(player);
     blobs.push({
-      id: 'bl_' + Math.random().toString(36).slice(2, 8),
+      id: 'bl_' + state.blobDate + '_' + state.blobSpawned,
       x: pos.x,
       y: pos.y,
       vx: (Math.random() - 0.5) * 32,
@@ -127,18 +132,39 @@ function createParkEcosystem(state) {
       state: 'drift',
       t: 0,
     });
+    syncWorld();
   }
 
-  // 进入园区后再结算每日数量，首页与导入预览不消耗名额。
+  function syncWorld() {
+    ParkState.snapshot(state,blobs.filter(b=>b.state==='drift'),pickups.filter(p=>p.fromBlob));
+  }
+  function repairWorld() {
+    for (const item of [...pickups,...blobs]) {
+      if (!isClear(item,item,state.pets)) Object.assign(item,landPoint(item.x,item.y,state.pets));
+    }
+  }
+  // Restore unfinished encounters before creating any new ones. A completed
+  // blob is excluded from this queue in the same transaction as its reward.
   function reset() {
     pickups.length=blobs.length=0;
     spawnTimer=0; blobTimer=2;
+    ParkState.normalize(state);
+    if (state.avatarChosen) rollDay();
+    const saved=state.parkState;
     for (let i=0;i<32;i++) spawnPickup(null);
-    if (state.avatarChosen) {rollDay(); spawnBlob(null); spawnBlob(null);}
+    for (const p of saved.drops) {
+      const kind=PICK_TYPES.find(v=>v.type===p.type);
+      pickups.push({...p,label:kind.label,fromBlob:true});
+    }
+    for (const b of saved.blobs) blobs.push({...b,vx:0,vy:0,dir:1,state:'drift',t:0});
+    repairWorld();
+    if (state.avatarChosen) for(let i=blobs.length;i<2;i++) spawnBlob(null);
+    syncWorld();
   }
   reset();
 
   function update(dt, player) {
+    repairWorld();
     if (state.blobDate!==todayStr()) {rollDay();spawnBlob(player);spawnBlob(player);}
     spawnTimer += dt;
     if (spawnTimer > 3) {
@@ -157,7 +183,7 @@ function createParkEcosystem(state) {
         const oldX = b.x, oldY = b.y;
         b.x = clamp(b.x + b.vx * dt, 90, WORLD.w - 90);
         b.y = clamp(b.y + b.vy * dt, 110, WORLD.h - 90);
-        if (!isClear(b, b)) {
+        if (!isClear({x:oldX,y:oldY}, b, state.pets)) {
           b.x = oldX; b.y = oldY;
           b.vx *= -1; b.vy *= -1;
         }
@@ -171,6 +197,7 @@ function createParkEcosystem(state) {
         if (b.t > 0.7) blobs.splice(i, 1);
       }
     }
+    syncWorld();
   }
 
   function tryCollectAt(player, targetPickup) {
@@ -187,6 +214,7 @@ function createParkEcosystem(state) {
     pickups.splice(idx, 1);
     if (!targetPickup.fromBlob) state.pickToday += 1;
     state.inv[targetPickup.type] = (state.inv[targetPickup.type] || 0) + 1;
+    syncWorld();
     return { collected: true, credit: 0, type: targetPickup.type, label: targetPickup.label };
   }
 
@@ -207,6 +235,7 @@ function createParkEcosystem(state) {
         state.blobDrops++; dropped=true;
       }
     }
+    syncWorld();
     return { dispersed: true, dropped, total: state.disperseTotal };
   }
 
@@ -286,6 +315,7 @@ function createParkEcosystem(state) {
     tryCollectAt,
     disperseBlob,
     checkpoint,
+    syncWorld,
     findPickupNear,
     findBlobNear,
     drawWorldEntities,

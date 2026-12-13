@@ -45,37 +45,51 @@ const obstacles = [
   { x0: BRIDGE.x1 - 70, y0: WORLD.riverY, x1: WORLD.w, y1: WORLD.riverY + WORLD.riverH },
 ];
 
-function isClear(a, b) {
-  return !obstacles.some(r => segRectHit(a.x, a.y, b.x, b.y, r.x0, r.y0, r.x1, r.y1));
+function obstaclesFor(pets = []) {
+  return obstacles.concat(pets.filter(p => p.status === 'memorial').map(p => ({
+    x0:p.x-48, y0:p.y-96, x1:p.x+48, y1:p.y+2,
+  })));
+}
+function clearWith(a, b, rects) {
+  return !rects.some(r => segRectHit(a.x, a.y, b.x, b.y, r.x0, r.y0, r.x1, r.y1));
 }
 
-function landPoint(x, y) {
+function isClear(a, b, pets = []) { return clearWith(a, b, obstaclesFor(pets)); }
+
+function landPoint(x, y, pets = []) {
+  const rects = obstaclesFor(pets);
   const p = { x: clamp(x, 72, WORLD.w - 72), y: clamp(y, 90, WORLD.h - 48) };
-  for (const r of obstacles) {
+  for (const r of rects) {
     if (p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1) continue;
     const edges = [
       { x: r.x0 - 12, y: p.y }, { x: r.x1 + 12, y: p.y },
       { x: p.x, y: r.y0 - 12 }, { x: p.x, y: r.y1 + 12 },
-    ].filter(q => q.x >= 72 && q.x <= WORLD.w - 72 && isClear(q, q));
+    ].filter(q => q.x >= 72 && q.x <= WORLD.w - 72 && q.y >= 90 && q.y <= WORLD.h - 48 && clearWith(q, q, rects));
     const dist = q => Math.hypot(q.x - p.x, q.y - p.y);
-    return edges.sort((a, b) => dist(a) - dist(b))[0] || p;
+    const nearest = edges.sort((a, b) => dist(a) - dist(b))[0];
+    if (nearest) return nearest;
+    for (let radius=40;radius<4800;radius+=40) {
+      for (const dx of [-radius,0,radius]) for (const dy of [-radius,0,radius]) {
+        const q={x:clamp(p.x+dx,72,WORLD.w-72),y:clamp(p.y+dy,90,WORLD.h-48)};
+        if (clearWith(q,q,rects)) return q;
+      }
+    }
+    return p;
   }
   return p;
 }
 
-const corners = [];
-for (const r of obstacles) {
-  for (const x of [r.x0 - 16, r.x1 + 16]) {
-    for (const y of [r.y0 - 16, r.y1 + 16]) {
-      if (x > 0 && x < WORLD.w && isClear({x,y}, {x,y})) corners.push({ x, y });
+function buildPath(x1, y1, rawX, rawY, pets = []) {
+  const rects = obstaclesFor(pets);
+  const a = landPoint(x1, y1, pets);
+  const b = landPoint(rawX, rawY, pets);
+  if (clearWith(a, b, rects)) return [b];
+  const corners = [];
+  for (const r of rects) {
+    for (const x of [r.x0 - 16, r.x1 + 16]) for (const y of [r.y0 - 16, r.y1 + 16]) {
+      if (x > 0 && x < WORLD.w && y > 0 && y < WORLD.h && clearWith({x,y}, {x,y}, rects)) corners.push({x,y});
     }
   }
-}
-
-function buildPath(x1, y1, rawX, rawY) {
-  const a = landPoint(x1, y1);
-  const b = landPoint(rawX, rawY);
-  if (isClear(a, b)) return [b];
   const points = [a, b, ...corners];
   const dist = points.map(() => Infinity);
   const prev = [], done = [];
@@ -89,7 +103,7 @@ function buildPath(x1, y1, rawX, rawY) {
     done[i] = true;
     const u = points[i];
     points.forEach((v, j) => {
-      if (done[j] || !isClear(u, v)) return;
+      if (done[j] || !clearWith(u, v, rects)) return;
       const d = dist[i] + Math.hypot(v.x - u.x, v.y - u.y);
       if (d < dist[j]) { dist[j] = d; prev[j] = i; }
     });
