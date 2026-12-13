@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 原型 v0.66.8</title>
+<title>星星小园 · 试玩版 v0.67.0</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -192,7 +192,7 @@
   #house #houseActions { padding:10px 18px 18px; gap:8px; border-top:1px solid var(--line); background:#f7f2e6; }
   #house #houseActions button { min-height:48px; background:#fffaf0; color:var(--pine); border:1px solid #d6c9aa; box-shadow:0 1px 2px #78634412; }
   #house #houseActions button[data-act="feed"], #house #houseActions button[data-act="play"] { background:#e5eddd; border-color:#b9c8aa; }
-  .roomActionIcon { display:inline-block; width:32px; height:32px; flex:none; background-image:var(--room-actions-image,none); background-size:300% 200%; background-repeat:no-repeat; }
+  .roomActionIcon { display:inline-block; width:36px; height:36px; flex:none; background-image:var(--room-actions-image,none); background-size:300% 300%; background-repeat:no-repeat; }
   #houseActions button[data-act="feed"], #houseActions button[data-act="play"] { background:#3e6046; }
   .houseSceneHint { padding:9px 18px; font-size:12px; line-height:1.6; color:#665b43; background:#f5ecd9; border-top:1px solid #dfceb0; }
   #soul { cursor:pointer; touch-action:pan-y; }
@@ -404,22 +404,70 @@
   #house #houseStats .houseMemories { padding-top:0; margin-top:0; }
   #house #houseStats .houseMemories summary { font-size:13px; }
   #house #houseStats { padding:9px 12px 0; gap:4px; }
+  #blessRoom { background:var(--card); }
   #blessRoom .houseHead { background:linear-gradient(110deg,#fffdf6,#f5e9cf); padding:12px 16px; }
   #blessRoom .houseHead .emojiAvatar { width:44px; height:44px; }
   #blessRoom .houseHead h3 { font-size:18px; color:var(--pine); margin-bottom:3px; }
-  #blessRoom .houseHead p { color:#526048; }
-  #blessCanvas { cursor:pointer; touch-action:manipulation; }
+  #blessRoom .houseHead p { color:#526048; font-size:12px; line-height:1.6; }
+  #blessRoom button,#wishPickerSummary { min-width:44px; min-height:44px; }
+  #blessRoom button[hidden] { display:none; }
+  #wishPicker { background:#f9f5e9; border-bottom:1px solid var(--line); min-width:0; }
+  #wishPickerSummary { list-style:none; display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer; color:var(--pine); }
+  #wishPickerSummary::-webkit-details-marker { display:none; }
+  .wishPickerMark { width:32px; height:32px; flex:none; display:grid; place-items:center; border:1px solid #d8c797; border-radius:50%; color:#88702f; background:#f2ead3; }
+  .wishPickerCurrent { min-width:0; flex:1; display:grid; gap:2px; }
+  #wishPickerName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:650; }
+  #wishPickerMeta { color:#64715c; font-size:11px; }
+  .wishPickerToggle { flex:none; font-size:12px; display:flex; gap:5px; align-items:center; }
+  .wishPickerChevron { transition:transform .15s ease; }
+  #wishPicker[open] .wishPickerChevron { transform:rotate(180deg); }
+  #wishPickerBody { padding:0 12px 12px; }
+  .wishSearchRow { display:flex; align-items:center; gap:6px; }
+  .wishSearchLabel { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #wishSearch { flex:1; width:0; min-width:0; min-height:44px; padding:9px 12px; border:1px solid #b8c5ac; border-radius:10px; background:#fffdf8; color:var(--ink); font-family:inherit; font-size:16px; }
+  #btnWishClear { flex:none; padding:8px 10px; }
+  .wishFilters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px; }
+  .wishFilters button { min-width:0; padding:7px 3px; background:#fffdf7; color:#4d6149; border:1px solid #d4d7c2; box-shadow:none; font-size:12px; }
+  .wishFilters button[aria-pressed="true"] { color:#fffdf5; background:var(--pine); border-color:var(--pine); }
+  #wishListStatus { font-size:12px; color:#63705a; line-height:1.5; padding:8px 2px 6px; }
+  #wishPetList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:188px; overflow:auto; overscroll-behavior:contain; padding:2px; scrollbar-width:thin; }
+  #wishPetList .wishPetChoice { justify-content:flex-start; gap:8px; min-width:0; min-height:56px; padding:7px 9px; text-align:left; border:1px solid #ded5be; background:#fffdf7; color:var(--pine); box-shadow:none; }
+  #wishPetList .wishPetChoice[aria-pressed="true"] { background:#edf2e6; border-color:#6c855a; box-shadow:inset 3px 0 #7d935f; }
+  .wishPetPortrait { flex:none; width:34px; height:34px; display:grid; place-items:center; overflow:hidden; border:1px solid #e0d1a8; border-radius:50%; background:#f3ecd8; font-size:21px; }
+  .wishPetPortrait img { width:100%; height:100%; object-fit:cover; }
+  .wishPetChoiceText { min-width:0; display:grid; gap:3px; }
+  .wishPetChoiceName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:650; }
+  .wishPetChoiceMeta { font-size:11px; color:#65745e; letter-spacing:0; }
+  #btnWishRegister { width:100%; margin-top:9px; font-size:13px; }
+  #blessCanvas { cursor:pointer; touch-action:manipulation; align-self:start; }
   .wallNav { display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 10px; border-block:1px solid #dbc7a6; background:#f4e7cf; }
   .wallNav button { padding:5px; font-size:13px; }
-  #wallStatus { text-align:center; font-size:13px; color:#704b26; line-height:1.6; text-wrap:balance; }
-  #plaqueInfo { padding:16px; background:var(--card); line-height:1.6; font-size:14px; color:#6d5936; overflow-wrap:anywhere; }
-  #plaqueInfo b { font:700 20px var(--serif); color:var(--pine); margin-right:10px; }
-  #plaqueInfo .sub { font-size:14px; color:#465b42; line-height:1.75; }
-  #plaqueInfo .row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:14px; }
-  #plaqueInfo .row button { padding:8px 3px; }
+  #wallStatus { text-align:center; font-size:12px; color:#765e35; line-height:1.6; text-wrap:balance; }
+  #plaqueInfo { min-width:0; padding:14px 16px; background:var(--card); line-height:1.6; font-size:14px; color:#6d5936; overflow-wrap:anywhere; }
+  #plaqueInfo b { font:700 21px var(--serif); color:var(--pine); }
+  #plaqueInfo .sub { font-size:13px; color:#52634b; line-height:1.65; }
+  .wishPetHeading { display:flex; gap:10px; align-items:center; }
+  .wishPetHeading .wishPetPortrait { width:42px; height:42px; font-size:25px; }
+  .wishPetHeading > div { min-width:0; }
+  .wishNameRow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .wishStatus { flex:none; font-size:11px; line-height:1.5; padding:2px 7px; border:1px solid #cbd5bd; border-radius:999px; color:#536b49; background:#eff3e9; }
+  .wishStatus.memorial { color:#806a35; border-color:#dfd1ab; background:#f6f0df; }
+  #plaqueInfo .wishNote { margin:10px 0 11px; padding:8px 10px; border-left:2px solid #c5ad6f; background:#f8f3e6; font:14px/1.65 var(--serif); color:#665b43; }
+  .wishProgress { padding:9px 11px; background:#f0f3e9; border:1px solid #dfe4d2; border-radius:12px; }
+  .wishProgressHead { display:flex; flex-wrap:wrap; gap:2px 8px; justify-content:space-between; color:#425c3f; font-size:12px; }
+  .wishProgressHead strong { font-size:14px; color:var(--pine); }
+  .wishProgress progress { display:block; width:100%; height:6px; margin:7px 0; border:0; border-radius:999px; overflow:hidden; background:#dfe6d2; accent-color:#7b8f56; }
+  .wishProgress progress::-webkit-progress-bar { background:#dfe6d2; border-radius:999px; }
+  .wishProgress progress::-webkit-progress-value { background:#7b8f56; border-radius:999px; }
+  .wishProgress progress::-moz-progress-bar { background:#7b8f56; border-radius:999px; }
+  #plaqueInfo .wishToday { font-size:12px; color:#647257; line-height:1.5; }
+  #plaqueInfo .wishKeepsakes { margin-top:7px; color:#7a6946; font-size:12px; }
+  #plaqueInfo .row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:12px; }
+  #plaqueInfo .row button { padding:8px 3px; min-height:48px; }
   #plaqueInfo .row button:not(.wishOption) { grid-column:1/-1; }
   #plaqueInfo .row .wishOption { background:#f1f4e8; color:var(--pine); border:1px solid #bacaa8; box-shadow:none; }
-  #blessRoom .wishActions { display:grid; grid-template-columns:1.4fr 1fr; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+  #plaqueInfo .row .wishOption[data-sent="true"] { border-color:#8b9b65; background:#e5edda; }
+  #blessRoom .wishActions { display:grid; grid-template-columns:1.4fr 1fr; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#f7f1e2; position:sticky; bottom:0; z-index:2; }
   #btnIncense { background:#78451d; font-size:15px; }
   #btnIncense .ic { width:20px; height:20px; color:#ffe298; }
   #btnBlessLeave { color:var(--pine); border:1px solid #bfaf8b; background:var(--card); box-shadow:none; }
@@ -435,18 +483,18 @@
     #house #houseActions { grid-column:2; grid-row:3/5; align-content:start; background:var(--card); padding-top:16px; }
     #house #houseActions button { flex-direction:column; min-height:84px; gap:7px; }
     #house #houseActions button .ic { width:28px; height:28px; }
-    #blessRoom.show { display:grid; grid-template-columns:1.55fr minmax(320px,1fr); grid-template-rows:auto 1fr auto auto; background:var(--card); }
+    #blessRoom.show { display:grid; grid-template-columns:1.45fr minmax(340px,1fr); grid-template-rows:auto auto 1fr auto; background:var(--card); }
     #blessRoom .houseHead { grid-column:1/-1; }
-    #blessCanvas { grid-row:2/4; }
+    #wishPicker { grid-column:1; grid-row:2; border-right:1px solid var(--line); }
+    #blessCanvas { grid-column:1; grid-row:3; }
     .wallNav { grid-column:1; grid-row:4; }
-    #plaqueInfo { grid-row:2/3; }
+    #plaqueInfo { grid-column:2; grid-row:2/4; padding:18px; border-left:1px solid var(--line); }
     #plaqueInfo .row { grid-template-columns:1fr 1fr; }
-    #blessRoom .wishActions { grid-row:3/5; align-content:start; }
-    #plaqueInfo,#blessRoom .wishActions { grid-column:2; }
+    #blessRoom .wishActions { grid-column:2; grid-row:4; align-content:start; position:static; border-left:1px solid var(--line); }
   }
   @media (max-width:480px) {
     #house #houseActions button { flex-direction:column; gap:2px; font-size:13px; min-height:64px; }
-    #houseActions .roomActionIcon { width:27px; height:27px; }
+    #houseActions .roomActionIcon { width:32px; height:32px; }
     .houseSceneHint { font-size:12px; text-align:center; text-wrap:balance; }
     #mapOverlay .mapCard { padding:14px; }
     #mapOverlay .mapLegend { gap:6px 12px; font-size:12px; }
@@ -460,6 +508,9 @@
     .inventoryGrid .chip span,.progressGrid .chip { font-size:12px; }
     #plaqueInfo .row { grid-template-columns:1fr 1fr; }
     #plaqueInfo,#blessRoom .wishActions { padding-inline:12px; }
+    #wishPickerSummary { padding-inline:12px; }
+    #wishPetList .wishPetChoice { padding-inline:6px; gap:5px; }
+    #wishPetList .wishPetPortrait { width:28px; height:28px; font-size:18px; }
     .wallNav button { flex:none; font-size:12px; }
     #mapOverlay .mapLegend { gap:4px 9px; }
   }
@@ -489,28 +540,122 @@
     #titleOverlay { gap:10px; }
     #titleOverlay .tHint { font-size:12px; }
   }
+
+  /* v0.67: calm paper surfaces, readable hierarchy and compact-screen reach. */
+  :root { --paper:#f3eedf; --card:#fffcf5; --ink:#293e32; --ink2:#61715f; --pine:#35553f; --gold:#a47b39; --goldsoft:#e3cfa4; --line:#dfd5be; --chip:#f8f3e8; }
+  body { background:radial-gradient(ellipse at 50% 0,#34503c,#1c3026 75%); }
+  button,input,select,textarea { font-family:inherit; }
+  button { line-height:1.45; }
+  #app { box-shadow:0 0 70px #0c211d24; }
+  #app > header { border-bottom:1px solid #cfb675; }
+  header .ver { padding:3px 7px; border:1px solid #d9c4934d; border-radius:5px; font-size:10px; letter-spacing:.06em; }
+  #titleOverlay .tEdition { position:absolute; right:calc(16px + env(safe-area-inset-right)); top:calc(16px + env(safe-area-inset-top)); padding:5px 10px; border:1px solid #f3e3bc55; border-radius:20px; color:#fff7e5; background:#163b467d; font-size:11px; letter-spacing:.09em; line-height:1.5; }
+  #hud { padding-block:10px; }
+  #hudBar .chip { border-color:#d9d3be; border-radius:12px; background:#fffcf5; }
+  #hudBar #btnHome { background:#f7efd9; border-color:#ddcda9; }
+  #hudDrawer { max-width:720px; align-self:center; padding-top:4px; padding-bottom:14px; }
+  #hudDrawer .drawerLabel { color:#6e654d; letter-spacing:.08em; font-weight:600; }
+  .inventoryGrid .chip { background:#f6f0df; border-color:#e3d8bc; border-radius:12px; }
+  .inventoryGrid .chip b { font-size:16px; font-variant-numeric:tabular-nums; }
+  .progressGrid { padding:7px 2px; }
+  #hudDrawer .msRow { background:#f3f0e3; border:1px solid #e3dcc7; border-radius:10px; padding:10px; }
+  #hudDrawer .msRow span { max-width:68%; }
+  #hudDrawer #btnLoginGift:not(:disabled) { background:#eff3e8; border-color:#9bad8b; font-weight:600; }
+  #hudDrawer #btnPioneer { grid-column:1/-1; }
+  #hudDrawer #btnMute { grid-column:auto; }
+  .drawerIdentity { display:flex; flex-wrap:wrap; gap:5px 10px; align-items:center; width:100%; padding-top:10px; color:#6f715e; font-size:12px; }
+  .drawerIdentity .badge { border-color:#e1d8c0; color:#737159; font-size:11px; font-weight:400; padding:4px 8px; letter-spacing:0; }
+  #infoPanel:not(.emptyPlot) #infoText { border-left:2px solid #cfbc8e; padding-left:10px; margin:8px 0; color:#62705b; line-height:1.7; }
+  #photoCard,#convertCard,#resetCard,#savePreviewCard,.furnCard,#regCard,#mapOverlay .mapCard { border-radius:20px; border:1px solid #dfd5bf; box-shadow:0 20px 60px #0c241c45; }
+  #photoCard h2,#convertCard h2,#resetCard h2,#savePreviewCard h2,#regCard h2 { font-family:var(--serif); color:var(--pine); font-size:20px; line-height:1.4; }
+  #photoBig { display:block; margin:12px auto; border-color:#e3cfa4; background:#f4eddf; }
+  #photoCard .row,#savePreviewCard .row { display:flex; justify-content:center; gap:10px; margin-top:16px; }
+  #photoCard .row button,#savePreviewCard .row button { flex:1; min-height:46px; }
+  #photoBigHint { font-size:13px; line-height:1.7; color:var(--ink2); }
+  #regCard label { color:#435943; font-weight:500; }
+  #regCard input[type=text],#regCard select,.regDate { border-color:#d5c8a9; background:#fffef9; }
+  #regAppearance { background:#f7f3e7; border:1px solid #e3d9c0; border-radius:12px; padding:0 10px; }
+  #regAppearance[open] { padding-bottom:12px; }
+  #regAppearance summary { font-size:13px; }
+  #regPhotoButton { background:#eef2e4; border-color:#b9c8a8; }
+  .gardenDialog { background:var(--card); border-color:#ddd0b4; }
+  .gardenDialog header { background:#f3eedf; border-color:#e0d5bd; }
+  .gardenDialog h2 { font-family:var(--serif); font-size:20px; }
+  #coatHint { color:#5d6e57; line-height:1.65; }
+  #coatSwatches { gap:8px; }
+  #coatSwatches canvas { image-rendering:auto; }
+  #coatSwatches button { background:#f9f5e9; border-color:#ded6bf; border-radius:14px; padding:9px 5px; }
+  #coatSwatches [aria-pressed=true] { background:#eaf0e3; color:#2b4b35; border-color:#476c49; box-shadow:inset 0 0 0 1px #476c49; }
+  #layoutHelp { font-weight:500; color:#526349; }
+  #toySlots button { box-shadow:none; border-radius:10px; }
+  #furnList fieldset { border-color:#e1d6bf; padding:10px; border-radius:12px; }
+  #furnList legend { padding:0 6px; color:#5c6b52; }
+  #furnList button { border-radius:10px; }
+  @media(hover:hover) { button:not(:disabled):hover { filter:brightness(1.035); } }
+  @media(max-width:360px) { #toySlots { grid-template-columns:repeat(3,minmax(0,1fr)); } #hudDrawer .msRow { padding:8px; } }
+  @media(max-height:520px) {
+    #regCard .regActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:10px; padding-bottom:10px; }
+    #regCard .regActions button { margin-top:0!important; min-height:48px; font-size:14px; padding:8px 6px; }
+    #regSaveStatus { grid-column:1/-1; }
+    #regSaveStatus:empty { display:none; }
+    .layoutViewport { width:min(100%,32dvh); }
+    #layoutHelp { margin:6px 0; }
+    #titleOverlay .tEdition { top:8px; right:12px; padding:3px 8px; font-size:10px; }
+  }
+  /* Persistent named destinations and the room's read-only progress summary. */
+  #routeStatus { position:absolute; top:12px; left:12px; right:12px; z-index:7; display:flex; align-items:center; gap:10px; max-width:520px; margin-inline:auto; padding:9px 10px 9px 14px; border:1px solid #c6cfae; border-radius:14px; background:rgba(255,253,246,.96); box-shadow:0 3px 12px #3048321c; color:var(--pine); }
+  #routeStatus[hidden], #routeStatus button[hidden] { display:none; }
+  .routeCopy { flex:1; min-width:0; }
+  #routePhase { display:block; color:#59664e; font-size:12px; line-height:1.5; }
+  #routeName { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:1.6; }
+  .routeActions { display:flex; gap:6px; flex:none; }
+  #routeStatus button { min-width:44px; min-height:44px; padding:8px 11px; font-size:13px; }
+  body.ceremonyMode #routeStatus { display:none!important; }
+  #house #houseStats { display:block; padding-bottom:9px; }
+  #houseStats .houseOverview { display:flex; flex-wrap:wrap; gap:5px 16px; align-items:center; padding-bottom:7px; color:var(--pine); }
+  #houseStats .houseOverview b { margin-left:5px; font-variant-numeric:tabular-nums; }
+  #houseStats .houseTodayNote { width:100%; margin:0; font-size:12px; color:#5b694f; line-height:1.5; }
+  #houseStats .houseInventory { padding-bottom:8px; font-size:12px; line-height:1.6; color:#5b634d; overflow-wrap:anywhere; }
+  #houseStats .houseProgress { display:grid; gap:9px; padding:9px 0; border-top:1px solid var(--line); }
+  #houseStats .houseProgressHeading { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:12px; color:var(--pine); }
+  #houseStats .houseProgressHeading b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #houseStats .houseProgress progress { display:block; width:100%; height:5px; margin:5px 0 3px; border:0; border-radius:8px; overflow:hidden; accent-color:#6f8753; background:#e8e4d6; }
+  #houseStats .houseProgress progress::-webkit-progress-bar { background:#e8e4d6; border-radius:8px; }
+  #houseStats .houseProgress progress::-webkit-progress-value { background:#6f8753; border-radius:8px; }
+  #houseStats .houseProgress progress::-moz-progress-bar { background:#6f8753; }
+  #houseStats .houseProgress small { display:block; font-size:12px; line-height:1.55; color:#5b694f; }
+  #houseStats .houseMemories { margin:0; padding-top:0; }
+  #houseStats .houseMemories summary { min-height:44px; align-content:center; }
+  #house #houseActions button.housePrimary { background:#e1ead8; border-color:#a9bd97; color:#2d5038; font-weight:700; }
+  #house #houseActions button.housePrimary .ic { color:inherit; }
+  @media(max-width:380px) {
+    #routeStatus { gap:6px; padding-left:10px; }
+    #routeStatus[data-arrived="true"] { flex-wrap:wrap; }
+    #routeStatus[data-arrived="true"] .routeActions { width:100%; }
+    #btnRouteEnter { flex:1; }
+  }
 </style>
 </head>
 <body>
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">原型 v0.66.8</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.0</span></h1>
   </header>
 
   <div id="hud">
     <div id="hudBar"><button class="chip" id="btnDrawer" aria-controls="hudDrawer" aria-expanded="false" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/></svg> 背包</button><button class="chip" id="btnMapTop" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 地图</button><button class="chip" id="btnMusic" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18.5V6l11-2v12.5"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16.5" r="2.5"/></svg> <span id="musicLabel">音乐开</span></button><button class="chip" id="btnHome" style="cursor:pointer;display:none"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg> 小屋</button></div>
     <div id="hudDrawer">
-    <div class="drawerLabel">我的身份</div>
-    <span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle" style="font-weight:700;color:#8a6d1f"></span>
-    <div class="drawerLabel">物品与进度</div>
+    <div class="drawerLabel">随身物品</div>
     <div class="inventoryGrid">
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.4 1.2-1.6 1.2-3"/><path d="M13.8 8.5c0-1.4 1.2-1.6 1.2-3"/></svg><span> 粮 <b id="invFood">0</b></span></span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg><span> 烛 <b id="invCandle">0</b></span></span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg><span> 花 <b id="invFlower">0</b></span></span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 2 11 2 15 0"/><path d="M5 15.5c4.5-2.2 9.5-2.2 14 0"/></svg><span> 玩具 <b id="invToy">0</b></span></span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5L4 7.5l1.8 3 2.2-1.2v10h8v-10l2.2 1.2L20 7.5l-4.5-3a3.5 3.5 0 0 1-7 0z"/></svg><span> 衣服 <b id="invClothes">0</b></span></span>
-    </div><div class="progressGrid">
+    </div>
+    <div class="drawerLabel">相伴记录</div>
+    <div class="progressGrid">
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.9 5.6 5.6 1.4-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.4z"/></svg> 今日已捡 <b id="pickToday">0</b>/10</span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a7 7 0 0 1 7 7v8.5l-2.4-1.9-2.3 1.9-2.3-1.9-2.3 1.9-2.4-1.9L5 19.5V11a7 7 0 0 1 7-7z"/><circle cx="9.6" cy="11.5" r=".5" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.5" r=".5" fill="currentColor" stroke="none"/></svg> 净化团子 <b id="disperseTotal">0</b></span>
     <span class="chip">守护天数 <b id="guardDays">0</b> 天</span>
@@ -543,8 +688,10 @@
         <input type="file" id="importFile" accept=".json,application/json" style="display:none">
     </div></details>
     <details><summary>玩法说明</summary><div class="hintText">点地图、拖左下角的圆盘摇杆，或用 WASD/方向键走动；迷路了就点顶栏的「地图」看全园 · 看到发光的小东西，点它一下就会走过去捡起来（先到先得，每天最多捡 10 件）；灰黑的阴影团子点一下就会追上去驱散净化，它叼走的东西会掉出来· 走近纪念石看介绍，点「进小屋」· 全园都是纪念区：北岸是草甸星星小园，南岸是花园星星小园，中间过彩虹桥 · 园里有一间心愿小屋，在家的宝贝预登记后可以去那儿心愿祝福 · 任何人的小屋都能进、都能喂——只有换装是主人专属。（注：原型存档只存在你这台设备里，「全园共享」要等正式版联网后才开放。）</div></details>
+    <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    试玩说明（v0.67.0）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
     原型说明（v0.66.6）园友名录与小屋弹窗可连续键盘操作，选家具后保留当前焦点；名录搜索更易点选，横屏时入口与恢复按钮保持可达。<br>
     原型说明（v0.66.5）读取异常或损坏存档时保留原档，导入前先确认备份写入成功；不再静默丢弃损坏的宠物记录。选择造型保存失败时保留原造型，可直接重试。<br>
@@ -592,6 +739,10 @@
 
   <div id="mapWrap">
     <canvas id="map"></canvas>
+    <div id="routeStatus" hidden>
+      <div class="routeCopy" role="status" aria-live="polite" aria-atomic="true"><span id="routePhase"></span><strong id="routeName"></strong></div>
+      <div class="routeActions"><button id="btnRouteEnter" hidden>进入心愿小屋</button><button class="ghost" id="btnRouteCancel">取消</button></div>
+    </div>
     <div id="toast" aria-live="polite"></div>
     <div id="joy"><div id="joyKnob"></div></div>
     <button id="btnAct" style="display:none">捡起</button>
@@ -675,15 +826,15 @@
     <p class="houseSceneHint">点食盆、水盆、玩具或家具陪它玩，点相框看照片。</p>
     <div id="houseStats"></div>
     <div id="houseActions">
-      <button data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
-      <button data-act="candle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg> 点烛</button>
-      <button data-act="flower"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="6.4" r="2.3"/><circle cx="17" cy="9.9" r="2.3"/><circle cx="15.6" cy="16.6" r="2.3"/><circle cx="8.4" cy="16.6" r="2.3"/><circle cx="7" cy="9.9" r="2.3"/></svg> 献花</button>
-      <button data-act="pray"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心愿祝福</button>
-      <button data-act="play"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 陪它玩</button>
-      <button data-act="offer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5h15V20h-15z"/><path d="M3.5 6.5h17v4h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-3.8 0-4.8-1.1-4.8-2.4C7.2 2.6 9 2.2 10.2 3c1 .7 1.8 3.5 1.8 3.5z"/><path d="M12 6.5c3.8 0 4.8-1.1 4.8-2.4C16.8 2.6 15 2.2 13.8 3c-1 .7-1.8 3.5-1.8 3.5z"/></svg> 献上玩具</button>
+      <button class="housePrimary" data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
+      <button class="housePrimary" data-act="play"><span class="roomActionIcon" style="background-position:50% 50%" aria-hidden="true"></span> 陪它玩</button>
+      <button data-act="pray"><span class="roomActionIcon" style="background-position:0% 50%" aria-hidden="true"></span> 心愿祝福</button>
+      <button data-act="candle"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 点烛</button>
+      <button data-act="flower"><span class="roomActionIcon" style="background-position:100% 0%" aria-hidden="true"></span> 献花</button>
+      <button data-act="offer"><span class="roomActionIcon" style="background-position:100% 50%" aria-hidden="true"></span> 献上玩具</button>
       <button data-act="dress" id="btnDress"><span class="roomActionIcon" style="background-position:0% 100%" aria-hidden="true"></span> 换装</button>
       <button id="btnFurn"><span class="roomActionIcon" style="background-position:50% 100%" aria-hidden="true"></span> 换家具</button>
-      <button data-act="coat" id="btnCoat"><span class="roomActionIcon" style="background-position:100% 0%" aria-hidden="true"></span> 换花色</button>
+      <button data-act="coat" id="btnCoat"><span class="roomActionIcon" style="background-position:100% 100%" aria-hidden="true"></span> 换花色</button>
     </div>
     <div id="blessBar">
       <span>给 <b id="blessName"></b> 送一句祝福：</span>
@@ -699,11 +850,27 @@
     <div class="houseHead">
       <span class="emojiAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:32px;height:32px;color:#33523d"><path d="M4 11l8-6.5L20 11"/><path d="M6.2 9.5V20h11.6V9.5"/><path d="M10 20v-5h4v5"/></svg></span>
       <div>
-        <h3>心愿小屋</h3>
-        <p>点心愿牌送祝福，点淡色空牌预登记。</p>
+        <h3 id="wishRoomTitle">心愿小屋</h3>
+        <p>为身边的它祝福，也为心里的它留一盏灯。</p>
       </div>
     </div>
-    <canvas id="blessCanvas" width="880" height="500" aria-label="心愿墙，点选挂着的牌子"></canvas>
+    <details id="wishPicker">
+      <summary id="wishPickerSummary" aria-controls="wishPickerBody">
+        <span class="wishPickerMark" aria-hidden="true">♡</span>
+        <span class="wishPickerCurrent"><span id="wishPickerName">选择一位宝贝</span><span id="wishPickerMeta">自家优先 · 也可点选墙上的心愿牌</span></span>
+        <span class="wishPickerToggle">切换宝贝 <span class="wishPickerChevron" aria-hidden="true">⌄</span></span>
+      </summary>
+      <div id="wishPickerBody">
+        <div class="wishSearchRow"><label class="wishSearchLabel" for="wishSearch">搜索宝贝名字或品种</label><input id="wishSearch" type="search" placeholder="搜索名字或品种" autocomplete="off"><button class="ghost" id="btnWishClear" hidden>清空</button></div>
+        <div class="wishFilters" role="group" aria-label="筛选宝贝">
+          <button type="button" data-wish-filter="all" aria-pressed="true">全部</button><button type="button" data-wish-filter="mine" aria-pressed="false">自家</button><button type="button" data-wish-filter="prereg" aria-pressed="false">在养</button><button type="button" data-wish-filter="memorial" aria-pressed="false">纪念</button>
+        </div>
+        <p id="wishListStatus" role="status"></p>
+        <div id="wishPetList" role="group" aria-label="选择宝贝"></div>
+        <button class="ghost" id="btnWishRegister" type="button">选择空牌，为它预登记</button>
+      </div>
+    </details>
+    <canvas id="blessCanvas" width="880" height="500" aria-label="心愿牌架；也可用上方名单选择宝贝，淡色空牌可预登记"></canvas>
     <div class="wallNav">
       <button class="ghost" id="btnWallPrev" style="display:none">← 上一面墙</button>
       <span id="wallStatus"></span>
@@ -747,6 +914,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
+  <div class="tEdition">网页版试玩 · v0.67.0</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -815,8 +983,8 @@
     <label for="regStatus">你想为它做什么？</label>
     <select id="regStatus" required>
       <option value="" disabled selected>请选择</option>
-      <option value="prereg">它还在身边，想为它心愿祝福</option>
-      <option value="memorial">它已经离开，想在这里纪念它</option>
+      <option value="prereg">在身边 · 心愿祝福</option>
+      <option value="memorial">已离开 · 在这里纪念</option>
     </select>
     <label for="regSpecies">它是哪种小动物？</label>
     <select id="regSpecies">
@@ -1189,6 +1357,7 @@ function grantCredit(){ /* v0.43：心意入账每日上限 36（创作者裁决
   if(S.creditToday >= 36){ if(S.creditNoteDate !== today){ S.creditNoteDate = today; toast("💛 今天的心意入账到上限啦（36）——陪伴照常，明天继续攒"); } return false; }
   S.creditToday++; S.playerTotal++; return true;
 }
+const BLESS_TIERS = [[7,"bless7","心愿祝福牌"],[30,"bless30","长寿结"],[100,"bless100","金铃铛"]];
 function checkMilestones(){
   for(const m of PLAYER_MS){
     if(S.playerTotal >= m.n && !S.milestonesHit.includes(m.n)){
@@ -1208,8 +1377,7 @@ function checkMilestones(){
         S.petMilestonesHit.push(c.key + "@" + mine.id); grantReward(c.reward); toast("🏡 自家宝贝里程碑："+c.label);
       }
     }
-    const blessTiers = [ [7,"bless7","心愿祝福牌"], [30,"bless30","长寿结"], [100,"bless100","金铃铛"] ];
-    for(const bt of blessTiers){
+    for(const bt of BLESS_TIERS){
       if((mine.counts.bless||0) >= bt[0] && !S.petMilestonesHit.includes(bt[1] + "@" + mine.id)){
         S.petMilestonesHit.push(bt[1] + "@" + mine.id); mine.keepsakes = mine.keepsakes || []; if(!mine.keepsakes.includes(bt[2])) mine.keepsakes.push(bt[2]);
         toast("🎐 祝福满 "+bt[0]+" 句，"+mine.name+" 得到了「"+bt[2]+"」——会一直陪着它");
@@ -1243,11 +1411,11 @@ window.addEventListener("resize", () => {
 
 const player = { x:3050, y:1990, tx:3050, ty:1990, speed:340, face:"down", moving:false, destQ:[] };
 /* ============ v0.63：出生点回家 + 一键回小屋 + 纪念石材质阶梯 ============ */
-let pendingHomePet = null;
+let pendingHomePet = null, routeTarget = null;
 function myHomePet(){ const ms = S.pets.filter(p => p.status === "memorial" && isMine(p)); if(!ms.length) return null; return ms.find(p => p.id === S.myPetId) || ms[0]; }
 function spawnHome(){ const pet = myHomePet(); if(!pet) return; player.x = pet.x; player.y = pet.y + 56; player.tx = player.x; player.ty = player.y; }
 spawnHome(); /* v0.63：每次进园都落在自家小屋（碑）前；没有自家宝贝时仍在桥头 */
-function goHome(){ const pet = myHomePet(); if(!pet){ toast("还没有自家宝贝的小屋——先登记一只宝贝吧"); return; } setDest(pet.x, pet.y + 56, {home:pet}); feedback("回 " + pet.name + " 的小屋"); }
+function goHome(){ const pet = myHomePet(); if(!pet){ toast("还没有自家宝贝的小屋——先登记一只宝贝吧"); return; } setDest(pet.x, pet.y + 56, {home:pet}); }
 const TIER_REQ = [0, 3, 7, 14, 30];
 const TIER_NAMES = ["石头", "青铜", "白银", "黄金", "钻石"];
 function unlockedTier(){ let t = 0; const tot = (S.checkin && typeof S.checkin.total === "number") ? S.checkin.total : 0; for(let i = 0; i < TIER_REQ.length; i++) if(tot >= TIER_REQ[i]) t = i; return t; }
@@ -1272,7 +1440,7 @@ canvas.addEventListener("pointerdown", e=>{
   }
   if(onBlessHouse(wx, wy)){ // v0.36：判定改对整栋屋身（旧版只圈屋脚，点屋身没反应）
     if(Math.hypot(player.x-BLESS_HOUSE.x, player.y-BLESS_HOUSE.y) < 340){ enterBlessRoom(); return; }
-    setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76); toast("🛕 那是心愿小屋，走近了再点它进去"); return;
+    setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76, {wish:true}); return;
   }
   setDest(wx, wy);
 });
@@ -1425,16 +1593,40 @@ function findPath(x1, y1, x2, y2){
 function cancelWalk(){
   player.destQ = []; player.tx = player.x; player.ty = player.y;
   pendingHomePet = null; pendingPickup = null; pendingBlob = null; walkPlotTarget = null;
+  routeTarget = null; refreshRouteStatus();
 }
-function setDest(x, y, {home = null, pickup = null, blob = null, plot = null} = {}){
+function setDest(x, y, {home = null, pickup = null, blob = null, plot = null, wish = false, visit = null} = {}){
   pendingHomePet = home; pendingPickup = pickup; pendingBlob = blob;
   walkPlotTarget = plot;
   if(plot){ nearestPet = null; selPlot = null; hideInfoPanel(); }
   const safe=parkLandPoint(x,y); x=safe.x;y=safe.y;
+  const occupant=plot && S.pets.find(pet=>pet.status==="memorial" && plotOf(pet)===plot);
+  const label=wish ? "心愿小屋" : home ? home.name+"的小屋" : plot ? "一园 "+plot.no+" 号 · "+(occupant ? occupant.name : "空位") : visit ? visit.name+"的纪念石" : "";
+  routeTarget=label ? {kind:wish?"wish":home?"home":"plot",label,x,y} : null;
   const path = findPath(player.x, player.y, x, y);
   if(path && path.length){ player.destQ = path.slice(); const f = player.destQ.shift(); player.tx = f.x; player.ty = f.y; }
   else { cancelWalk(); toast("这条路暂时走不通，请换一个落脚点。"); }
+  refreshRouteStatus();
 }
+function refreshRouteStatus(){
+  const panel=document.getElementById("routeStatus"), enter=document.getElementById("btnRouteEnter");
+  if(!routeTarget){panel.hidden=true;enter.hidden=true;return;}
+  const stopped=!player.destQ.length && Math.hypot(player.tx-player.x,player.ty-player.y)<=4;
+  const arrived=stopped && Math.hypot(player.x-routeTarget.x,player.y-routeTarget.y)<16;
+  if(arrived && routeTarget.kind!=="wish"){routeTarget=null;panel.hidden=true;enter.hidden=true;return;}
+  panel.hidden=false;panel.dataset.arrived=String(arrived);
+  const phase=arrived ? "到了，进去坐坐吧" : stopped ? "暂时停下了，可重新选址" : "正在前往";
+  const phaseEl=document.getElementById("routePhase"),name=document.getElementById("routeName");
+  if(phaseEl.textContent!==phase)phaseEl.textContent=phase;
+  if(name.textContent!==routeTarget.label){name.textContent=routeTarget.label;name.title=routeTarget.label;}
+  enter.hidden=!(arrived && routeTarget.kind==="wish");
+  document.getElementById("btnRouteCancel").textContent=arrived ? "先逛逛" : "取消";
+}
+document.getElementById("btnRouteCancel").onclick=cancelWalk;
+document.getElementById("btnRouteEnter").onclick=()=>{
+  if(routeTarget?.kind!=="wish" || player.destQ.length || Math.hypot(player.x-routeTarget.x,player.y-routeTarget.y)>=16)return;
+  enterBlessRoom();
+};
 function camera(){
   return { x: clamp(player.x - vw()/2, 0, Math.max(0,WORLD.w-vw())),
            y: clamp(player.y - vh()/2, 0, Math.max(0,WORLD.h-vh())) };
@@ -1905,7 +2097,6 @@ const joyVec = { x: 0, y: 0 };
 function walkToPlot(plot){
   closeMap();
   setDest(plot.x, plot.y + 56, {plot});
-  toast("去一园 " + plot.no + " 号空纪念石");
 }
 function walkToNearestPlot(emptyPlots){
   const candidates = emptyPlots.map(plot => ({
@@ -1981,11 +2172,11 @@ function openMap(){
   const bridge = document.createElement("span"); bridge.className = "mapLandmark";
   bridge.textContent = "彩虹桥"; placeMark(bridge,2880,1620);
   addPlace("心愿小屋","shrine",BLESS_HOUSE.x,BLESS_HOUSE.y,() => {
-    closeMap(); setDest(BLESS_HOUSE.x,BLESS_HOUSE.y + 76); toast("去心愿小屋");
+    closeMap(); setDest(BLESS_HOUSE.x,BLESS_HOUSE.y + 76,{wish:true});
   });
   for(const pet of occupants.values()){
     if(isMine(pet)) addPlace(pet.name + "的小屋","home",pet.x + 36,pet.y - 54,() => {
-      closeMap(); setDest(pet.x,pet.y + 56,{home:pet}); feedback("去 " + pet.name + " 的小屋");
+      closeMap(); setDest(pet.x,pet.y + 56,{home:pet});
     });
   }
   let selected = null, activeZone = 0;
@@ -2006,7 +2197,7 @@ function openMap(){
     if(!selected) return;
     const pet = occupants.get(selected);
     if(!pet){ walkToPlot(selected); return; }
-    closeMap(); setDest(pet.x,pet.y + 56,{plot:selected}); toast("去 " + pet.name + " 那儿（一园 " + selected.no + " 号）");
+    closeMap(); setDest(pet.x,pet.y + 56,{plot:selected});
   };
   function showRegion(zone){
     activeZone = zone; selected = null; choices.replaceChildren();
@@ -2153,6 +2344,7 @@ function loop(t){
         if(mode){ actBtn.style.display = ""; actBtn.textContent = mode === "pickup" ? "捡起" : "驱散"; actBtn._mode = mode; actBtn._tgt = tgt; }
         else actBtn.style.display = "none"; } }
     updateInfoPanel();
+    refreshRouteStatus();
     if(ceremony) ceremonyTick(t);
     draw();
   }
@@ -2369,7 +2561,7 @@ function finishCeremony(){
   SFX.chime(); offerFirstCandle(pet);
 }
 
-document.getElementById("btnGuide").onclick = ()=>{ if(nearestPet){ setDest(nearestPet.x, nearestPet.y+56); toast("🦋 蝴蝶带你去找 "+nearestPet.name); } };
+document.getElementById("btnGuide").onclick = ()=>{ if(nearestPet){ setDest(nearestPet.x, nearestPet.y+56,{visit:nearestPet}); } };
 const btnMute = document.getElementById("btnMute");
 function syncMute(){ document.getElementById("muteLabel").textContent = S.muted ? "声音关" : "声音开"; }
 btnMute.onclick = ()=>{ S.muted = !S.muted; syncMute(); syncMusic(); save(); if(!S.muted) SFX.pickup(); }; /* v0.60：静音切换同步顶栏音乐标 */
@@ -2945,7 +3137,7 @@ function showToast(msg){
 /* ============ 小屋 ============ */
 let housePet = null, soulAnim = null;
 const houseEl = document.getElementById("house");
-const ROOM_ACTIONS = gameArt("assets/v65/room-actions.webp");
+const ROOM_ACTIONS = gameArt("assets/v67/room-actions.webp");
 ROOM_ACTIONS.addEventListener("load", () => {
   document.getElementById("houseActions").style.setProperty("--room-actions-image", `url("${ROOM_ACTIONS.src}")`);
 });
@@ -3104,23 +3296,49 @@ function leaveHouse(){
 }
 document.getElementById("btnLeave").onclick = leaveHouse;
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); } /* v0.47：innerHTML 拼接前转义 */
+function roomProgress(pet){
+  const total=careTotal(pet),bless=pet.counts.bless||0;
+  const care=FURN_UNLOCKS.find(t=>total<t.n),wish=BLESS_TIERS.find(t=>bless<t[0]);
+  return [
+    {kind:"care",label:"相伴",value:total,target:care?.n||FURN_UNLOCKS.at(-1).n,next:care?FURN_ITEMS[care.decor].name:"",done:!care},
+    {kind:"bless",label:"心愿墙祝福",value:bless,target:wish?.[0]||BLESS_TIERS.at(-1)[0],next:wish?.[2]||"",done:!wish}
+  ];
+}
+function roomProgressHtml(pet){
+  if(!isMine(pet))return '<div class="houseInventory">客访相伴也会记在它的档案里。</div>';
+  return '<section class="houseProgress" aria-label="相伴与祝福进度">'+roomProgress(pet).map(p=>{
+    const caption=p.done ? (p.kind==="care" ? "相伴目标已达成，不必为解锁继续累积。" : "祝福目标已达成，不必为信物继续累积。") :
+      p.kind==="care" ? "再记下 "+(p.target-p.value)+" 次相伴，小屋就能添置它。" : pet.lastBlessDate===todayStr() ? "今天已送到，不必重复送。" : "到心愿小屋送一句祝福，每位宝贝每天记 1 句。";
+    return '<div class="houseProgressItem"><div class="houseProgressHeading"><span>'+p.label+(p.done?' · 目标已达成':' · '+esc(p.next))+'</span><b>'+(p.done?'已达成':p.value+' / '+p.target+(p.kind==='care'?' 次':' 句'))+'</b></div>'+
+      '<progress max="'+p.target+'" value="'+Math.min(p.value,p.target)+'" aria-label="'+p.label+' '+p.value+' / '+p.target+'"></progress><small>'+esc(caption)+'</small></div>';
+  }).join('')+'</section>';
+}
 function refreshHouseStats(){
   if(!housePet) return; const c = housePet.counts;
   settleBowl(housePet);
   const furnitureNames = Object.values(furnishOf(housePet)).filter(id=>id && id!=="none" && FURN_ITEMS[id]).map(id=>FURN_ITEMS[id].name).join(" · ");
-  const memoriesOpen=!!document.querySelector("#houseStats .houseMemories[open]");
-  document.getElementById("houseStats").innerHTML =
-    '<span class="chip">粮 '+S.inv.food+' · 烛 '+S.inv.candle+' · 花 '+S.inv.flower+' · 玩具 '+S.inv.toy+' · 衣服 '+S.inv.clothes+'</span>'+
+  const played=housePet.daily?.d===todayStr()?Math.min(3,housePet.daily.play||0):0;
+  const markup='<div class="houseOverview"><span>食盆<b>'+housePet.bowl+' / 3</b></span><span>今日陪玩已记<b>'+played+' / 3</b></span>'+
+    (played>=3?'<p class="houseTodayNote">今天陪玩的计次已满，可以自在陪伴。</p>':'')+'</div>'+
+    '<div class="houseInventory">背包 · 粮 '+S.inv.food+' · 烛 '+S.inv.candle+' · 花 '+S.inv.flower+' · 玩具 '+S.inv.toy+' · 衣服 '+S.inv.clothes+'</div>'+
+    roomProgressHtml(housePet)+
+    '<details class="houseMemories"><summary>相伴记录与珍藏</summary><div>'+
     (housePet.breed ? '<span class="chip">品种 · '+esc(housePet.breed)+'</span>' : '')+
-    (housePet.coat && COAT_LABEL[housePet.coat] ? '<span class="chip">花色 · '+COAT_LABEL[housePet.coat]+'</span>' : '')+
-    '<span class="chip">'+(furnitureNames ? "家具 "+furnitureNames : "暂无布置")+'</span>'+
-    '<span class="chip">食盆 '+housePet.bowl+'/3</span>'+
-    '<details class="houseMemories"'+(memoriesOpen?' open':'')+'><summary>相伴记录与珍藏</summary><div><span class="chip">被投喂 <b>'+c.fed+'</b></span><span class="chip">被点烛 <b>'+c.candle+'</b></span>'+
-    '<span class="chip">被献花 <b>'+c.flower+'</b></span><span class="chip">被心愿祝福 <b>'+c.pray+'</b></span>'+
-    '<span class="chip">被陪玩 <b>'+c.interact+'</b></span><span class="chip">被祝福 <b>'+(c.bless||0)+'</b></span>'+
+    (housePet.coat && COAT_LABEL[housePet.coat] ? '<span class="chip">花色 · '+esc(COAT_LABEL[housePet.coat])+'</span>' : '')+
+    '<span class="chip">'+(furnitureNames ? "家具 · "+esc(furnitureNames) : "暂无布置")+'</span>'+
+    '<span class="chip">被投喂 <b>'+c.fed+'</b></span><span class="chip">被点烛 <b>'+c.candle+'</b></span>'+
+    '<span class="chip">被献花 <b>'+c.flower+'</b></span><span class="chip">被祈福 <b>'+c.pray+'</b></span>'+
+    '<span class="chip">被陪玩 <b>'+c.interact+'</b></span><span class="chip">心愿墙祝福 <b>'+(c.bless||0)+'</b></span>'+
     (housePet.keepsakes && housePet.keepsakes.length ? '<span class="chip">它的宝贝：'+housePet.keepsakes.map(k=>esc(k)).join(" · ")+'</span>' : '')+
     (housePet.offerings && housePet.offerings.length ? '<span class="chip">房间里的玩具 ×'+housePet.offerings.length+'</span>' : '')+
     (housePet.outfit ? '<span class="chip">正在穿：'+esc(housePet.outfit)+'</span>' : '')+'</div></details>';
+  const stats=document.getElementById("houseStats");
+  if(stats._roomMarkup===markup)return;
+  const memories=stats.querySelector(".houseMemories"),open=!!memories?.open;
+  const focused=memories?.contains(document.activeElement);
+  stats._roomMarkup=markup;stats.innerHTML=markup;
+  stats.querySelector(".houseMemories").open=open;
+  if(focused)stats.querySelector("summary").focus({preventScroll:true});
 }
 document.querySelectorAll("#houseActions button[data-act]").forEach(btn=>{
   btn.onclick = ()=> houseAction(btn.dataset.act);
@@ -3171,7 +3389,7 @@ function openCoatPicker(pet){
         const pair=coatPackCanvas(key,"stand");
         if(!pair)return;
         const frame=pair[0],scale=Math.min(124/frame.width,92/frame.height),w=frame.width*scale,h=frame.height*scale;
-        const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.drawImage(frame,(128-w)/2,(96-h)/2,w,h);
+        const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(frame,(128-w)/2,(96-h)/2,w,h);
         button.disabled=false;
       };
       draw();
@@ -4714,7 +4932,7 @@ function setDrawer(open){
   document.getElementById("btnDrawer").setAttribute("aria-expanded",String(open));
 }
 document.getElementById("btnDrawer").onclick = () => setDrawer(!document.getElementById("hudDrawer").classList.contains("open"));
-document.getElementById("btnBlessGo").onclick = () => { setDrawer(false); setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76); toast("🛕 心愿小屋在园子右下角的樱花树旁，往东南走就到"); };
+document.getElementById("btnBlessGo").onclick = () => { setDrawer(false); setDest(BLESS_HOUSE.x, BLESS_HOUSE.y + 76,{wish:true}); };
 function openDir(){ setDrawer(false); document.getElementById("dirSearch").value = ""; renderDir(""); document.getElementById("dirOverlay").classList.add("show"); }
 function renderDir(q){
   const list = document.getElementById("dirList"); list.innerHTML = "";
@@ -4728,7 +4946,7 @@ function renderDir(q){
     const plot = plotOf(pet);
     meta.textContent = [pet.dates, plot && "一园 " + plot.no + " 号"].filter(Boolean).join(" · ");
     const go = document.createElement("button"); go.textContent = "带我去";
-    go.onclick = () => { document.getElementById("dirOverlay").classList.remove("show"); setDest(pet.x, pet.y + 56); toast("🦋 蝴蝶带你去看 " + pet.name); };
+    go.onclick = () => { document.getElementById("dirOverlay").classList.remove("show"); setDest(pet.x, pet.y + 56,{visit:pet}); };
     row.appendChild(nm); row.appendChild(meta); row.appendChild(go); list.appendChild(row);
   }
 }
@@ -4746,6 +4964,105 @@ const blessCanvas = document.getElementById("blessCanvas");
 const bctx = blessCanvas.getContext("2d");
 let blessTimer = null, selPlaque = null, selSlot = -1, wallPage = 0, plaqueRects = [], incenseFxT0 = 0;
 const PLAQUES_PER_WALL = 27;
+const wishPicker = document.getElementById("wishPicker"), wishSearch = document.getElementById("wishSearch"),
+  wishPetList = document.getElementById("wishPetList");
+let wishFilter = "all";
+function wishPetChoices(){
+  const query = wishSearch.value.trim().toLocaleLowerCase();
+  return wallPets().filter(pet =>
+    (wishFilter === "all" || (wishFilter === "mine" ? isMine(pet) : pet.status === wishFilter)) &&
+    (!query || (pet.name + " " + (pet.breed || "")).toLocaleLowerCase().includes(query)))
+    .map((pet,index)=>({pet,index})).sort((a,b)=>Number(isMine(b.pet))-Number(isMine(a.pet)) || a.index-b.index)
+    .map(item=>item.pet);
+}
+function resetWishFilters(){ wishFilter = "all"; wishSearch.value = ""; }
+function wishWallPages(){
+  return Math.max(1,Math.ceil(wallPets().length/PLAQUES_PER_WALL),selSlot >= 0 ? Math.floor(selSlot/PLAQUES_PER_WALL)+1 : 1);
+}
+function renderWishPetList(){
+  const choices = wishPetChoices(), query = wishSearch.value.trim();
+  wishPetList.replaceChildren();
+  for(const pet of choices){
+    const button = document.createElement("button"); button.type = "button"; button.className = "wishPetChoice";
+    button.dataset.wishPet = String(pet.id); button.setAttribute("aria-pressed",String(pet === selPlaque));
+    button.setAttribute("aria-controls","plaqueInfo");
+    const status = pet.status === "memorial" ? "纪念" : "在养";
+    button.setAttribute("aria-label",pet.name + "，" + (isMine(pet) ? "自家" : "园友") + "，" + status + (pet.breed ? "，" + pet.breed : ""));
+    button.appendChild(wishPetPortrait(pet));
+    const copy = document.createElement("span"); copy.className = "wishPetChoiceText";
+    const name = document.createElement("span"); name.className = "wishPetChoiceName"; name.textContent = pet.name;
+    const meta = document.createElement("span"); meta.className = "wishPetChoiceMeta";
+    meta.textContent = (isMine(pet) ? "自家" : "园友") + " · " + status;
+    copy.appendChild(name); copy.appendChild(meta); button.appendChild(copy);
+    button.onclick = () => selectWishPet(pet,{closePicker:true,focusSummary:true});
+    button.onkeydown = event => moveWishPetFocus(event,button);
+    wishPetList.appendChild(button);
+  }
+  const status = document.getElementById("wishListStatus");
+  status.textContent = choices.length ? (query ? "找到 " : "自家优先 · ") + choices.length + " 位宝贝" :
+    (wishFilter === "mine" && !query ? "还没有自家的心愿牌，可以从下方预登记。" : "没有找到这位宝贝，试试清空搜索或切回全部。");
+  document.getElementById("btnWishClear").hidden = !query;
+  document.querySelectorAll("[data-wish-filter]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.wishFilter === wishFilter)));
+  const register = document.getElementById("btnWishRegister"), available = Math.max(0,2-myPets().length);
+  register.disabled = available === 0;
+  register.textContent = available ? "选择空牌，为它预登记 · 还可登记 " + available + " 位" : "自家两位宝贝都已登记";
+  document.getElementById("wishPickerName").textContent = selPlaque ? selPlaque.name : selSlot >= 0 ? "第 " + (selSlot+1) + " 号空牌" : "选择一位宝贝";
+  document.getElementById("wishPickerMeta").textContent = selPlaque ?
+    (isMine(selPlaque) ? "自家的宝贝" : "园友的宝贝") + " · " + (selPlaque.status === "memorial" ? "留在心里的陪伴" : "还在身边的陪伴") :
+    "自家优先 · 可搜索名字，也可点选墙上的牌";
+}
+function moveWishPetFocus(event,button){
+  const buttons = Array.from(wishPetList.querySelectorAll(".wishPetChoice")), index = buttons.indexOf(button);
+  const offset = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[event.key];
+  let next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length-1 : offset === undefined ? -1 : index+offset;
+  if(next < 0 && offset === undefined) return;
+  event.preventDefault(); event.stopPropagation();
+  next = Math.max(0,Math.min(buttons.length-1,next));
+  buttons[next]?.focus();
+}
+function selectWishPet(pet,{closePicker=false,clearFilters=false,focusSummary=false}={}){
+  const selected = wallPets().find(item=>item === pet || (pet && item.id === pet.id));
+  if(!selected) return false;
+  if(clearFilters) resetWishFilters();
+  selPlaque = selected; selSlot = -1;
+  wallPage = Math.floor(wallPets().indexOf(selected)/PLAQUES_PER_WALL);
+  renderPlaqueInfo(selected); renderWishPetList(); drawBlessRoom();
+  if(closePicker) wishPicker.open = false;
+  if(focusSummary) document.getElementById("wishPickerSummary").focus({preventScroll:true});
+  return true;
+}
+function selectEmptyWishSlot(slot,closePicker=false){
+  if(!Number.isInteger(slot) || slot < 0) return false;
+  if(wallPets()[slot]) return selectWishPet(wallPets()[slot],{clearFilters:true,closePicker});
+  resetWishFilters(); selPlaque = null; selSlot = slot; wallPage = Math.floor(slot/PLAQUES_PER_WALL);
+  renderEmptySlot(slot); renderWishPetList(); drawBlessRoom();
+  if(closePicker) wishPicker.open = false;
+  return true;
+}
+function filterWishPetList(){
+  // Browsing a different group must not leave actions for a hidden, stale choice.
+  if(selSlot >= 0 || (selPlaque && !wishPetChoices().includes(selPlaque))){
+    selPlaque = null; selSlot = -1; renderPlaqueInfo(null); drawBlessRoom();
+  }
+  renderWishPetList();
+}
+wishSearch.oninput = filterWishPetList;
+wishSearch.onsearch = filterWishPetList;
+wishSearch.onkeydown = event => {
+  if(event.key !== "Escape") return;
+  event.preventDefault(); event.stopPropagation();
+  if(wishSearch.value){ wishSearch.value = ""; filterWishPetList(); }
+  else { wishPicker.open = false; document.getElementById("wishPickerSummary").focus({preventScroll:true}); }
+};
+document.getElementById("btnWishClear").onclick = () => { wishSearch.value = ""; filterWishPetList(); wishSearch.focus(); };
+document.querySelectorAll("[data-wish-filter]").forEach(button=>{
+  button.onclick = () => { wishFilter = button.dataset.wishFilter; filterWishPetList(); };
+});
+document.getElementById("btnWishRegister").onclick = () => {
+  if(myPets().length >= 2) return;
+  selectEmptyWishSlot(wallPets().length,true);
+  document.getElementById("plaqueInfo").querySelector("button")?.focus({preventScroll:true});
+};
 function enterBlessRoom(pet = null){
   cancelWalk();
   document.getElementById("hud").style.display = "none";
@@ -4753,12 +5070,13 @@ function enterBlessRoom(pet = null){
   hideInfoPanel();
   document.getElementById("blessRoom").classList.add("show");
   requestAnimationFrame(positionNotice);
-  selPlaque = pet; selSlot = -1;
-  if(pet) wallPage = Math.floor(wallPets().indexOf(pet) / PLAQUES_PER_WALL);
-  renderPlaqueInfo(pet);
+  resetWishFilters(); wishPicker.open = false;
+  const selected = wallPets().find(item=>pet && item.id === pet.id) ||
+    myPets().find(item=>item.id === S.myPetId) || myPets()[0] || wallPets()[0];
+  if(selected) selectWishPet(selected);
+  else { selPlaque = null; selSlot = -1; wallPage = 0; renderPlaqueInfo(null); renderWishPetList(); drawBlessRoom(); }
   if(blessTimer) clearInterval(blessTimer);
   blessTimer = setInterval(drawBlessRoom, 50);
-  drawBlessRoom();
 }
 function leaveBlessRoom(){
   if(blessTimer){ clearInterval(blessTimer); blessTimer = null; }
@@ -4774,7 +5092,7 @@ function drawBlessRoom(){
   const W = 880, H = 500;
   if(artReady(BLESS_PLATE)) bctx.drawImage(BLESS_PLATE, 0, 0, W, H);
   else { bctx.fillStyle = "#e8dcc0"; bctx.fillRect(0, 0, W, H); }
-  const pets = wallPets(), per = PLAQUES_PER_WALL, pages = Math.max(1, Math.ceil(pets.length / per));
+  const pets = wallPets(), per = PLAQUES_PER_WALL, pages = wishWallPages();
   if(wallPage >= pages) wallPage = pages - 1;
   const counter = document.getElementById("wallStatus");
   const status = (pages > 1 ? (wallPage + 1) + " / " + pages + " 面墙" : "心愿墙") + " · 已登记 " + pets.length + " 位";
@@ -4814,18 +5132,36 @@ function drawBlessRoom(){
     bctx.globalAlpha = 1;
   }
 }
-document.getElementById("btnWallPrev").onclick = () => { wallPage = Math.max(0, wallPage - 1); selPlaque = null; selSlot = -1; renderPlaqueInfo(null); };
-document.getElementById("btnWallNext").onclick = () => { wallPage++; selPlaque = null; selSlot = -1; renderPlaqueInfo(null); };
+function changeWishWall(delta){
+  const page = Math.max(0,Math.min(wishWallPages()-1,wallPage+delta)), slot = page*PLAQUES_PER_WALL;
+  const pets = wallPets().slice(slot,slot+PLAQUES_PER_WALL), selected = pets.find(isMine) || pets[0];
+  if(selected) selectWishPet(selected,{clearFilters:true});
+  else selectEmptyWishSlot(slot);
+}
+document.getElementById("btnWallPrev").onclick = () => changeWishWall(-1);
+document.getElementById("btnWallNext").onclick = () => changeWishWall(1);
 blessCanvas.addEventListener("pointerdown", e => {
   const r = blessCanvas.getBoundingClientRect();
   const lx = (e.clientX - r.left) * 880 / r.width, ly = (e.clientY - r.top) * 500 / r.height;
   // Split the gap halfway between adjacent plaques. A tap belongs to a single cell.
   const pr = plaqueRects.find(a => Math.abs(lx-a.x-a.w/2) <= 30 && Math.abs(ly-a.y-a.h/2) <= 45);
   if(!pr) return;
-  selPlaque = pr.pet; selSlot = pr.pet ? -1 : pr.slot;
-  if(pr.pet) renderPlaqueInfo(pr.pet); else renderEmptySlot(pr.slot);
+  if(pr.pet) selectWishPet(pr.pet,{clearFilters:true}); else selectEmptyWishSlot(pr.slot);
   SFX.pickup();
 });
+function wishPetPortrait(pet){
+  const portrait = document.createElement("span"); portrait.className = "wishPetPortrait"; portrait.setAttribute("aria-hidden","true");
+  if(typeof pet.photo === "string" && /^data:image\/(?:png|jpe?g|webp);base64,/i.test(pet.photo)){
+    const img = document.createElement("img"); img.src = pet.photo; img.alt = "";
+    img.onerror = () => { portrait.textContent = SPECIES_EMOJI[pet.species] || "🐾"; };
+    portrait.appendChild(img);
+  }else portrait.textContent = SPECIES_EMOJI[pet.species] || "🐾";
+  return portrait;
+}
+function wishBlessingProgress(pet){
+  const total = Math.max(0,Number(pet.counts.bless)||0), next = BLESS_TIERS.find(tier=>total<tier[0]);
+  return {total,next,goal:next ? next[0] : BLESS_TIERS[BLESS_TIERS.length-1][0]};
+}
 function renderEmptySlot(slot){
   const box = document.getElementById("plaqueInfo"); box.innerHTML = "";
   const head = document.createElement("p"); head.style.margin = "2px 0";
@@ -4845,30 +5181,39 @@ function renderEmptySlot(slot){
 }
 function renderPlaqueInfo(pet){
   const box = document.getElementById("plaqueInfo"); box.innerHTML = "";
-  if(!pet){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "选一块牌子，看看谁收到了祝福。每天可以为全园点一次星灯。"; box.appendChild(p); return; }
-  const mine = isMine(pet);
-  const head = document.createElement("p"); head.style.margin = "2px 0";
+  if(!pet){ const p = document.createElement("p"); p.className = "sub"; p.textContent = "从上方名单或墙上的心愿牌选一位宝贝，再为它留下一句祝福。淡色空牌可以预登记。"; box.appendChild(p); return; }
+  const mine = isMine(pet), memorial = pet.status === "memorial";
+  const heading = document.createElement("div"); heading.className = "wishPetHeading"; heading.appendChild(wishPetPortrait(pet));
+  const identity = document.createElement("div"), head = document.createElement("p"); head.className = "wishNameRow";
   const b = document.createElement("b"); b.textContent = pet.name; head.appendChild(b);
-  const plot = pet.status === "memorial" && plotOf(pet);
-  const labels = [mine ? "自家" : "园友",pet.breed,pet.status === "prereg" ? birthdayText(pet) : pet.dates,
-                  plot && "一园 " + plot.no + " 号"].filter(Boolean);
-  const detail = document.createElement("span"); detail.textContent = labels.join(" · ");
-  head.appendChild(detail);
-  box.appendChild(head);
-  const sub = document.createElement("p"); sub.className = "sub"; sub.style.margin = "2px 0";
-  sub.textContent = (pet.status === "prereg" ? "还在家里陪着主人" : "已住进花园") + " · 收到祝福 " + (pet.counts.bless || 0) + " 句 · 暖光 " + (pet.counts.incense || 0) + " 炷" + ((pet.keepsakes || []).length ? " · 信物：" + pet.keepsakes.map(k => KEEP_NAMES[k] || k).join("、") : "") + (pet.line ? " · 「" + pet.line + "」" : "");
-  box.appendChild(sub);
+  const status = document.createElement("span"); status.className = "wishStatus" + (memorial ? " memorial" : "");
+  status.textContent = (mine ? "自家" : "园友") + " · " + (memorial ? "纪念" : "在养"); head.appendChild(status); identity.appendChild(head);
+  const plot = memorial && plotOf(pet), detail = document.createElement("p"); detail.className = "sub";
+  detail.textContent = [memorial ? "已住进花园" : "还在家里陪着主人",pet.breed,memorial ? pet.dates : birthdayText(pet),plot && "一园 " + plot.no + " 号"].filter(Boolean).join(" · ");
+  identity.appendChild(detail); heading.appendChild(identity); box.appendChild(heading);
+  if(pet.line){ const note = document.createElement("p"); note.className = "wishNote"; note.textContent = "「" + pet.line + "」"; box.appendChild(note); }
+  const progress = wishBlessingProgress(pet), card = document.createElement("div"); card.className = "wishProgress";
+  const progressHead = document.createElement("div"); progressHead.className = "wishProgressHead";
+  const count = document.createElement("strong"); count.textContent = "收到祝福 " + progress.total + " 句";
+  const next = document.createElement("span"); next.textContent = progress.next ?
+    (mine ? "再 " + (progress.goal-progress.total) + " 句 · " + progress.next[2] : "距 " + progress.goal + " 句还有 " + (progress.goal-progress.total) + " 句") : "7 · 30 · 100 句，都已走过";
+  progressHead.appendChild(count); progressHead.appendChild(next); card.appendChild(progressHead);
+  const meter = document.createElement("progress"); meter.max = progress.goal; meter.value = Math.min(progress.total,progress.goal);
+  meter.setAttribute("aria-label","已收到 " + progress.total + " 句祝福" + (progress.next ? "，下一站 " + progress.goal + " 句" : "，已达 100 句")); card.appendChild(meter);
+  const today = document.createElement("p"); today.className = "wishToday"; today.id = "wishToday";
+  today.textContent = (pet.lastBlessDate === todayStr() ? "今天的祝福已送到" : "今天还可以送一句祝福") + " · 暖光 " + (pet.counts.incense || 0) + " 炷";
+  card.appendChild(today); box.appendChild(card);
+  if((pet.keepsakes || []).length){ const keeps = document.createElement("p"); keeps.className = "wishKeepsakes"; keeps.textContent = "已留下的信物：" + pet.keepsakes.map(k=>KEEP_NAMES[k] || k).join("、"); box.appendChild(keeps); }
   const row = document.createElement("div"); row.className = "row";
-  if(pet.status === "memorial"){
-    const g = document.createElement("button"); g.className = "visitRoom"; g.textContent = "进它的小屋看看";
-    g.onclick = () => { leaveBlessRoom(); enterHouse(pet); };
-    row.appendChild(g);
+  for(const w of wishOptions(pet)){
+    const wb = document.createElement("button"); wb.className = "wishOption"; wb.textContent = w;
+    wb.setAttribute("aria-describedby","wishToday");
+    if(pet.lastBlessDate === todayStr() && pet.blessWish === w) wb.dataset.sent = "true";
+    wb.onclick = () => blessWish(w, pet); row.appendChild(wb);
   }
-  {
-    for(const w of wishOptions(pet)){
-      const wb = document.createElement("button"); wb.className = "wishOption"; wb.textContent = w;
-      wb.onclick = () => blessWish(w, pet); row.appendChild(wb);
-    }
+  if(memorial){
+    const g = document.createElement("button"); g.className = "visitRoom"; g.textContent = "进它的小屋看看";
+    g.onclick = () => { leaveBlessRoom(); enterHouse(pet); }; row.appendChild(g);
   }
   if(mine && pet.status === "prereg"){
     const cb = document.createElement("button"); cb.className = "ghost"; cb.textContent = "送它过桥（转纪念）";
@@ -4877,6 +5222,7 @@ function renderPlaqueInfo(pet){
   }
   box.appendChild(row);
 }
+
 document.getElementById("btnIncense").onclick = () => {
   if(S.incenseDate === todayStr()){ feedback("今天的星灯已经点亮了，满屋暖光正旺，明天再来 🙏"); return; }
   if(!commitGarden(()=>{

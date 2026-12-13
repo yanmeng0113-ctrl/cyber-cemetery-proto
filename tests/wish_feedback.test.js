@@ -30,7 +30,8 @@ function seed(status, credit = 10) {
 }
 
 function element(tag) {
-  const node = { tag, children: [], style: {}, appendChild(child) { this.children.push(child); } };
+  const node = { tag, children: [], style: {}, dataset: {}, attributes: {},
+    appendChild(child) { this.children.push(child); }, setAttribute(key, value) { this.attributes[key] = value; } };
   Object.defineProperty(node, 'innerHTML', { set() { this.children = []; } });
   return node;
 }
@@ -54,12 +55,13 @@ function bootH5(status = 'memorial', credit = 10) {
   context.pumpToast = () => messages.push(...context.rewardQ.splice(0));
   vm.createContext(context);
   vm.runInContext([
+    section(h5Source, 'const SPECIES_EMOJI = ', 'const FOOD_LABEL = '),
     section(h5Source, 'function grantCredit(){', 'function checkMilestones(){'),
     section(h5Source, 'function commitGarden(change,credit=true){', '/* 每日计次'),
     section(h5Source, 'function countedToday(pet, kind){', '/* 在养宠物心愿祝福'),
     section(h5Source, 'function houseAction(act){', '/* 灵魂体动画'),
     section(h5Source, 'function wishOptions(pet){', 'document.getElementById("btnBlessLeave")'),
-    section(h5Source, 'function renderPlaqueInfo(pet){', 'document.getElementById("btnIncense")'),
+    section(h5Source, 'function wishPetPortrait(pet){', 'document.getElementById("btnIncense")'),
   ].join('\n'), context);
   return { state, pet, messages, effects, context, saved: () => saved, fail: value => { fail = value; },
     choices() { context.renderPlaqueInfo(pet); return flatten(box).filter(n => n.className === 'wishOption')

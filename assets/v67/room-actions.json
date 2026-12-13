@@ -1,0 +1,36 @@
+{
+  "asset": "room-actions.webp",
+  "purpose": "H5 room action icons",
+  "source": "OpenAI built-in ImageGen, 2026-12-13; original six-icon project sheet used as style reference",
+  "source_size": [
+    1254,
+    1254
+  ],
+  "runtime_size": [
+    384,
+    384
+  ],
+  "alpha": true,
+  "grid": {
+    "columns": 3,
+    "rows": 3,
+    "cell": [
+      128,
+      128
+    ]
+  },
+  "order": [
+    "feed",
+    "candle",
+    "flower",
+    "pray",
+    "play",
+    "offer",
+    "dress",
+    "furniture",
+    "coat"
+  ],
+  "processing": "Mechanical resize and WebP encoding; original generated artwork left unchanged.",
+  "wx": "Existing native WeChat icons retained; this sheet is H5 UI only.",
+  "prompt": "Use case: precise-object-edit / stylized-concept. Asset type: production game UI sprite atlas for 星星小园, a quiet hand-painted pet remembrance garden.\nInput image is the style reference and source icon sheet. Recompose it into ONE SQUARE 3 by 3 icon atlas containing exactly nine icons. Keep the original warm hand-painted storybook material, soft brown outlines, softly shaded sage green and honey gold palette, clear silhouettes; no photorealism or flat vector look. The UI displays each icon at only 28–36 pixels, so simplify tiny details.\nOutput a square transparent PNG. The canvas must consist of nine equal square cells, no drawn grid. Each icon is centered at the exact center of its cell, with the same visual scale, occupying roughly 70 percent of the cell width and height. Keep a generous transparent gutter on all four sides of every cell. Nothing may cross a cell boundary.\nExact left-to-right, top-to-bottom order:\nRow 1: sage-green pet food bowl filled with kibble and a cream paw emblem; a single lit cream candle on a small honey-brass holder; a small bouquet of pink and cream garden flowers tied with a sage ribbon.\nRow 2: a warm peach heart charm with one tiny gold star (wish/blessing); the red yarn ball from the reference; a small cream gift box with a sage-green bow (offering a toy).\nRow 3: the pink bow tie from the reference; the sage armchair with golden star cushion from the reference; the wooden painter palette and brush from the reference.\nThe food bowl, yarn, bow, armchair, and palette must retain the reference's shapes, colors, and handmade character. Match the new candle, flowers, heart, and gift to them.\nNo text, no labels, no numbers, no camera, no border, no UI button background, no surface, no atmospheric glow outside the objects, no dark background, no checkerboard drawn into the image. True transparent alpha background. This is an asset atlas, not a screenshot or UI mockup."
+}

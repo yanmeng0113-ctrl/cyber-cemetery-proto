@@ -1,10 +1,10 @@
 {
-  "version": "0.66.8",
-  "build_id": "2026-12-13-audit-repair-01",
-  "base_commit": "efa1b4924473169928dbd3522b94618b726892f8",
+  "version": "0.67.0",
+  "build_id": "2026-12-13-garden-polish-01",
+  "base_commit": "3047da3c069e5d543ea0a8a0fe34f4e11f2df141",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "3c29a6e3676de58263fcf784e56ad0d579eeab801542396b604947c06afd3f7c",
+    "index.html": "c8ff392f7f47fb7f1d9a0501b8123b428870dbd4866e0f47e5de9b34cfc8f3c1",
     "wx-minigame/game.js": "3598779d82cf3bac4205dd20c3701d5e292e2e3a4fb711c53ee8dc52f6d2f56f",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
     "wx-minigame/src/scene.js": "58f4cb364a2813ff780b9d1c19bb0aef55bdbcfb527a4b6edeba969e7eadf475",
@@ -15,6 +15,8 @@
     "wx-minigame/src/park-state.js": "00e35e3f43a94b31589e1f6a2e0f73124003d076df3fd760425c4d963300b82b",
     "wx-minigame/src/park-world.js": "d5d2ed76e803db022354bfd0efba3ac9994fafd02eaff0b062056dab60b5ab2a",
     "wx-minigame/src/pathfinding.js": "25595bfd53ed1b4787d40f61ebdcba240b0eca1a928ce79c1215a82e0cd5d168",
-    "wx-minigame/src/milestones.js": "e164d3e7021d0ffff4aaa1137ac9840928316eef24f8234d6b99046c879848ec"
+    "wx-minigame/src/milestones.js": "e164d3e7021d0ffff4aaa1137ac9840928316eef24f8234d6b99046c879848ec",
+    "assets/v67/room-actions.webp": "24a0f373f6343aab2c75163fddad852213876bd862f8bd528b3a6d41af2f9ff5",
+    "assets/v67/room-actions.json": "62224e211d88fa76f04ea106d74c7d3c3ddccdcc99bc828d8539eb81f0401dbd"
   }
 }

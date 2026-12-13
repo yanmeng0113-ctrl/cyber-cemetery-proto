@@ -61,6 +61,7 @@ def scene(browser,url,dest,w,h):
     snap('room',True)
     click('#btnFurn')
     snap('editor')
+    size('editor-buttons','#toySlots button,#furnList button')
     click('#btnFurnClose')
     click('#btnLeave')
     p.evaluate("enterBlessRoom()")
