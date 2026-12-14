@@ -4,7 +4,7 @@
 
 const ParkState = require('./park-state');
 
-const WORLD = { w: 4800, h: 3200, riverY: 1088, riverH: 960 };
+const WORLD = { w: 4800, h: 3200, riverY: 1088, riverH: 960, eastBankY: 1680 };
 const BRIDGE = { x0: 2400, x1: 3360 };
 const POND = { x0: 2200, y0: 2140, x1: 3650, y1: 2900 };
 const WISH_HOUSE = { x: 3980, y: 2960 }; // 心愿小屋坐标

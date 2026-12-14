@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 试玩版 v0.67.1</title>
+<title>星星小园 · 试玩版 v0.67.2</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -640,7 +640,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.1</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.2</span></h1>
   </header>
 
   <div id="hud">
@@ -691,6 +691,7 @@
     <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    试玩说明（v0.67.2）彩虹桥右下方的花路可以往上走了。小屋里的粉色无毛猫休息时会保留大耳朵的侧脸。<br>
     试玩说明（v0.67.1）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
     原型说明（v0.66.6）园友名录与小屋弹窗可连续键盘操作，选家具后保留当前焦点；名录搜索更易点选，横屏时入口与恢复按钮保持可达。<br>
@@ -914,7 +915,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
-  <div class="tEdition">网页版试玩 · v0.67.1</div>
+  <div class="tEdition">网页版试玩 · v0.67.2</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -1395,7 +1396,7 @@ function checkMilestones(){
 }
 
 /* ============ 地图 ============ */
-const WORLD = { w:4800, h:3200, riverY:1088, riverH:960 }; // v0.22：地图翻倍（按新底图实测河道）
+const WORLD = { w:4800, h:3200, riverY:1088, riverH:960, eastBankY:1680 }; // v0.22：地图翻倍（按新底图实测河道）
 const BLESS_HOUSE = { x:3980, y:2960 }; // v0.23：迁到园子右下角、大樱花树旁
 function onBlessHouse(x, y, padding = 0){
   return Math.abs(x - BLESS_HOUSE.x) < 195 + padding &&
@@ -1510,7 +1511,7 @@ function navRects(){
   const rs = [];
   const rT = WORLD.riverY, rB = WORLD.riverY + WORLD.riverH;
   rs.push({ x0: 0, y0: rT, x1: BRIDGE.x0 + 6, y1: rB });   // 河（桥面除外）——v0.60 复测修：带边必须用河面原界，内缩 12 会让 y=1100 一排格心恰好落在界外、A* 误判整排可走
-  rs.push({ x0: BRIDGE.x1 - 6, y0: rT, x1: 4800, y1: rB });
+  rs.push({ x0: BRIDGE.x1 - 6, y0: rT, x1: WORLD.w, y1: WORLD.eastBankY }); // 桥东南岸的小路在旧河道矩形内
   rs.push({ x0: POND.x0 - 12, y0: POND.y0 - 12, x1: POND.x1 + 12, y1: POND.y1 + 12 }); // 湖
   rs.push({ x0: BLESS_HOUSE.x - 192, y0: BLESS_HOUSE.y - 312, x1: BLESS_HOUSE.x + 192, y1: BLESS_HOUSE.y + 38 }); // 心愿小屋
   for(const pet of S.pets){
@@ -1834,6 +1835,8 @@ function drawCatSprite(c, pet, x, y, now){
   else if(m==="eat" || m==="drink") pose = "eat";
   else if(m==="walk" || m.startsWith("to")) pose = pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
   else if(Math.floor(now/5000)%2===1 && !socksWorn(pet)) pose = "standUp"; /* 待机时偶尔抬头看看（穿袜时不切：穿着版暂无此帧） */
+  // 粉色无毛猫的抬头帧耳型失真，先沿用同花色侧身和对应的配饰锚点。
+  if(pose === "standUp" && pet.pack !== "photo" && (pet.coat || defaultCoatKey(pet)) === "cat-hairless-pink") pose = "stand";
   const worn = socksWorn(pet);
   const cc = worn ? (wornCatCanvas(pose) ? [wornCatCanvas(pose), CATR[pose]] : catCanvasFor(pet, pose)) : catCanvasFor(pet, pose);
   if(!cc){ drawPetSprite(c, pet, x, y, now); return; }
@@ -2295,6 +2298,7 @@ function parkActive(){
     !parkDialogs.some(panel => panel.classList.contains("show"));
 }
 function stepPark(dt){
+    const oldX = player.x;
     let dx=0, dy=0;
     if(keys["w"]||keys["arrowup"]) dy-=1; if(keys["s"]||keys["arrowdown"]) dy+=1;
     if(keys["a"]||keys["arrowleft"]) dx-=1; if(keys["d"]||keys["arrowright"]) dx+=1;
@@ -2308,9 +2312,16 @@ function stepPark(dt){
       const d = Math.hypot(player.tx-player.x, player.ty-player.y);
       if(d>4){ const step = Math.min(d, player.speed*dt); player.x += (player.tx-player.x)/d*step; player.y += (player.ty-player.y)/d*step; } }
     // 河：只能在桥面过
-    const inRiver = player.y>WORLD.riverY+6 && player.y<WORLD.riverY+WORLD.riverH-6;
-    const onBridge = player.x>BRIDGE.x0 && player.x<BRIDGE.x1;
-    if(inRiver && !onBridge){ player.y = player.y < WORLD.riverY+WORLD.riverH/2 ? WORLD.riverY+2 : WORLD.riverY+WORLD.riverH-2; player.ty = player.y; }
+    const southBank = player.x >= BRIDGE.x1 ? WORLD.eastBankY : WORLD.riverY + WORLD.riverH;
+    const onBridge = player.x > BRIDGE.x0 && player.x < BRIDGE.x1;
+    if(!onBridge && player.y >= WORLD.riverY && player.y <= southBank){
+      if(oldX > BRIDGE.x0 && oldX < BRIDGE.x1){
+        player.x = oldX; // 从桥上侧向碰到护栏，只挡横向，避免跳到岸上
+      } else {
+        player.y = player.y < (WORLD.riverY + southBank)/2 ? WORLD.riverY - 1 : southBank + 1;
+        player.ty = player.y;
+      }
+    }
     if(player.x > 2200 && player.x < 3650 && player.y > 2140 && player.y < 2900){ player.y = player.y < 2520 ? 2140 : 2900; player.ty = player.y; } // v0.22：东南湖面
     if(Math.abs(player.x - BLESS_HOUSE.x) < 180 && player.y > BLESS_HOUSE.y - 300 && player.y < BLESS_HOUSE.y + 26){ player.y = player.y < BLESS_HOUSE.y - 137 ? BLESS_HOUSE.y - 300 : BLESS_HOUSE.y + 26; player.ty = player.y; } // v0.23：心愿小屋屋基
     player.x = clamp(player.x, 24, WORLD.w-24); player.y = clamp(player.y, 24, WORLD.h-24);

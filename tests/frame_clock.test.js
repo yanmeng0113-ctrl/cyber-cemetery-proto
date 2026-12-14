@@ -245,3 +245,45 @@ for (const [mode,duration] of [['bridge',15400],['memorial',10800]]) {
     assert.equal(h.writes,mode==='bridge'?2:1);
   });
 }
+
+test('bridge east approach: joystick and both route engines reach the path, not open water',()=>{
+  const start={x:3607.24,y:2046,tx:3607.24,ty:2046};
+  const h=h5();
+  Object.assign(h.player,start);
+  h.events.pointerdown({pointerId:12,clientX:40,clientY:6,preventDefault(){}});
+  for(let t=100;t<=1500;t+=100) h.at(t);
+  near(h.player.x,start.x);
+  assert.ok(h.player.y>1680 && h.player.y<1700,'stop on the painted east bank');
+  h.events.pointerup({pointerId:12}); h.at(1600);
+  assert.ok(h.c.navSegFree(h.player.x,h.player.y,start.x,start.y,h.c.navRects()));
+  for(const game of [h5(),wxGame()]){
+    Object.assign(game.player,start);
+    game.route(start.x,1800);
+    for(let t=100;t<=1100;t+=100)game.at(t);
+    near(game.player.x,start.x);
+    assert.ok(Math.abs(game.player.y-1800)<5,'the path above the flower bed is walkable');
+    game.route(start.x,900);
+    let crossed=false;
+    for(let t=1200;t<=9200;t+=100){
+      game.at(t);
+      const {x,y}=game.player;
+      if(y>1088 && y<1680){
+        assert.ok(x>2400 && x<3360,'cross only on the bridge');
+        crossed=true;
+      }
+    }
+    assert.ok(crossed && Math.abs(game.player.y-900)<5,'route reaches the opposite bank');
+  }
+  for (const p of [{x:3607,y:1500},{x:1500,y:1800},{x:3607,y:2200}]) {
+    assert.equal(isClear(p,p),false);
+    assert.equal(h.c.navSegFree(p.x,p.y,p.x,p.y,h.c.navRects()),false);
+  }
+});
+
+test('pressing sideways into a bridge railing cannot teleport the player to the bank',()=>{
+  for (const [x,key] of [[3359,'d'],[2401,'a']]) {
+    const h=h5(); Object.assign(h.player,{x,y:1450,tx:x,ty:1450});
+    h.events.keydown({key}); h.at(100);
+    near(h.player.y,1450);near(h.player.x,x);
+  }
+});

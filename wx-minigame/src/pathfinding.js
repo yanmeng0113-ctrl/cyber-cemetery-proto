@@ -42,7 +42,7 @@ const obstacles = [
   { x0: POND.x0 - 16, y0: POND.y0 - 16, x1: POND.x1 + 16, y1: POND.y1 + 16 },
   { x0: WISH_HOUSE.x - 190, y0: WISH_HOUSE.y - 340, x1: WISH_HOUSE.x + 190, y1: WISH_HOUSE.y + 20 },
   { x0: 0, y0: WORLD.riverY, x1: BRIDGE.x0 + 70, y1: WORLD.riverY + WORLD.riverH },
-  { x0: BRIDGE.x1 - 70, y0: WORLD.riverY, x1: WORLD.w, y1: WORLD.riverY + WORLD.riverH },
+  { x0: BRIDGE.x1 - 70, y0: WORLD.riverY, x1: WORLD.w, y1: WORLD.eastBankY },
 ];
 
 function obstaclesFor(pets = []) {

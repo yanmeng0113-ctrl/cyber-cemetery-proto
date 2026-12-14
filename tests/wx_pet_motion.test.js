@@ -43,3 +43,32 @@ test('floor route detours around an intervening toy',()=>{
  assert.ok(s._route.length>1,'straight line crosses first toy footprint');
  assert.ok(s._route.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
 });
+
+test('pink hairless cat keeps its large ears when idling or playing in both rooms',t=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ const adapter=require('../wx-minigame/src/wx-adapter');
+ const {drawHousePetInRoom}=require('../wx-minigame/src/pet-renderer');
+ const {COATPACKS}=require('../wx-minigame/src/coats');
+ const image={};
+ t.mock.method(adapter,'ensureSubpackage',()=>true);
+ t.mock.method(adapter,'loadImage',()=>image);
+ t.mock.method(adapter,'isImageReady',img=>img===image);
+ let frame;
+ const ctx=new Proxy({drawImage(img,sx){frame=img===image?sx:img.sx;}},{get:(obj,k)=>obj[k]||(()=>{})});
+ const soul={x:0,y:0,mode:'idle',dir:-1};
+ const drawCat=vm.runInNewContext('('+html.slice(html.indexOf('function drawCatSprite('),html.indexOf('function recoloredPack('))+')',{
+   soulState:soul,socksWorn:()=>false,
+   catCanvasFor(p,pose){const rect=COATPACKS[p.coat][pose];return [{sx:rect[0]},rect,true];}
+ });
+ for(const coat of ['cat-hairless-pink','cat-short-tabby']){
+   const p={species:'cat',coat};
+   const idle=coat==='cat-hairless-pink'?'stand':'standUp';
+   for(const [mode,time,pose] of [['idle',0,'stand'],['idle',5100,idle],['play',5800,idle],['walk',175,'walk1'],['eat',5100,'eat'],['sleep',5100,'lie']]){
+     soul.mode=mode;
+     const wanted=COATPACKS[coat][pose][0];
+     frame=null;drawCat(ctx,p,0,0,time);assert.equal(frame,wanted,'H5 '+coat+' '+mode);
+     frame=null;drawHousePetInRoom(ctx,p,soul,time,{});assert.equal(frame,wanted,'WX '+coat+' '+mode);
+   }
+ }
+});

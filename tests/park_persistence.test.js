@@ -52,7 +52,7 @@ function intersects(a,b,r) {
 }
 function physical(pets) {
   return [
-    {x0:0,y0:1088,x1:2400,y1:2048},{x0:3360,y0:1088,x1:4800,y1:2048},
+    {x0:0,y0:1088,x1:2400,y1:2048},{x0:3360,y0:1088,x1:4800,y1:1680},
     {x0:2200,y0:2140,x1:3650,y1:2900},
     {x0:3800,y0:2660,x1:4160,y1:2986},
     ...pets.filter(p=>p.status==='memorial').map(p=>({x0:p.x-40,x1:p.x+40,y0:p.y-88,y1:p.y-6})),

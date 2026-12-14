@@ -212,6 +212,8 @@ function drawHousePetInRoom(ctx, pet, soul, now, assets) {
   }
 
   const coatKey = (pet.coat && COATPACKS[pet.coat]) ? pet.coat : (DEFAULT_COAT[species] || 'cat-short-tabby');
+  // 与网页版一致，粉色无毛猫的抬头帧耳型失真，沿用侧身和对应配饰锚点。
+  if (coatKey === 'cat-hairless-pink' && pose === 'standUp') pose = 'stand';
   const packRects = COATPACKS[coatKey];
   const rCoat=packRects && (packRects[pose] || packRects.stand || packRects.front || Object.values(packRects)[0]);
   let outfitPose=pose;
