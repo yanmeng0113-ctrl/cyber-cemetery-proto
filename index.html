@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 试玩版 v0.67.2</title>
+<title>星星小园 · 试玩版 v0.67.4</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -105,9 +105,12 @@
   #firstCandle { position:fixed; inset:0; background:rgba(22,34,24,.55); display:none; align-items:center; justify-content:center; z-index:75; padding:16px; }
   #firstCandle.show { display:flex; }
   #firstCandle .fcCard { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px; max-width:340px; text-align:center; box-shadow:0 12px 40px rgba(20,30,18,.35); }
-  #firstCandle .fcCard h3 { margin:0 0 8px; font-size:17px; font-family:var(--serif); letter-spacing:.03em; color:#4a3b28; display:flex; align-items:center; justify-content:center; gap:8px; }
+  #firstCandle .fcCard { max-height:100%; overflow:auto; overscroll-behavior:contain; }
+  #firstCandle .fcCard h3 { margin:0 0 8px; font-size:17px; font-family:var(--serif); letter-spacing:.03em; color:#4a3b28; line-height:1.5; overflow-wrap:anywhere; text-wrap:balance; }
+  #firstCandleHeading .ic { vertical-align:-2px; color:var(--gold); }
   #firstCandle .fcCard p { margin:0 0 16px; font-size:13.5px; line-height:1.65; color:#6b5a41; }
-  #firstCandle .fcCard button { margin:0 4px; }
+  #firstCandle .fcCard button { width:100%; min-height:44px; }
+  #firstCandle .fcCard button + button { margin-top:8px; }
   #resetOverlay.show { display:flex; }
   #resetCard { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; width:calc(100% - 48px); max-width:420px; box-shadow:0 18px 50px rgba(20,30,18,.35); }
   #resetCard h2 { font-family:var(--serif); letter-spacing:.03em; font-size:17px; margin-bottom:8px; }
@@ -182,6 +185,8 @@
   #house { background:var(--card); }
   #house .houseHead { padding:14px 18px; gap:12px; background:linear-gradient(120deg,#fffdf7,#f4ead6); }
   #house .houseHead > div { min-width:0; }
+  #houseName { overflow-wrap:anywhere; }
+  #houseNote summary { cursor:pointer; line-height:1.5; min-height:44px; align-content:center; font-size:13px; color:var(--pine); }
   #house .houseHead h3 { margin-bottom:5px; color:var(--pine); }
   #house .houseHead p { max-width:610px; overflow-wrap:anywhere; }
   #house #houseStats { padding:12px 18px; gap:6px; border-top:1px solid var(--line); }
@@ -349,6 +354,9 @@
   #titleOverlay .tSub { font-size:clamp(12px,3.4vw,15px); letter-spacing:.22em; }
   #titleOverlay .tHint { text-wrap:balance; color:#fff9ea; }
   #parkHint { display:block; text-align:center; font-size:13px; line-height:1.7; padding:16px 12px; color:#556048; text-wrap:balance; border-top:1px solid var(--line); }
+  .parkPrompt { display:flex; align-items:center; justify-content:center; gap:12px; }
+  #btnFirstPlot { flex:none; min-height:44px; }
+  #btnFirstPlot[hidden], #app:has(#routeStatus:not([hidden])) #parkHint { display:none; }
   #app:has(#infoPanel.show) #parkHint, #app:has(#house.show,#blessRoom.show) #parkHint, .ceremonyMode #parkHint { display:none; }
   #loadChoiceOverlay > div { max-height:100%; overflow:auto; }
   .avCard { min-width:0; background:radial-gradient(ellipse at 50% 42%,#fffdf6,#f5edd8)!important; }
@@ -366,7 +374,8 @@
   .inventoryGrid .chip span,.progressGrid .chip { font-size:13px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .progressGrid { grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:2px; }
   .progressGrid .chip { gap:4px; background:none; border:none; padding:2px 5px; }
-  .progressGrid .chip b { margin-left:auto; }
+  .progressGrid .chip b, .progressGrid .quota { margin-left:auto; white-space:nowrap; }
+  @media(max-width:360px) { .progressGrid { grid-template-columns:minmax(0,1fr); } }
   .destinations { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .destinations button { padding:7px 2px; gap:4px; background:#eff3e7; border-color:#c8d2b7; }
   .setGrid { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -393,6 +402,13 @@
   /* 小屋的动作和心愿墙 */
   #btnLeave { min-height:44px; }
   #house .houseHead { align-items:center; }
+  @media(max-width:600px) {
+    #house .houseHead { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0 8px; padding:9px 12px 2px; }
+    #house .houseHead > div { display:contents; }
+    #house .houseHead h3 { margin:0; line-height:1.35; }
+    #houseNote { grid-column:1/-1; grid-row:2; }
+    #houseNote[open] { padding-bottom:8px; }
+  }
   #house .houseHead p { font-size:12px; color:#536449; }
   #houseAvatar,.houseHead .emojiAvatar { flex:none; }
   #house #houseActions { padding:10px 12px calc(14px + env(safe-area-inset-bottom)); gap:7px; }
@@ -504,7 +520,9 @@
     #hud { padding-inline:8px; }
     #hudBar { gap:4px; }
     #hudBar .chip,.destinations button { font-size:12px; gap:3px; }
+    #hudBar .chip { padding-inline:1px; gap:2px; }
     #hudBar .chip .ic { width:15px; height:15px; }
+    #parkHint { padding-block:10px; }
     .inventoryGrid .chip span,.progressGrid .chip { font-size:12px; }
     #plaqueInfo .row { grid-template-columns:1fr 1fr; }
     #plaqueInfo,#blessRoom .wishActions { padding-inline:12px; }
@@ -640,7 +658,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.2</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.4</span></h1>
   </header>
 
   <div id="hud">
@@ -656,7 +674,7 @@
     </div>
     <div class="drawerLabel">相伴记录</div>
     <div class="progressGrid">
-    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.9 5.6 5.6 1.4-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.4z"/></svg> 今日已捡 <b id="pickToday">0</b>/10</span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.9 5.6 5.6 1.4-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.4z"/></svg> 今日已捡 <span class="quota"><b id="pickToday">0</b>/10</span></span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a7 7 0 0 1 7 7v8.5l-2.4-1.9-2.3 1.9-2.3-1.9-2.3 1.9-2.4-1.9L5 19.5V11a7 7 0 0 1 7-7z"/><circle cx="9.6" cy="11.5" r=".5" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.5" r=".5" fill="currentColor" stroke="none"/></svg> 净化团子 <b id="disperseTotal">0</b></span>
     <span class="chip">守护天数 <b id="guardDays">0</b> 天</span>
     <span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-6.8-4.4-8.7-8.2A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.7 5.6C18.8 15.6 12 20 12 20z"/></svg> 心意 <b id="playerTotal">0</b> 次</span>
@@ -691,6 +709,7 @@
     <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
+    试玩说明（网页版 v0.67.4）初来小园，可以先走走，也可以让我带你去空位。过桥时，脚步跟着桥面走。小屏上，纪念石的名字、第一支烛和小屋里的留言也更容易看清了。<br>
     试玩说明（v0.67.2）彩虹桥右下方的花路可以往上走了。小屋里的粉色无毛猫休息时会保留大耳朵的侧脸。<br>
     试玩说明（v0.67.1）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
@@ -789,7 +808,7 @@
     <div class="fcCard">
       <h3 id="firstCandleHeading"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c1.1 1.5 1.7 2.5 1.7 3.6a1.7 1.7 0 1 1-3.4 0c0-1.1.6-2.1 1.7-3.6z"/><path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2"/><path d="M5 20.5h14"/></svg> 为 <span id="fcName">它</span> 点第一支烛</h3>
       <p>新家安顿好了。点上第一支烛，告诉它：这边灯亮着，路好走，我会常来。</p>
-      <button class="ghost" id="btnFirstCandle">点上第一支烛</button>
+      <button id="btnFirstCandle">点上第一支烛</button>
       <button class="ghost" id="btnFirstCandleSkip">以后再说</button>
     </div>
   </div>
@@ -800,7 +819,8 @@
     <button class="ghost" id="btnSkipCer">跳过仪式</button>
   </div>
 
-  <p id="parkHint">轻点小路走一走，靠近纪念石看看宝贝的故事。</p>
+  <p id="parkHint"><span class="parkPrompt"><span id="parkCopy">轻点小路走一走，靠近纪念石看看宝贝的故事。</span>
+    <button type="button" id="btnFirstPlot" aria-describedby="parkCopy" hidden>给它建档</button></span></p>
   <div id="infoPanel">
     <h3 id="infoName"></h3>
     <p id="infoText"></p>
@@ -819,7 +839,7 @@
       <span id="houseAvatar"></span>
       <div>
         <h3 id="houseName"></h3>
-        <p id="houseDesc"></p>
+        <details id="houseNote"><summary>档案与留言</summary><p id="houseDesc"></p></details>
       </div>
       <button class="ghost" id="btnLeave" style="margin-left:auto">回园子里</button>
     </div>
@@ -828,7 +848,7 @@
     <div id="houseActions">
       <button class="housePrimary" data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
       <button class="housePrimary" data-act="play"><span class="roomActionIcon" style="background-position:50% 50%" aria-hidden="true"></span> 陪它玩</button>
-      <button data-act="pray"><span class="roomActionIcon" style="background-position:0% 50%" aria-hidden="true"></span> 心愿祝福</button>
+      <button data-act="pray"><span class="roomActionIcon" style="background-position:0% 50%" aria-hidden="true"></span><span id="prayLabel">默默祈福</span></button>
       <button data-act="candle"><span class="roomActionIcon" style="background-position:50% 0%" aria-hidden="true"></span> 点烛</button>
       <button data-act="flower"><span class="roomActionIcon" style="background-position:100% 0%" aria-hidden="true"></span> 献花</button>
       <button data-act="offer"><span class="roomActionIcon" style="background-position:100% 50%" aria-hidden="true"></span> 献上玩具</button>
@@ -915,7 +935,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
-  <div class="tEdition">网页版试玩 · v0.67.2</div>
+  <div class="tEdition">网页版试玩 · v0.67.4</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -1507,11 +1527,31 @@ function houseWaypoints(x1, y1, x2, y2){ // v0.54：直线穿心愿小屋屋基�
 /* v0.60 外审P1-3：全图网格 A* 寻路——旧版「桥口＋绕湖＋绕屋」拼路在长距离、满园、出生在桥上时都会卡死
    （绕湖拐点落在河里、撞碑整条路线作废、默认园 42 条路线坏 8 条）。改成：障碍栅格化 → A* → 直线平滑。 */
 const NAV_CELL = 40, NAV_W = 120, NAV_H = 80;
+// 桥不是一整块 960×960 的地面。按原画两侧栏杆记录每一段的可走横向范围。
+// 不改变桥东岸的步道；手动移动和寻路共用这些水面，寻路稍向内留出转弯余量。
+const bridgeWater = [];
+for(const [y0,y1,left,right] of [
+  [1088,1160,2400,2610], [1160,1200,2410,2720], [1200,1240,2480,2810],
+  [1240,1280,2580,2900], [1280,1320,2680,2980], [1320,1360,2770,3050],
+  [1360,1400,2840,3110], [1400,1440,2900,3170], [1440,1480,2960,3230],
+  [1480,1520,3010,3280], [1520,1560,3060,3320], [1560,1600,3100,3350],
+  [1600,1680,3150,3360], [1680,1720,3040,3360], [1720,1800,2680,3360]
+]){
+  if(left>BRIDGE.x0) bridgeWater.push({x0:BRIDGE.x0,x1:left,y0,y1});
+  if(right<BRIDGE.x1) bridgeWater.push({x0:right,x1:BRIDGE.x1,y0,y1});
+}
+const bridgeNavWater = bridgeWater.map(r=>({x0:r.x0-10,x1:r.x1+10,y0:Math.max(WORLD.riverY,r.y0-10),
+  y1:r.x1===BRIDGE.x1 ? Math.min(WORLD.eastBankY,r.y1+10) : r.y1+10}));
+function inBridgeWater(x,y){
+  return x>BRIDGE.x0 && x<BRIDGE.x1 && y>=WORLD.riverY && y<1800 &&
+    bridgeWater.some(r=>y>=r.y0 && y<r.y1 && x>=r.x0 && x<=r.x1);
+}
 function navRects(){
   const rs = [];
   const rT = WORLD.riverY, rB = WORLD.riverY + WORLD.riverH;
   rs.push({ x0: 0, y0: rT, x1: BRIDGE.x0 + 6, y1: rB });   // 河（桥面除外）——v0.60 复测修：带边必须用河面原界，内缩 12 会让 y=1100 一排格心恰好落在界外、A* 误判整排可走
   rs.push({ x0: BRIDGE.x1 - 6, y0: rT, x1: WORLD.w, y1: WORLD.eastBankY }); // 桥东南岸的小路在旧河道矩形内
+  rs.push(...bridgeNavWater);
   rs.push({ x0: POND.x0 - 12, y0: POND.y0 - 12, x1: POND.x1 + 12, y1: POND.y1 + 12 }); // 湖
   rs.push({ x0: BLESS_HOUSE.x - 192, y0: BLESS_HOUSE.y - 312, x1: BLESS_HOUSE.x + 192, y1: BLESS_HOUSE.y + 38 }); // 心愿小屋
   for(const pet of S.pets){
@@ -1983,7 +2023,13 @@ function draw(){
   // ===== 叠加层：文字与 emoji 保持清晰 =====
   ctx.textAlign = "center";
   ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.font = "700 15px sans-serif";
-  if(!ceremony) ctx.fillText("彩 虹 桥", (2880-cam.x)*ZOOM, (WORLD.riverY+WORLD.riverH+38-cam.y)*ZOOM);
+  if(!ceremony){
+    const bx=(2820-cam.x)*ZOOM, by=(1620-cam.y)*ZOOM;
+    if(bx>38 && bx<view.w-38 && by>16 && by<view.h-4){
+      ctx.lineWidth=4; ctx.strokeStyle="rgba(255,252,239,.94)"; ctx.strokeText("彩 虹 桥",bx,by);
+      ctx.fillStyle="#375943"; ctx.fillText("彩 虹 桥",bx,by);
+    }
+  }
   ctx.fillStyle = "rgba(52,74,45,.55)"; ctx.font = "700 21px sans-serif";
   if(!ceremony){ ctx.fillText("纪 念 区", (300-cam.x)*ZOOM, (980-cam.y)*ZOOM); ctx.fillText("花 园 区", (300-cam.x)*ZOOM, (3080-cam.y)*ZOOM); }
   for(const p of pickups){ const bob = Math.sin(now/420 + p.x)*3;
@@ -1992,15 +2038,25 @@ function draw(){
       ctx.drawImage(ATLAS_ITEMS, ir[0], ir[1], ir[2], ir[3], (p.x - cam.x) * ZOOM - dw / 2, (p.y - cam.y) * ZOOM - dh + (8 + bob) * ZOOM, dw, dh); }
     else { ctx.font = "19px sans-serif"; ctx.fillText(p.emoji, (p.x-cam.x)*ZOOM, (p.y+7+bob-cam.y)*ZOOM); }
     if(p === pendingPickup){ ctx.strokeStyle = "rgba(255,214,120,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse((p.x-cam.x)*ZOOM, (p.y-cam.y)*ZOOM + 4*ZOOM, 20*ZOOM, 7*ZOOM, 0, 0, 7); ctx.stroke(); } }
+  if(ceremony) return; // 仪式中让画面留给同行的人与宝贝，不叠“我”及其他纪念石名。
   for(const pet of S.pets){
     const sx = (pet.x-cam.x)*ZOOM, sy = (pet.y-cam.y)*ZOOM;
     if(sx<-70||sy<-80||sx>view.w+70||sy>view.h+80) continue;
     ctx.font = "600 12px sans-serif";
     ctx.strokeStyle = "rgba(255,255,255,.88)"; ctx.lineWidth = 3.5;
-    const label = pet.status==="memorial" ? pet.name : pet.name+"的小院";
-    const lx = clamp(sx, 48, view.w-48); // 报告15：名字标签不被画布边缘切掉
-    ctx.strokeText(label, lx, sy+34); ctx.fillStyle = "#3c5231"; ctx.fillText(label, lx, sy+34);
-    if(isMine(pet)){ ctx.font = "11px sans-serif"; ctx.strokeText("♥ 自家", lx, sy-62); ctx.fillStyle = "#d6544e"; ctx.fillText("♥ 自家", lx, sy-62); }
+    const mine=isMine(pet);
+    const name=pet.status==="memorial" ? pet.name : pet.name+"的小院";
+    const px=(player.x-cam.x)*ZOOM, py=(player.y-cam.y)*ZOOM;
+    const halfWidth=ctx.measureText(name).width/2;
+    const near=Math.abs(sx-px)<halfWidth+42 && sy+34>py-80*ZOOM && sy+34<py+44;
+    // 到家时把名字与归属放在石碑上方，给人物和脚下的“我”留白。
+    const label=near && mine ? "♥ 自家 · "+name : name;
+    const labelRadius=label===name ? halfWidth : ctx.measureText(label).width/2;
+    const pad=Math.min(view.w/2,Math.max(24,labelRadius+5));
+    const lx=clamp(sx,pad,view.w-pad);
+    const ly=near ? Math.max(16,sy-Math.max(54,105*ZOOM)) : sy+34;
+    ctx.strokeText(label,lx,ly); ctx.fillStyle=near&&mine ? "#923f3c" : "#3c5231"; ctx.fillText(label,lx,ly);
+    if(mine&&!near){ ctx.font = "11px sans-serif"; ctx.strokeText("♥ 自家", lx, sy-62); ctx.fillStyle = "#d6544e"; ctx.fillText("♥ 自家", lx, sy-62); }
   }
   ctx.font = "11px sans-serif"; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3;
   ctx.strokeText("我", (player.x-cam.x)*ZOOM, (player.y-cam.y)*ZOOM+32); ctx.fillStyle = "#33523d"; ctx.fillText("我", (player.x-cam.x)*ZOOM, (player.y-cam.y)*ZOOM+32);
@@ -2298,7 +2354,7 @@ function parkActive(){
     !parkDialogs.some(panel => panel.classList.contains("show"));
 }
 function stepPark(dt){
-    const oldX = player.x;
+    const oldX = player.x, oldY = player.y;
     let dx=0, dy=0;
     if(keys["w"]||keys["arrowup"]) dy-=1; if(keys["s"]||keys["arrowdown"]) dy+=1;
     if(keys["a"]||keys["arrowleft"]) dx-=1; if(keys["d"]||keys["arrowright"]) dx+=1;
@@ -2320,6 +2376,14 @@ function stepPark(dt){
       } else {
         player.y = player.y < (WORLD.riverY + southBank)/2 ? WORLD.riverY - 1 : southBank + 1;
         player.ty = player.y;
+      }
+    }
+    if(inBridgeWater(player.x,player.y)){
+      // 斜着碰到护栏可沿边走，不能借碰撞跳到对岸。
+      if(!inBridgeWater(oldX,player.y)) player.x = oldX;
+      else {
+        player.y = oldY;
+        if(inBridgeWater(player.x,oldY)) player.x = oldX;
       }
     }
     if(player.x > 2200 && player.x < 3650 && player.y > 2140 && player.y < 2900){ player.y = player.y < 2520 ? 2140 : 2900; player.ty = player.y; } // v0.22：东南湖面
@@ -2424,7 +2488,7 @@ function updateInfoPanel(){
     infoPanel.classList.add("show");
     document.getElementById("infoName").textContent = nearestPet.name + (nearestPet.status==="memorial" ? " 的纪念石" : " 的小院") + (nearestPet.status==="memorial" && plotOf(nearestPet) ? " · 一园 " + plotOf(nearestPet).no + " 号" : "") + (isMine(nearestPet) ? "（自家）":"");
     const c = nearestPet.counts;
-    const stats = "被投喂 "+c.fed+" 次 · 被点烛 "+c.candle+" 次 · 被献花 "+(c.flower||0)+" 次 · 被心愿祝福 "+c.pray+" 次 · 被陪玩 "+(c.interact||0)+" 次"+((c.bless||0)>0 ? " · 被祝福 "+c.bless+" 次" : "")+" · 来访 "+c.visits+" 次";
+    const stats = "被投喂 "+c.fed+" 次 · 被点烛 "+c.candle+" 次 · 被献花 "+(c.flower||0)+" 次 · 被祈福 "+c.pray+" 次 · 被陪玩 "+(c.interact||0)+" 次"+((c.bless||0)>0 ? " · 被祝福 "+c.bless+" 次" : "")+" · 来访 "+c.visits+" 次";
     const candleText = nearestPet.status === "memorial" && c.candle > 0 ? "纪念石前的烛光亮着。" : "";
     document.getElementById("infoText").textContent = [candleText, nearestPet.line ? "「" + nearestPet.line + "」" : nearestPet.dates].filter(Boolean).join(" ");
     document.getElementById("careStats").textContent = [nearestPet.dates,birthdayText(nearestPet),stats].filter(Boolean).join(" · ");
@@ -2494,7 +2558,7 @@ document.getElementById("btnConvertGo").onclick = ()=>{
 document.getElementById("btnSkipCer").onclick = ()=>{ if(ceremony) finishCeremony(); };
 function startCeremony(pet){
   ceremony = { pet, mode:"bridge", origin:{x:player.x,y:player.y}, t0: performance.now(), motes: [], petPos:{ x:3004, y:1996, pose:"stand" }, petDir:1, petAlpha:1, glow:0.4, dusk:0, rainbow:0, stoneScale:0 };
-  player.x = 3050; player.y = 1990; player.tx = 3050; player.ty = 1990; player.face = "up"; player.moving = false;
+  prepareCeremony(ceremony);
   hideInfoPanel();
   document.getElementById("ceremony").classList.add("show");
   document.body.classList.add("ceremonyMode"); window.scrollTo(0, 0); fitCanvas(); // v0.25：仪式全屏
@@ -2513,14 +2577,39 @@ function cerPath(pts, u){ // 距离加权折线插值（仪式绕桥走位用）
   for(let i = 0; i < ds.length; i++){ if(want <= ds[i] || i === ds.length - 1) return cerLerp(pts[i], pts[i+1], ds[i] ? want / ds[i] : 0); want -= ds[i]; }
   return pts[pts.length - 1];
 }
-function cerRoute(fx, fy, tx, ty){ // 跨河走位：经桥面北口/南口绕行，不直线趟水；任一段穿湖再绕湖（v0.36）
-  const mid = WORLD.riverY + WORLD.riverH / 2;
-  let pts;
-  if((fy < mid) === (ty < mid)) pts = [{x:fx,y:fy},{x:tx,y:ty}];
-  else pts = fy < mid ? [{x:fx,y:fy},{x:3010,y:1900},{x:tx,y:ty}] : [{x:fx,y:fy},{x:2700,y:1120},{x:tx,y:ty}];
-  const out = [pts[0]];
-  for(let i = 1; i < pts.length; i++){ for(const w of pondWaypoints(pts[i-1].x, pts[i-1].y, pts[i].x, pts[i].y)) out.push(w); out.push(pts[i]); }
-  return out;
+// 按原画的弧形桥面结伴走；按石位选上岸方向，避免到达南岸石位时再折返过河。
+const bridgeSpine = [
+  {x:2230,y:1052},{x:2350,y:1132},{x:2460,y:1156},{x:2630,y:1198},{x:2800,y:1276},
+  {x:2970,y:1362},{x:3120,y:1460},{x:3220,y:1578},{x:3270,y:1704}
+];
+function prepareCeremony(cer){
+  const south = CER_PLOT.y > WORLD.riverY;
+  const deck = south ? bridgeSpine : bridgeSpine.slice().reverse();
+  const approach = south ? [{x:1830,y:1000},{x:1960,y:1040}] :
+    [{x:3050,y:1990},{x:3260,y:1930},{x:3470,y:1810}];
+  // 两人分走桥心两侧；登岸后只寻一次路，复用全园的湖、房屋和石位避让。
+  function lane(dx,dy,x,y){
+    const offset = p => ({x:p.x+dx,y:p.y+dy});
+    const span = deck.map(offset), end = span[span.length-1];
+    const tail = findPath(end.x,end.y,x,y) || [...pondWaypoints(end.x,end.y,x,y),{x,y}];
+    return { approach:[...approach.map(offset),span[0]], span, exit:[end,...tail] };
+  }
+  cer.walk = lane(26,3,CER_PLOT.x+38,CER_PLOT.y+70);
+  if(cer.mode==="bridge"){
+    cer.companion = lane(-32,-7,CER_PLOT.x,CER_PLOT.y+14);
+    Object.assign(cer.petPos,cer.companion.approach[0]);
+  }
+  const start = cer.mode==="bridge" ? cer.walk.approach[0] : cer.walk.exit[0];
+  player.x = player.tx = start.x; player.y = player.ty = start.y;
+  player.face = south ? "right" : "up"; player.moving = false;
+}
+function ceremonyLine(pet){
+  const line = typeof pet.line==="string" ? pet.line.trim() : "";
+  return line ? "「" + line + "」" : "它什么也没说，只是回头看了一眼。";
+}
+function faceWalk(p){
+  const dx=p.x-player.x, dy=p.y-player.y;
+  if(Math.abs(dx)+Math.abs(dy)>0.01) player.face = Math.abs(dx)>Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"down":"up");
 }
 function ceremonyTick(now){
   const cer = ceremony; if(!cer) return;
@@ -2528,11 +2617,16 @@ function ceremonyTick(now){
   const pet = cer.pet, t = (now - cer.t0)/1000;
   const walkPose = (base)=> pet.species==="bird" ? ["side0","hop"][Math.floor(now/200)%2] : (pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4]);
   let pp, pt, moving = false;
-  if(t < 1.2){ pp = {x:3050,y:1990}; pt = {x:3004,y:1996}; cer.petPos.pose = "stand"; }
-  else if(t < 4.2){ const u = cerSeg(t,1.2,4.2); pp = cerLerp({x:3050,y:1990},{x:3010,y:1900},u); pt = cerLerp({x:3004,y:1996},{x:2964,y:1906},u); moving = u>0&&u<1; cer.petPos.pose = moving ? walkPose() : "stand"; player.face = "up"; }
-  else if(t < 8.2){ const u = cerSeg(t,4.2,8.2); pp = cerLerp({x:3010,y:1900},{x:2700,y:1120},u); pt = cerLerp({x:2964,y:1906},{x:2654,y:1126},u); moving = u>0&&u<1; cer.petPos.pose = moving ? walkPose() : "stand"; player.face = "up";
-    cer.petAlpha = 1 - 0.22*u; cer.glow = 0.4 + 0.9*u; cer.rainbow = Math.sin(u*Math.PI); }
-  else if(t < 11.8){ const u = cerSeg(t,8.2,11.8); pp = cerPath(cerRoute(2700,1120,CER_PLOT.x+38,CER_PLOT.y+70),u); pt = cerPath(cerRoute(2654,1126,CER_PLOT.x,CER_PLOT.y+14),u); moving = u>0&&u<1; cer.petPos.pose = moving ? walkPose() : "stand"; player.face = "left"; cer.petDir = -1; cer.rainbow = Math.max(0, cer.rainbow - 0.03); }
+  if(t < 11.8){
+    const leg = t < 4.2 ? "approach" : t < 8.2 ? "span" : "exit";
+    const u = leg==="approach" ? cerSeg(t,1.2,4.2) : leg==="span" ? cerSeg(t,4.2,8.2) : cerSeg(t,8.2,11.8);
+    pp = cerPath(cer.walk[leg],u); pt = cerPath(cer.companion[leg],u);
+    moving = u>0 && u<1; cer.petPos.pose = moving ? walkPose() : "stand";
+    faceWalk(pp);
+    if(Math.abs(pt.x-cer.petPos.x)>.01) cer.petDir = pt.x > cer.petPos.x ? 1 : -1;
+    const crossed = cerSeg(t,4.2,8.2);
+    cer.petAlpha = 1 - 0.22*crossed; cer.glow = 0.4 + 0.9*crossed; cer.rainbow = Math.sin(crossed*Math.PI);
+  }
   else { pp = {x:CER_PLOT.x+38,y:CER_PLOT.y+70}; pt = {x:CER_PLOT.x,y:CER_PLOT.y+14}; cer.petPos.pose = "stand"; const u = cerSeg(t,11.8,14.2); cer.petAlpha = 0.78*(1-u); cer.glow = 1.3 + u; cer.stoneScale = cerSeg(t,12.4,14.2); }
   player.x = pp.x; player.y = pp.y; player.tx = pp.x; player.ty = pp.y; player.moving = moving;
   cer.petPos.x = pt.x; cer.petPos.y = pt.y;
@@ -2544,7 +2638,7 @@ function ceremonyTick(now){
   for(let i=cer.motes.length-1;i>=0;i--){ const m = cer.motes[i]; m.x += m.vx; m.y += m.vy; m.life -= 0.012; if(m.life<=0) cer.motes.splice(i,1); }
   if(t < 4.2) cerSetText("l1", "送 " + pet.name + " 过桥");
   else if(t < 8.2) cerSetText("l2", "桥这头是家，桥那头也是家。");
-  else if(t < 11.8) cerSetText("l3", "「" + pet.line + "」");
+  else if(t < 11.8) cerSetText("l3", ceremonyLine(pet));
   else cerSetText("l4", "");
   if(t >= 15.4) finishCeremony();
 }
@@ -2601,8 +2695,7 @@ function finishCeremony(){
     }
     return;
   }
-  if(cerMode === "memorial") feedback("🕯️ 纪念石立好了。" + pet.name + " 在园里安顿下来了——想它的时候，就来看看。");
-  else feedback("🌈 " + pet.name + " 在园里住下了。想它的时候，过桥来看看。");
+  // 首烛面板已说明安顿成功，不再叠加会挡住按钮的重复提示。保存失败仍走原提示。
   refreshHUD();
   SFX.chime(); offerFirstCandle(pet);
 }
@@ -2634,7 +2727,7 @@ document.getElementById("btnFirstCandleSkip").onclick = ()=>{
 /* 立碑仪式（报告9）：建档时已经离开的宝贝，也要有一场仪式——它在碑旁等你走近，碑在光里立起来 */
 function startMemorialCeremony(pet){
   ceremony = { pet, mode:"memorial", t0: performance.now(), motes: [], petPos:{ x:CER_PLOT.x, y:CER_PLOT.y+14, pose:"stand" }, petDir:1, petAlpha:0, glow:0.4, dusk:0, rainbow:0, stoneScale:0 };
-  player.x = 2700; player.y = 1120; player.tx = 2700; player.ty = 1120; player.face = "up"; player.moving = false;
+  prepareCeremony(ceremony);
   hideInfoPanel();
   document.getElementById("ceremony").classList.add("show");
   document.body.classList.add("ceremonyMode"); window.scrollTo(0, 0); fitCanvas(); // v0.25：仪式全屏
@@ -2647,8 +2740,7 @@ function memorialTick(now){
   const cer = ceremony; if(!cer) return;
   const pet = cer.pet, t = (now - cer.t0)/1000;
   let pp;
-  if(t < 1){ pp = {x:2700,y:1120}; player.moving = false; }
-  else if(t < 4.5){ const u = cerSeg(t,1,4.5); pp = cerPath(cerRoute(2700,1120,CER_PLOT.x+38,CER_PLOT.y+70),u); player.moving = u>0&&u<1; player.face = "left"; }
+  if(t < 4.5){ const u = cerSeg(t,1,4.5); pp = cerPath(cer.walk.exit,u); player.moving = u>0&&u<1; faceWalk(pp); }
   else { pp = {x:CER_PLOT.x+38,y:CER_PLOT.y+70}; player.moving = false; }
   player.x = pp.x; player.y = pp.y; player.tx = pp.x; player.ty = pp.y;
   cer.petAlpha = t < 4.5 ? 0.85*cerSeg(t,0.8,3) : 0.85*(1-cerSeg(t,7.5,9.8));
@@ -2658,12 +2750,23 @@ function memorialTick(now){
   if(t>1 && t<9.8 && Math.random()<0.6) cer.motes.push({ x: CER_PLOT.x + (Math.random()*80-40), y: CER_PLOT.y + 14 - Math.random()*26, vy: -(0.3+Math.random()*0.6), vx: (Math.random()-0.5)*0.3, life: 1 });
   for(let i=cer.motes.length-1;i>=0;i--){ const m = cer.motes[i]; m.x += m.vx; m.y += m.vy; m.life -= 0.012; if(m.life<=0) cer.motes.splice(i,1); }
   if(t < 3) cerSetText("m1", "它已经先一步过桥了。");
-  else if(t < 7.5) cerSetText("m2", pet.line ? "「" + pet.line + "」" : "它什么也没说，只是回头看了一眼。") /* v0.60 外审P2：没留话就不挂空引号 */;
+  else if(t < 7.5) cerSetText("m2", ceremonyLine(pet));
   else cerSetText("m3", "");
   if(t >= 10.8) finishCeremony();
 }
 
+function availablePlots(){
+  const taken = new Set(S.pets.filter(p=>p.status==="memorial").map(plotOf));
+  return PLOTS.filter(plot=>!taken.has(plot));
+}
+document.getElementById("btnFirstPlot").onclick = ()=>{
+  // 只带路，仍由玩家在石位前主动打开登记表，允许取消或先在园里走走。
+  if(!S.pets.some(isMine)) walkToNearestPlot(availablePlots());
+};
 function refreshHUD(){
+  const first = !S.pets.some(isMine) && availablePlots().length>0;
+  document.getElementById("btnFirstPlot").hidden = !first;
+  document.getElementById("parkCopy").textContent = first ? "先逛逛，或让我带你去最近的空位。" : "轻点小路走一走，靠近纪念石看看宝贝的故事。";
   document.getElementById("invFood").textContent = S.inv.food;
   document.getElementById("invCandle").textContent = S.inv.candle;
   document.getElementById("invFlower").textContent = S.inv.flower;
@@ -3183,6 +3286,7 @@ function showToast(msg){
 /* ============ 小屋 ============ */
 let housePet = null, soulAnim = null;
 const houseEl = document.getElementById("house");
+document.getElementById("houseNote").addEventListener("toggle",positionNotice);
 const ROOM_ACTIONS = gameArt("assets/v67/room-actions.webp");
 ROOM_ACTIONS.addEventListener("load", () => {
   document.getElementById("houseActions").style.setProperty("--room-actions-image", `url("${ROOM_ACTIONS.src}")`);
@@ -3200,11 +3304,12 @@ function enterHouse(pet){
   if(pet.photo && pet.photo.indexOf("data:image/")===0){ const im = document.createElement("img"); im.src = pet.photo; im.style.cssText = "width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid #e7d9a8"; av.appendChild(im); }
   else { const sp = document.createElement("span"); sp.className = "emojiAvatar"; sp.textContent = (pet.name || "园").charAt(0); av.appendChild(sp); }
   document.getElementById("houseName").textContent = pet.name+" 的小屋" + (isMine(pet) ? "（自家）" : "（客访）");
+  document.getElementById("houseNote").open = innerWidth>600 && innerHeight>520;
   document.getElementById("houseDesc").textContent = pet.dates+(pet.line ? " · "+pet.line : "") + (birthdayText(pet) ? " · "+birthdayText(pet) : "") + (pet.status==="memorial" ? " · 它以灵魂体的样子住在这里" : " · 它正在院子里过日子");
   document.getElementById("btnDress").style.display = isMine(pet) ? "" : "none";
   document.getElementById("btnFurn").style.display = isMine(pet) ? "" : "none";
   document.getElementById("btnCoat").style.display = isMine(pet) ? "" : "none";
-  /* 心愿祝福按钮文案固定（v0.33：旧代码用 textContent 覆盖会把图标抹掉，已去掉） */
+  document.getElementById("prayLabel").textContent = pet.status==="alive" ? "选句祝福" : "默默祈福";
   refreshBlessBar();
   refreshHouseStats(); save();
   houseEl.dataset.roomReady="false"; document.getElementById("houseLoading").hidden=false;
@@ -3515,7 +3620,7 @@ function houseAction(act){
       if(!bump("pray",()=>housePet.daily.pray++))return;
       const earned=S.playerTotal-previousCredit;
       soulReact("glow"); FXM.spawn("blessing", soulState.x, soulCanvas.height-80, 2.3, "house", 3.2);
-      feedback("🙏 默默为 "+housePet.name+" 心愿祝福"+(earned>0?"（心意 +"+earned+"）":"（今日心意已记满，陪伴照常）"));
+      feedback("🙏 默默为 "+housePet.name+" 祈福"+(earned>0?"（心意 +"+earned+"）":"（今日心意已记满，陪伴照常）"));
     }
   }
   if(act==="play"){
@@ -4881,11 +4986,8 @@ document.querySelectorAll("#avatarGrid .avCard").forEach(card => card.onclick = 
   if(!commitGarden(() => { S.avatar = card.dataset.av; S.avatarChosen = true; },false)) return;
   checkInOnEntry();
   avatarOverlay.style.display = "none";
-  toast("就这个样子了");
-  if(avatarNext === "enter"){
-    avatarNext = null;
-    toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位");
-  }
+  if(avatarNext === "enter") avatarNext = null;
+  else toast("就这个样子了");
 });
 document.getElementById("btnAvatar").onclick = () => { avatarNext = null; openAvatarPicker(); };
 function refreshCheckin(){
@@ -4922,7 +5024,7 @@ setInterval(() => {
     refreshCheckin();refreshHUD();
   }
   const show = !!myHomePet() && !housePet && !ceremony; const d = show ? "" : "none"; if(btnHome.style.display !== d) btnHome.style.display = d; }, 900);
-btnTitleMain.onclick = ()=>{ titleOverlay.style.display = "none"; if(S.avatarChosen) checkInOnEntry(); if(!S.myPetId){ if(!S.avatarChosen){ avatarNext = "enter"; openAvatarPicker(); } else { toast("欢迎来小园逛逛。想为宝贝选址时，打开全园地图，就能带你去最近的空位"); } } }; /* v0.63 修：新玩家先入园，不再在门口强推建档 */
+btnTitleMain.onclick = ()=>{ titleOverlay.style.display = "none"; if(S.avatarChosen) checkInOnEntry(); if(!S.myPetId){ if(!S.avatarChosen){ avatarNext = "enter"; openAvatarPicker(); } } }; /* v0.63 修：新玩家先入园，不再在门口强推建档 */
 document.getElementById("btnTitleLoad").onclick = ()=>{ /* v0.63 修：先查本机存档，没档先提示，不再直接跳文件选择 */
   if(hasLocalProgress){ titleOverlay.style.display = "none"; checkInOnEntry();toast("已读取这台设备上的存档"); }
   else { document.getElementById("loadChoiceOverlay").style.display = "flex"; }
