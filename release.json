@@ -1,10 +1,10 @@
 {
-  "version": "0.67.2",
-  "build_id": "2026-12-14-bridge-cat-01",
-  "base_commit": "949e05b728880f805482989ad8b10e4bd987bc24",
+  "version": "0.67.4",
+  "build_id": "2026-12-14-web-bridge-04",
+  "base_commit": "4a803417204350b242ea73cc6bf49d64e762217d",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "a589ed74a97e6b9c3a48b331ee2c99e67e4bdb314f6f43ecde19d2a0ca2398b7",
+    "index.html": "8b26fa9a1b198719e1fb0ba62de8cff2d6dff3ec007275f3c41b938e2d75452d",
     "wx-minigame/game.js": "8168ad11b5b2a2ed10e3d907ca2cd2ae87b6b9cdb094ac75b3e659c0215cebad",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
     "wx-minigame/src/scene.js": "49f5f61d9ea1b9af7d5209086316f35bfa82e675885c869276da6a746186e0f6",
