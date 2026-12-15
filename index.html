@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 试玩版 v0.67.4</title>
+<title>星星小园 · 试玩版 v0.67.5</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -658,7 +658,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.4</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.5</span></h1>
   </header>
 
   <div id="hud">
@@ -709,7 +709,7 @@
     <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
-    试玩说明（网页版 v0.67.4）初来小园，可以先走走，也可以让我带你去空位。过桥时，脚步跟着桥面走。小屏上，纪念石的名字、第一支烛和小屋里的留言也更容易看清了。<br>
+    试玩说明（网页版 v0.67.5）初来小园，可以先走走，也可以让我带你去空位。过桥时，脚步跟着桥面走。小屏上，纪念石的名字、第一支烛和小屋里的留言也更容易看清了。<br>
     试玩说明（v0.67.2）彩虹桥右下方的花路可以往上走了。小屋里的粉色无毛猫休息时会保留大耳朵的侧脸。<br>
     试玩说明（v0.67.1）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
@@ -935,7 +935,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
-  <div class="tEdition">网页版试玩 · v0.67.4</div>
+  <div class="tEdition">网页版试玩 · v0.67.5</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -1262,8 +1262,7 @@ function normalizeSave(){
   }
   if(S.incenseDate === undefined) S.incenseDate = "";
    if(S.creditDate === undefined){ S.creditDate = ""; S.creditToday = 0; S.creditNoteDate = ""; } /* v0.43：心意入账日额 */
-  /* v0.41：噗噗认领——传了照片、名叫「噗噗」的猫改走内置专属包（按它的照片单独生成的那套），不再走照片贴图 */
-  for(const p of S.pets){ if(p.species === "cat" && p.photo && p.name === "噗噗" && !p.customCoat && p.pack !== "photo") p.pack = "photo"; }
+  // 专属形象仅使用已记录的 pack，昵称不是身份，不据此分配或改写。
    for(const p of S.pets){ if(p.coat === undefined) p.coat = ""; } /* v0.42：花色包字段补默认 */
   migrateDayKeys(S, ["lastGiftDate","pickDate","blobDate","lastGuardDate","incenseDate","creditDate","creditNoteDate"]);
   migrateDayKeys(S.checkin, ["last"]);
