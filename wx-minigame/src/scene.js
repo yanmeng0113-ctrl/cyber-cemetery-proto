@@ -10,6 +10,7 @@ const { drawDirectory, wishShelf } = require('./directory');
 const { openLayout, drawLayout } = require('./room-editor');
 const {
   COAT_LABEL,
+  wantsFirstCatCoat, sampleFirstCatCoat,
   COATPACKS,
   OUTFIT_LIST,
   SPECIES_LIST,
@@ -1013,6 +1014,8 @@ function createGameScene(canvas, state, audio) {
       );
       pet.birthday = regForm.birthday || '';
       pet.coat = pet.species==='other' ? '' : DEFAULT_COAT[pet.species] || DEFAULT_COAT.cat;
+      // Only new registrations opt in. Never infer eligibility for legacy saves.
+      if (pet.species === 'cat') pet.firstPhotoCoatPending = true;
       furnishOf(pet);
       if (!commitAction(()=>{
         state.pets.push(pet);
@@ -1311,6 +1314,7 @@ function createGameScene(canvas, state, audio) {
           pet.coat = item.key;
           pet.pack = '';
           pet.customCoat = true;
+          delete pet.firstPhotoCoatPending;
           if (oldSpecies !== pet.species) { pet.breed=''; syncSpeciesFurnish(pet); }
         })) return;
         if (oldSpecies !== pet.species) roomSoul=createRoomSoul();
@@ -1640,16 +1644,21 @@ function createGameScene(canvas, state, audio) {
     // Only the owner can change the photo.
     if (mine) action(5, async () => {
       try {
-        const savedPath = await wxAdapter.pickAndSavePhoto();
-        const prev = pet.photoPath;
-        pet.photoPath = savedPath;
-        if (!persist()) {
-          pet.photoPath = prev;
+        let suggestion = null;
+        const savedPath = await wxAdapter.pickAndSavePhoto(wantsFirstCatCoat(pet)
+          ? (ctx, w, h) => { suggestion = sampleFirstCatCoat(ctx, w, h); } : null);
+        if (!state.pets.includes(pet)) { wxAdapter.discardNewPhoto(savedPath); return; }
+        const apply = suggestion && wantsFirstCatCoat(pet);
+        if (!commitAction(() => {
+          pet.photoPath = savedPath;
+          if (apply) pet.coat = suggestion;
+          delete pet.firstPhotoCoatPending;
+        })) {
           wxAdapter.discardNewPhoto(savedPath);
           wxAdapter.showToast('照片保存失败，已保留原照片');
           return;
         }
-        wxAdapter.showToast('照片已挂进小屋墙面相框');
+        wxAdapter.showToast(apply ? '已按照片主色预选，可在花色里改' : '照片已挂进小屋墙面相框');
       } catch (e) {
         wxAdapter.showToast(/cancel/i.test(String(e && e.errMsg)) ? '已取消选图' : '读取或保存照片失败，请检查权限和空间');
       }

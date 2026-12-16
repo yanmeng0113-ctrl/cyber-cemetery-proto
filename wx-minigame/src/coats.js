@@ -186,7 +186,48 @@ function getSpeciesCoats(species) {
   return out;
 }
 
+// The web version samples the central half, snaps to seven colours, then
+// chooses the nearest short-haired coat. No nickname or image leaves the device.
+const PHOTO_SWATCHES = [0xf2ede4,0xe8e0d0,0xd9a45b,0xb8b0a8,0x8a6642,0x33333a,0x7fb6d9];
+function nearestRgb(r, g, b, entries, colour) {
+  let best, distance = Infinity;
+  for (const entry of entries) {
+    const rgb = colour(entry);
+    if (!Number.isFinite(rgb)) continue;
+    const d = (r-(rgb>>16))**2 + (g-((rgb>>8)&255))**2 + (b-(rgb&255))**2;
+    if (d < distance) { distance = d; best = entry; }
+  }
+  return best;
+}
+
+function wantsFirstCatCoat(pet) {
+  return pet.firstPhotoCoatPending === true && pet.species === 'cat' &&
+    pet.coat === DEFAULT_COAT.cat && !pet.customCoat && !pet.pack &&
+    !pet.breed && !pet.photo && !pet.photoPath;
+}
+
+function sampleFirstCatCoat(ctx, width, height) {
+  if (!ctx || typeof ctx.getImageData !== 'function') return null;
+  const w = Math.max(1,Math.floor(width/2)), h = Math.max(1,Math.floor(height/2));
+  let pixels;
+  try { pixels = ctx.getImageData(Math.floor(width/4), Math.floor(height/4), w, h).data; }
+  catch (_) { return null; } // No readback must not block the photo itself.
+  if (!pixels || pixels.length !== w*h*4) return null;
+  let r=0, g=0, b=0, n=0;
+  for (let i=0; i<pixels.length; i+=16) {
+    r+=pixels[i]; g+=pixels[i+1]; b+=pixels[i+2]; n++;
+  }
+  const colour = nearestRgb(r/n, g/n, b/n, PHOTO_SWATCHES, x => x);
+  if (!Number.isFinite(colour)) return null;
+  const best = nearestRgb(colour>>16, (colour>>8)&255, colour&255, COAT_LINES.cat.short,
+    entry => COAT_HEX[entry[0]] ? parseInt(COAT_HEX[entry[0]].slice(1),16) : NaN);
+  const key = best && 'cat-short-' + best[0];
+  return key && COATPACKS[key] ? key : null;
+}
+
 module.exports = {
+  wantsFirstCatCoat,
+  sampleFirstCatCoat,
   fittedOutfit,
   COATPACKS,
   COAT_LINES,
