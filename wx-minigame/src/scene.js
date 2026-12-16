@@ -177,10 +177,16 @@ function createGameScene(canvas, state, audio) {
     cancelRoute();
     selectedPet = selectedPlot = null;
     guide = false;
-    player.destQ = buildPath(player.x, player.y, x, y, state.pets);
+    const path = buildPath(player.x, player.y, x, y, state.pets);
+    if (!path.length && Math.hypot(player.x - x, player.y - y) > 24) {
+      wxAdapter.showToast('那边暂时走不过去');
+      return false;
+    }
+    player.destQ = path;
+    return true;
   }
   function goToWish() {
-    route(WISH_HOUSE.x, WISH_HOUSE.y + 76);
+    if (!route(WISH_HOUSE.x, WISH_HOUSE.y + 76)) return;
     pendingHouse = true;
     hint = '正在前往心愿小屋 · 点击地面可改道';
     hintUntil = Date.now() + 3500;
@@ -192,12 +198,10 @@ function createGameScene(canvas, state, audio) {
   }
   function goToPlot(pl) {
     if (!pl) { wxAdapter.showToast('纪念石已满，暂时无法安家'); return; }
-    route(pl.x, pl.y + 52);
-    selectedPlot = pl;
+    if (route(pl.x, pl.y + 52)) selectedPlot = pl;
   }
   function goToPet(pet) {
-    route(pet.x, pet.y + 56);
-    selectedPet = pet;
+    if (route(pet.x, pet.y + 56)) selectedPet = pet;
   }
   let pendingPickup = null;
   let pendingBlob = null;
@@ -465,7 +469,13 @@ function createGameScene(canvas, state, audio) {
       if (pet) {
         const beforeBowl = pet.bowl;
         stepRoomSoul(roomSoul, pet, dt, now);
-        if (beforeBowl !== pet.bowl) persist();
+        if (beforeBowl !== pet.bowl) {
+          const nextBowl = pet.bowl;
+          pet.bowl = beforeBowl;
+          if (!wxAdapter.saveFailed()) {
+            commitAction(() => { pet.bowl = nextBowl; });
+          }
+        }
         fx.syncSleep(roomSoul.mode === 'sleep', roomSoul.x + 12, roomSoul.y - 78);
       }
       fx.step('house', dt);
@@ -601,8 +611,8 @@ function createGameScene(canvas, state, audio) {
       const bh = 88;
       const selected = state.avatar === item.key;
       addButton(bx, by, colW, bh, '', () => {
-        state.avatar = item.key;
-        persist();
+        if (state.avatar === item.key) return;
+        commitAction(() => { state.avatar = item.key; });
       }, {
         bg: selected ? '#eef6e5' : '#fbf7ec',
         border: selected ? '#6f9c54' : '#ddd5be',
@@ -829,12 +839,14 @@ function createGameScene(canvas, state, audio) {
     bx += iconSize + gap;
 
     addButton(bx-2, topY, iconSize+4, 48, '', () => {
-      state.muted = !(state.muted || state.musicOff);
-      state.musicOff = false;
+      const nextMuted = !(state.muted || state.musicOff);
+      if (!commitAction(() => {
+        state.muted = nextMuted;
+        state.musicOff = false;
+      })) return;
       audio.setMuted(state.muted);
       musicPending = !state.muted;
       refreshExtraImages();
-      persist();
       wxAdapter.showToast(state.muted ? '已静音' : '已开启背景音乐');
     }, {
       radius: 14,
@@ -1110,6 +1122,19 @@ function createGameScene(canvas, state, audio) {
       handleImportFromClipboard(true), { bg: '#f4eedb', fontSize: 12 });
   }
 
+  function enterHouse(pet) {
+    if (!commitAction(() => {
+      furnishOf(pet);
+      pet.counts.visits += 1;
+    })) return false;
+    activePet = pet;
+    roomSoul = createRoomSoul();
+    coatModalOpen = false;
+    coatSpeciesTab = pet.species === 'other' ? 'rabbit' : pet.species || 'cat';
+    mode = 'house';
+    return true;
+  }
+
   function drawBottomActionBar() {
     const barH = 104;
     const barY = view.h - view.safeBottom - barH - 12;
@@ -1167,14 +1192,7 @@ function createGameScene(canvas, state, audio) {
       });
 
       addButton(44 + bw * 2, by, bw, 36, '', () => {
-        activePet = pet;
-        furnishOf(pet);
-        roomSoul = createRoomSoul();
-        coatModalOpen = false;
-        coatSpeciesTab = pet.species==='other' ? 'rabbit' : pet.species || 'cat';
-        pet.counts.visits += 1;
-        mode = 'house';
-        persist();
+        enterHouse(pet);
       }, {
         bg: '#6f9c54',
         border: '#598241',
@@ -1832,8 +1850,7 @@ function createGameScene(canvas, state, audio) {
 
     if (selWishPet.status==='memorial') {
       addButton(bx,by,bw,44,'进屋',()=>{
-        activePet=selWishPet;activePet.counts.visits++;
-        roomSoul=createRoomSoul();mode='house';persist();
+        enterHouse(selWishPet);
       },{radius:20});
     }
     if (isPrereg) {
@@ -2077,7 +2094,7 @@ function createGameScene(canvas, state, audio) {
   function handleTap(x, y) {
     if (busy || !frameReady) return;
     if (ceremony) {
-      if (x>=view.w-85 && y>=view.menuBottom+6 && y<=view.menuBottom+46) stepCeremony(ceremony,ceremony.duration);
+      if (x>=view.w-85 && x<=view.w-13 && y>=view.menuBottom+6 && y<=view.menuBottom+46) stepCeremony(ceremony,ceremony.duration);
       return;
     }
     for (let i = buttons.length - 1; i >= 0; i--) {

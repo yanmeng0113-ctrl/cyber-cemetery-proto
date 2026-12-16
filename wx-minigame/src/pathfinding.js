@@ -45,10 +45,23 @@ const obstacles = [
   { x0: BRIDGE.x1 - 70, y0: WORLD.riverY, x1: WORLD.w, y1: WORLD.eastBankY },
 ];
 
+let cachedObstacleKey = '';
+let cachedObstacles = obstacles;
+
 function obstaclesFor(pets = []) {
-  return obstacles.concat(pets.filter(p => p.status === 'memorial').map(p => ({
+  if (!pets || !pets.length) return obstacles;
+  let key = '';
+  for (let i = 0; i < pets.length; i++) {
+    const p = pets[i];
+    if (p && p.status === 'memorial') key += `${p.x},${p.y};`;
+  }
+  if (!key) return obstacles;
+  if (key === cachedObstacleKey) return cachedObstacles;
+  cachedObstacleKey = key;
+  cachedObstacles = obstacles.concat(pets.filter(p => p && p.status === 'memorial').map(p => ({
     x0:p.x-48, y0:p.y-96, x1:p.x+48, y1:p.y+2,
   })));
+  return cachedObstacles;
 }
 function clearWith(a, b, rects) {
   return !rects.some(r => segRectHit(a.x, a.y, b.x, b.y, r.x0, r.y0, r.x1, r.y1));

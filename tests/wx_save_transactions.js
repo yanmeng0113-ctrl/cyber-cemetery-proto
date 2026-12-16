@@ -27,7 +27,7 @@ const source = fs.readFileSync(scenePath, 'utf8').replace('    refreshExtraImage
     test: {get ecosystem(){return ecosystem}, player, triggerRainbowCeremony,
       get ceremony(){return ceremony}, get selectedPet(){return selectedPet},
       get entry(){return {mode,guide,saveModalOpen,regModalOpen,selectedPlot,wishSelectedPetId}},
-      enterWish(){mode='wishHouse';wishSelectedPetId=state.pets[0].id}, lightOrFlower,
+      enterWish(){mode='wishHouse';wishSelectedPetId=state.pets[0].id}, lightOrFlower, enterHouse,
       pickup(p){pendingPickup=p}, blob(b){pendingBlob=b}},`);
 assert(source.includes('test: {get ecosystem()'));
 const compiled = new Module(scenePath, module);
@@ -182,6 +182,21 @@ run('capped, missing pickup, non-drifting blob and full garden validations',()=>
   e.state.pets.push(...S.PLOTS.map(p=>({...S.mkPet('邻居','cat','memorial','#fff',p.x,p.y,'','',false),plot:p.no})));
   const full=clone(e.state);e.t.triggerRainbowCeremony(e.pet,null);assert.equal(e.t.ceremony,null);
   assert.deepEqual(e.state,full);assert(toasts.some(t=>t.includes('没有空位')));
+});
+run('enterHouse rolls back visits and milestone side effects on save failure',()=>{
+  const e=boot({playerTotal:5});
+  e.pet.status='memorial'; e.pet.plot=1; e.pet.x=S.PLOTS[0].x; e.pet.y=S.PLOTS[0].y;
+  assert.equal(adapter.writeSave(e.state),true);
+  const before=clone(e.state); toasts=[]; writes=0;
+  failKey=SAVE;
+  assert.equal(e.t.enterHouse(e.pet),false);
+  assert.deepEqual(e.state,before);
+  assert.equal(e.t.entry.mode,'park');
+  noSuccess();
+  failKey=null; toasts=[];
+  assert.equal(e.t.enterHouse(e.pet),true);
+  assert.equal(e.pet.counts.visits,before.pets[0].counts.visits+1);
+  assert.equal(e.t.entry.mode,'house');
 });
 if (out) fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({baseline:process.argv.includes('--expect-bugs'),cases},null,2));
 for(const c of cases) console.log((c.pass?'PASS ':'FAIL ')+c.name+(c.pass?'':'\n'+c.error));

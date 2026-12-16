@@ -1229,7 +1229,7 @@ function normalizeSave(){
     p.bowlAt = 0;
     p.lastBlessDate = p.lastBlessDate || ""; p.blessWish = p.blessWish || "";
     if(!Array.isArray(p.offerings)) p.offerings = []; else p.offerings = p.offerings.filter(o => o && typeof o === "object" && typeof o.kind === "string"); // v0.60 外审P1-4：献供必须是对象数组
-    if(p.photo && (typeof p.photo !== "string" || p.photo.indexOf("data:image/") !== 0)) p.photo = null; // v0.60：照片只收 data 图，外链一律剥掉
+    if(p.photo && (typeof p.photo !== "string" || !/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(p.photo))) p.photo = null; // v0.60：照片只收合规栅格 data 图，外链与 SVG 一律剥掉
     delete p._img; delete p._imgSrc; // 运行时图片缓存绝不能进存档（v0.5 画像纯色的根因）
     // v0.15：不再自动套演示专属包；已存档的 pack="photo" 是真专属包（布偶猫），保留不动
     settleBowl(p);
