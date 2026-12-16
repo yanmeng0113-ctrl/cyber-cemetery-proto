@@ -583,7 +583,7 @@ function initPrivacyListener() {
   });
 }
 
-function pickAndSavePhoto() {
+function pickAndSavePhoto(observeCanvas) {
   photoSweep = null;
   return new Promise((resolve, reject) => {
     if (!hasWx || (typeof wx.chooseMedia !== 'function' && typeof wx.chooseImage !== 'function')) {
@@ -649,6 +649,8 @@ function pickAndSavePhoto() {
               g.fillStyle = '#ffffff';
               g.fillRect(0, 0, tw, th);
               g.drawImage(img, 0, 0, tw, th);
+              // Read only the already scaled, local canvas; the save still resolves to a path.
+              if (typeof observeCanvas === 'function') observeCanvas(g, tw, th);
               const opts = {fileType: 'jpg', quality: 0.85, width: tw, height: th, destWidth: tw, destHeight: th};
               if (typeof off.toTempFilePath === 'function') {
                 off.toTempFilePath({
