@@ -101,3 +101,34 @@ test('toy cap and empty furniture slots never create phantom targets',()=>{
   assert.equal(soul.mode,'drink');
   assert.equal(p.bowl,2);
 });
+
+test('other species falls back to generic long-eared rabbit base sprite while coat subpackage is offline',()=>{
+  const wxAdapter = require('../wx-minigame/src/wx-adapter');
+  const {drawHousePetInRoom} = require('../wx-minigame/src/pet-renderer');
+  const origEnsure = wxAdapter.ensureSubpackage;
+  const origLoad = wxAdapter.loadImage;
+  const origReady = wxAdapter.isImageReady;
+  const drawn = [];
+  try {
+    wxAdapter.ensureSubpackage = () => false;
+    wxAdapter.loadImage = p => ({ path: p });
+    wxAdapter.isImageReady = () => true;
+    const ctx = {
+      save(){}, restore(){}, translate(){}, scale(){}, rotate(){},
+      beginPath(){}, ellipse(){}, fill(){},
+      drawImage(img){ drawn.push(img && img.path); },
+    };
+    const pet = { species: 'other', coat: '', bowl: 0, furnish: { A: 'none', B: 'none' }, offerings: [] };
+    drawHousePetInRoom(ctx, pet, createRoomSoul(), 0, {
+      imgCat: { path: 'assets/v65/pets/cat.webp' },
+      imgDog: { path: 'assets/v65/pets/dog.webp' },
+      imgBird: { path: 'assets/v65/pets/bird.webp' },
+      imgCatOutfit: { path: 'assets/v65/pets/cat-outfit.webp' },
+    });
+    assert.deepEqual(drawn, ['assets/v65/pets/rabbit.webp']);
+  } finally {
+    wxAdapter.ensureSubpackage = origEnsure;
+    wxAdapter.loadImage = origLoad;
+    wxAdapter.isImageReady = origReady;
+  }
+});

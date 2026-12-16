@@ -111,6 +111,19 @@ function roomTarget(pet, mode, index) {
   return null;
 }
 
+function roomSignature(pet) {
+  const f = pet.furnish;
+  const fKey = f ? `${f.A || ''},${f.B || ''}` : '';
+  const offs = Array.isArray(pet.offerings) ? pet.offerings : [];
+  let oKey = '';
+  for (let i = 0; i < offs.length; i++) {
+    const o = offs[i];
+    if (o) oKey += `${o.kind || ''}:${o.x ?? ''}:${o.roomSlot ?? ''};`;
+  }
+  const dec = Array.isArray(pet.decor) ? pet.decor.join(',') : '';
+  return `${fKey}|${oKey}|${dec}`;
+}
+
 function stepRoomSoul(soul, pet, dt, now) {
   // App resume and invalid frame deltas must not teleport a pet across a room.
   dt=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0;
@@ -118,7 +131,7 @@ function stepRoomSoul(soul, pet, dt, now) {
   if (walking || (soul.mode.indexOf('to')===0 && soul.mode!=='toy')) {
     const target=walking?{x:soul.tx,y:soul.ty, next:'idle'}:roomTarget(pet,soul.mode,soul.toyIndex);
     if (!target) { soul.mode='idle'; soul.until=now+600; return; }
-    const routeKey=[soul.mode,soul.toyIndex,target.x,target.y,JSON.stringify(pet.furnish),JSON.stringify(pet.offerings)].join('|');
+    const routeKey=`${soul.mode}|${soul.toyIndex}|${target.x}|${target.y}|${roomSignature(pet)}`;
     if(soul._routeKey!==routeKey) {soul._routeKey=routeKey;soul._route=roomRoute(soul,target,pet);}
     const point=soul._route[0] || target;
     const dx=point.x-soul.x, dy=point.y-soul.y, d=Math.hypot(dx,dy);
@@ -267,7 +280,7 @@ function drawHousePetInRoom(ctx, pet, soul, now, assets) {
     ctx.drawImage(assets.imgCatOutfit, r[0], r[1], r[2], r[3], (-r[2] * K) / 2, -r[4] * K, r[2] * K, r[3] * K);
   } else {
     outfitPose=pose;
-    const base = BASE_PETS[species];
+    const base = BASE_PETS[species === 'other' ? 'rabbit' : species];
     const spImg = base ? wxAdapter.loadImage(base.path)
       : species === 'dog' ? assets.imgDog : species === 'bird' ? assets.imgBird : assets.imgCat;
     const rectMap = base ? base.rects : species === 'dog' ? DOGR : species === 'bird' ? BIRDR : CATR;
