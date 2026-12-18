@@ -794,7 +794,7 @@
   <div id="photoOverlay" role="dialog" aria-modal="true" aria-label="照片查看">
     <div id="photoCard">
       <h2 id="photoBigName">画像</h2>
-      <div><img id="photoBig" alt=""><div id="photoBigEmpty" style="display:none">🐾</div></div>
+      <div><img id="photoBig" loading="lazy" decoding="async" alt=""><div id="photoBigEmpty" style="display:none">🐾</div></div>
       <p id="photoBigHint"></p>
       <p class="photoStatus" id="housePhotoStatus" role="status"></p>
       <div class="row">
@@ -914,7 +914,7 @@
     <div class="mapHeading"><h2 id="mapHeading" style="font-family:var(--serif);margin:2px 0">全园地图</h2><button class="ghost" id="btnMapClose">关上地图</button></div>
     <p class="sub" id="mapSub"></p>
     <div class="row" style="margin:8px 0"><button id="btnNearestPlot">带我去最近空位</button><button class="ghost" id="btnMapOverview" hidden>看全园</button></div>
-    <div id="mapBox"><div id="mapScene" aria-hidden="true"><img id="mapImg" alt=""><div id="mapMarks"></div></div><div id="mapZones" aria-label="选择片区"></div></div>
+    <div id="mapBox"><div id="mapScene" aria-hidden="true"><img id="mapImg" loading="lazy" decoding="async" alt=""><div id="mapMarks"></div></div><div id="mapZones" aria-label="选择片区"></div></div>
     <div class="mapLegend" aria-label="地图图例"><span><i class="plotSymbol"></i>空位</span><span><i class="plotSymbol neighbor"></i>园友</span><span><i class="plotSymbol mine"></i>自家</span><span><i class="here"></i>我在这里</span></div>
     <section id="mapDetail" hidden><h3 id="zoneHeading" tabindex="-1"></h3><div id="plotChoices" aria-labelledby="zoneHeading"></div><button id="btnWalkPlot" disabled>先选一个纪念石位</button></section>
     <div id="mapPlaces" aria-label="园里的小屋"></div>
@@ -1050,7 +1050,7 @@
     </div>
     <p class="photoStatus" id="regPhotoStatus" role="status"></p>
     <button type="button" class="ghost" id="btnRegPhotoRemove" hidden>不使用这张照片</button>
-    <div style="margin-top:8px"><img id="photoPreview" alt=""></div>
+    <div style="margin-top:8px"><img id="photoPreview" loading="lazy" decoding="async" alt=""></div>
     <p id="photoColorHint" style="display:none;font-size:12px;color:#7a6a3a;margin-top:6px"></p>
     </div>
     <div class="regActions">
@@ -2159,7 +2159,14 @@ const clearJoy = (function(){
   function clear(){ pid = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); }
   function end(e){ if(e.pointerId === pid) clear(); }
   joy.addEventListener("pointerup", end); joy.addEventListener("pointercancel", end);
-  setInterval(() => { const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0; const show = touch && !housePet && !blessTimer && !ceremony; if(!show && pid !== null) clear(); joy.style.display = show ? "block" : "none"; }, 600); // v0.36：隐藏时清方向，防残留自走
+  setInterval(() => {
+    if(document.hidden) return;
+    const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    const show = touch && !housePet && !blessTimer && !ceremony;
+    if(!show && pid !== null) clear(); // 隐藏摇杆时清方向，防止残留移动。
+    const display = show ? "block" : "none";
+    if(joy.style.display !== display) joy.style.display = display;
+  }, 600);
   return clear;
 })();
 function walkToPlot(plot){
@@ -3685,18 +3692,23 @@ function soulReact(kind){ if(kind==="eat"){ soulState.mode="toBowl"; return; } s
 function startSoul(pet){
   stopSoul();
   soulState = { x:Math.max(110,Math.min(760,pet.soulX||440)), y:ROOM.floorY, dir:1, mode: pet.soulMode==="sleep" ? "sleep" : "idle", until:performance.now()+(pet.soulMode==="sleep" ? 3000 : 1200), reactUntil:0, react:"" };
-  soulAnim = setInterval(()=> drawSoul(pet), 50);
+  soulAnim = setInterval(()=> drawSoul(pet, !document.hidden), 50);
 }
 function stopSoul(){ if(soulAnim){ clearInterval(soulAnim); soulAnim = null; } }
 /* v0.17：点家具/食盆/水盆，指派灵魂体去用 */
-soulCanvas.addEventListener("pointerdown", e=>{
+function handleRoomPointer(e){
   if(!housePet) return;
   const rect = soulCanvas.getBoundingClientRect();
   const lx = (e.clientX-rect.left) * soulCanvas.width / rect.width;
   const ly = (e.clientY-rect.top) * soulCanvas.height / rect.height;
-  const H = soulCanvas.height, pet = housePet, f = furnishOf(pet);
   const hit = (cx, cy, w, h)=> Math.abs(lx-cx) < w/2 && Math.abs(ly-cy) < h/2;
-  if(hit(ROOM.frame.x+ROOM.frame.size/2, ROOM.frame.y+ROOM.frame.size/2, ROOM.frame.size+12, ROOM.frame.size+12)){ openPhotoViewer(); return; } /* 相框绘制和点击共用 ROOM.frame。 */
+  if(hit(ROOM.frame.x+ROOM.frame.size/2, ROOM.frame.y+ROOM.frame.size/2, ROOM.frame.size+12, ROOM.frame.size+12)){
+    // 相框在点击完成后开窗，避免同一次触点落到刚出现的弹窗背景。
+    if(e.type === "click") openPhotoViewer();
+    return;
+  }
+  if(e.type !== "pointerdown") return;
+  const pet = housePet, f = furnishOf(pet);
   const go = (mode)=>{ soulState.mode = mode; soulState.reactUntil = 0; };
   for(let i=0;i<(pet.offerings||[]).length;i++){ const t=roomToy(pet,i); if(hit(t.x,t.y-17,54,54)){ soulState.toyX=t.x; soulState.toyY=t.y; go("toToy"); return; } }
   if(hit(ROOM.food.x,ROOM.food.y-20,92,58)){ if(pet.bowl>0) go("toBowl"); else feedback("食盆是空的，先喂点粮吧"); return; }
@@ -3710,7 +3722,9 @@ soulCanvas.addEventListener("pointerdown", e=>{
       else if(/^(fer|gp)_tunnel2?$/.test(id)) go("toTunnel");
       else go("toBed");
       return; } }
-});
+}
+soulCanvas.addEventListener("pointerdown", handleRoomPointer);
+soulCanvas.addEventListener("click", handleRoomPointer);
 function shade(hex, f){
   const n = parseInt(String(hex).slice(1), 16);
   if(isNaN(n)) return hex;
@@ -4523,22 +4537,27 @@ function drawRoomProps(c,pet,now){const W=880,H=660;
       c.drawImage(ATLAS_OFF, r[0], r[1], r[2], r[3], t.x-dw/2, t.y-dh, dw, dh); }
   }
 }
-function drawSoul(pet){
-  requestArt(ROOM_ACTIONS); // Optional icons share retry tracking without blocking room readiness.
+function drawSoul(pet, paint = true){
+  if(paint) requestArt(ROOM_ACTIONS); // Optional icons share retry tracking without blocking room readiness.
   const ready=roomArtReady(pet);
-  houseEl.dataset.roomReady=String(ready);
-  const loading=document.getElementById('houseLoading');
-  loading.hidden=ready;
-  const message=failedArt.size ? '小屋画面暂时没载入，点右上角「重试」；也可以先回园子里。' : '正在收拾小屋，马上就好…';
-  if(!ready && loading.textContent!==message) loading.textContent=message;
+  if(paint){
+    houseEl.dataset.roomReady=String(ready);
+    const loading=document.getElementById('houseLoading');
+    loading.hidden=ready;
+    const message=failedArt.size ? '小屋画面暂时没载入，点右上角「重试」；也可以先回园子里。' : '正在收拾小屋，马上就好…';
+    if(!ready && loading.textContent!==message) loading.textContent=message;
+  }
   if(!ready) return;
   settleBowl(pet);
-  if(housePet === pet){ drawSoul._fs = (drawSoul._fs || 0) + 1; if(drawSoul._fs % 20 === 0) refreshHouseStats(); } // v0.36：食盆余量每秒自刷新（旧版只在操作时刷新，看着像不动）
+  if(paint && housePet === pet){ drawSoul._fs = (drawSoul._fs || 0) + 1; if(drawSoul._fs % 20 === 0) refreshHouseStats(); } // v0.36：食盆余量每秒自刷新（旧版只在操作时刷新，看着像不动）
   const W = soulCanvas.width, H = soulCanvas.height, now = performance.now();
-  const SPX = 1;
-  if(sbuf.width !== W/SPX || sbuf.height !== H/SPX){ sbuf.width = W/SPX; sbuf.height = H/SPX; }
-  stx.setTransform(1/SPX,0,0,1/SPX,0,0);
-  drawRoomProps(stx,pet,now);
+  if(paint){
+    const SPX = 1;
+    if(sbuf.width !== W/SPX || sbuf.height !== H/SPX){ sbuf.width = W/SPX; sbuf.height = H/SPX; }
+    stx.setTransform(1/SPX,0,0,1/SPX,0,0);
+    drawRoomProps(stx,pet,now);
+  }
+  // 后台保留走到食盆后扣粮的状态结算，跳过画布重绘。
   // 灵魂体状态机：走 / 睡 / 吃
   if(soulState.mode==="toBowl"){
     if(soulWalkTo(ROOM.food.x+roomMuzzleOffset(pet),"eat",2400)){
@@ -4601,6 +4620,8 @@ function drawSoul(pet){
   const x = soulState.x;
   const ground=roomPetFloor(pet); soulState.y=Number.isFinite(soulState.y)?soulState.y:ROOM.floorY;
   soulState.y += Math.max(-5,Math.min(5,ground-soulState.y));
+  FXM.step("house", 0.05);
+  if(!paint) return;
   let y = soulState.y + ((soulState.mode==="walk"||soulState.mode==="toBowl"||soulState.mode==="toToy"||soulState.mode==="toBed"||soulState.mode==="toDrink"||soulState.mode==="toTree"||soulState.mode==="toSwing"||soulState.mode==="toStand"||soulState.mode==="toBasket"||soulState.mode==="toRack"||soulState.mode==="toWheel"||soulState.mode==="toPool"||soulState.mode==="toBaskT"||soulState.mode==="toBaskL") ? Math.abs(Math.sin(now/180))*(pet.species==="bird"?7:4) : 0);
   if(now < soulState.reactUntil && soulState.react==="play") y -= Math.abs(Math.sin(now/120))*9;
   let dx = x, dy = y, onPerch = false;
@@ -4626,7 +4647,6 @@ function drawSoul(pet){
   if(soulState.mode==="playBaskL" && pet.species==="snake") caption="它在树枝上休息";
   if(caption) sctx.fillText(caption, W/2, 26);
   // v0.9：小屋光点特效（心愿祝福星光 / 睡觉 Z 符）
-  FXM.step("house", 0.05);
   syncSleepPatch(soulState.mode==="sleep", x+16, y-56);
   FXM.draw(sctx, "house", 0, 0);
 
@@ -5223,7 +5243,7 @@ function enterBlessRoom(pet = null){
   if(selected) selectWishPet(selected);
   else { selPlaque = null; selSlot = -1; wallPage = 0; renderPlaqueInfo(null); renderWishPetList(); drawBlessRoom(); }
   if(blessTimer) clearInterval(blessTimer);
-  blessTimer = setInterval(drawBlessRoom, 50);
+  blessTimer = setInterval(() => { if(!document.hidden) drawBlessRoom(); }, 50);
 }
 function leaveBlessRoom(){
   if(blessTimer){ clearInterval(blessTimer); blessTimer = null; }
