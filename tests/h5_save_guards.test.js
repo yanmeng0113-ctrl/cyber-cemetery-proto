@@ -247,6 +247,34 @@ test('avatar failure keeps the old choice and picker; retry saves before closing
   assert.equal(JSON.parse(env.data[MAIN]).checkin.total, 1);
 });
 
+test('failed pet additions, removals and replacements restore the original garden and references', () => {
+  const env = boot();
+  assert.equal(env.run('save()'), true);
+  const before = env.run('JSON.stringify(S)');
+  const stored = env.data[MAIN];
+  Object.assign(env.context, {
+    gardenNotices: null, rewardQ: [], housePet: null,
+    pumpToast() {}, refreshHUD() {}, refreshHouseStats() {},
+  });
+  env.run(section('function commitGarden(change,credit=true){', 'function bump(') +
+    'const originalPets = S.pets, originalRecords = S.pets.slice();');
+  env.faults.write = MAIN;
+  for (const change of [
+    'S.pets.push({...S.pets[0], id: "synthetic-added"})',
+    'S.pets.splice(0, 1)',
+    'S.pets = S.pets.slice(1).reverse()',
+  ]) {
+    assert.equal(env.run('commitGarden(() => { S.pets[0].name = "temporary"; ' +
+      change + '; }, false)'), false);
+    assert.equal(env.run('JSON.stringify(S)'), before);
+    assert.equal(env.data[MAIN], stored);
+    assert.equal(env.run('S.pets === originalPets && S.pets.every((pet, i) => pet === originalRecords[i])'), true);
+  }
+  env.faults.write = null;
+  assert.equal(env.run('commitGarden(() => S.pets.pop(), false)'), true);
+  assert.equal(JSON.parse(env.data[MAIN]).pets.length, JSON.parse(stored).pets.length - 1);
+});
+
 test('import schema removes prototype keys and bounds unsupported pet assets before room rendering', () => {
   const env = boot();
   env.run(section('const FURN_KITS = ', 'function bedXFor('));
