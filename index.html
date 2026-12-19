@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
-<title>星星小园 · 试玩版 v0.67.5</title>
+<title>星星小园 · 试玩版 v0.67.6</title>
 <link rel="preload" as="image" href="assets/v65/avatar-previews.webp">
 <style>
   :root { --paper:#f5efe1; --card:#fffdf7; --ink:#2a3a2e; --ink2:#5d7057; --pine:#33523d; --gold:#a8842c; --goldsoft:#e7d6a4; --line:#ded2b4; --chip:#fbf7ea; --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif; }
@@ -658,7 +658,7 @@
 <button type="button" id="artRetry" hidden>画面未载入 · 重试</button>
 <div id="app">
   <header>
-    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.5</span></h1>
+    <h1><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.9l-5.4 2.8 1.2-5.9L3.4 9.7l6-.7z"/></svg>星星小园<span class="ver">试玩 v0.67.6</span></h1>
   </header>
 
   <div id="hud">
@@ -709,7 +709,7 @@
     <div class="drawerIdentity" aria-label="园民身份"><span class="badge" id="pioneerBadge">先行者 No.0001 · 创始园民（序号仅本地演示）</span><span id="hudTitle"></span></div>
     <div class="drawerLabel">关于</div>
     <details id="changelog"><summary>原型说明与更新日志（点开看）</summary><div class="changelogBody">
-    试玩说明（网页版 v0.67.5）初来小园，可以先走走，也可以让我带你去空位。过桥时，脚步跟着桥面走。小屏上，纪念石的名字、第一支烛和小屋里的留言也更容易看清了。<br>
+    试玩说明（网页版 v0.67.6）初来小园，可以先走走，也可以让我带你去空位。过桥时，脚步跟着桥面走。小屏上，纪念石的名字、第一支烛和小屋里的留言也更容易看清了。<br>
     试玩说明（v0.67.2）彩虹桥右下方的花路可以往上走了。小屋里的粉色无毛猫休息时会保留大耳朵的侧脸。<br>
     试玩说明（v0.67.1）心愿小屋可以按名字选宝贝，看看下一份心愿信物；走去小屋时会一直记着目的地。小屋换上同一套手绘图标，相伴记录更清楚，小屏登记与布置也更从容。<br>
     试玩说明（v0.66.8）重进园子会保留当天未完成的团子与礼物，纪念宝贝有专属心愿。导入存档会先检查照片，异常时保留原园子。<br>
@@ -935,7 +935,7 @@
 <div id="titleOverlay" role="dialog" aria-modal="true" aria-label="星星小园">
   <img class="tArt" id="titleArt" src="assets/v65/cover.webp" fetchpriority="high" alt="">
   <div class="tShade"></div>
-  <div class="tEdition">网页版试玩 · v0.67.5</div>
+  <div class="tEdition">网页版试玩 · v0.67.6</div>
   <div class="tHead"><div class="tName">星星小园</div><div class="tSub">它们变成星星 · 在园子里等你</div></div>
   <div class="tBtns">
     <button class="tBtn main" id="btnTitleMain">开始游戏</button>
@@ -3502,6 +3502,7 @@ document.querySelectorAll("#houseActions button[data-act]").forEach(btn=>{
 });
 // Keep the original pet references used by the room, map and wish shelf.
 function commitGarden(change,credit=true){
+  const pets=S.pets, previousPets=pets.slice();
   const previous=typeof structuredClone==="function"?structuredClone(S):JSON.parse(JSON.stringify(S));
   const notices=gardenNotices=[];
   try{
@@ -3513,8 +3514,11 @@ function commitGarden(change,credit=true){
     for(const key of Object.keys(target)) if(!Object.hasOwn(source,key)) delete target[key];
     Object.assign(target,source);
   }
-  const pets=S.pets;
-  previous.pets.forEach((old,i)=>restore(pets[i],old));
+  pets.length=previousPets.length;
+  previousPets.forEach((pet,i)=>{
+    restore(pet,previous.pets[i]);
+    pets[i]=pet;
+  });
   restore(S,{...previous,pets});
   if(!_saveLock) feedback("这次操作未能保存，已撤回。请稍后重试。");
   refreshHUD();if(housePet)refreshHouseStats();
@@ -3699,6 +3703,7 @@ function stopSoul(){ if(soulAnim){ clearInterval(soulAnim); soulAnim = null; } }
 function handleRoomPointer(e){
   if(!housePet) return;
   const rect = soulCanvas.getBoundingClientRect();
+  if(rect.width <= 0 || rect.height <= 0) return;
   const lx = (e.clientX-rect.left) * soulCanvas.width / rect.width;
   const ly = (e.clientY-rect.top) * soulCanvas.height / rect.height;
   const hit = (cx, cy, w, h)=> Math.abs(lx-cx) < w/2 && Math.abs(ly-cy) < h/2;
@@ -4038,8 +4043,15 @@ const SFX = (()=>{
     if(document.hidden || (S && S.muted) || (S && S.musicOff)){ if(!bgmEl.paused) bgmEl.pause(); }
     else if(bgmEl.paused){ bgmEl.play().catch(()=>{}); }
   }
-  function bgmStart(){ if(bgmOn) return; if(S.muted || S.musicOff || document.hidden) return; // v0.60 外审P2：已存静音的人第一次点屏幕不再漏出半秒音乐
-  bgmOn = true; bgmEl.src = BGM_SRC; if(!bgmEl.isConnected) document.body.appendChild(bgmEl); bgmEl.play().catch(()=>{}); bgmTimer = setInterval(bgmTick, 600); document.addEventListener("visibilitychange", bgmTick); } /* v0.60：切后台立即停 */
+  function bgmStart(){
+    if(bgmOn || S.muted || S.musicOff || document.hidden) return;
+    bgmOn = true;
+    bgmEl.src = BGM_SRC;
+    if(!bgmEl.isConnected) document.body.appendChild(bgmEl);
+    bgmEl.play().catch(()=>{});
+    bgmTimer = setInterval(() => { if(!document.hidden) bgmTick(); }, 600);
+    document.addEventListener("visibilitychange", bgmTick);
+  }
   return {
     unlock(){ ac(); bgmStart(); },
     bgmActive(){ return bgmOn; },
@@ -4538,6 +4550,9 @@ function drawRoomProps(c,pet,now){const W=880,H=660;
   }
 }
 function drawSoul(pet, paint = true){
+  const now = performance.now();
+  const bowlRetryAt = soulState.bowlRetryAt ?? 0;
+  if(!paint && (soulState.mode !== "toBowl" || now < bowlRetryAt)) return;
   if(paint) requestArt(ROOM_ACTIONS); // Optional icons share retry tracking without blocking room readiness.
   const ready=roomArtReady(pet);
   if(paint){
@@ -4550,7 +4565,7 @@ function drawSoul(pet, paint = true){
   if(!ready) return;
   settleBowl(pet);
   if(paint && housePet === pet){ drawSoul._fs = (drawSoul._fs || 0) + 1; if(drawSoul._fs % 20 === 0) refreshHouseStats(); } // v0.36：食盆余量每秒自刷新（旧版只在操作时刷新，看着像不动）
-  const W = soulCanvas.width, H = soulCanvas.height, now = performance.now();
+  const W = soulCanvas.width, H = soulCanvas.height;
   if(paint){
     const SPX = 1;
     if(sbuf.width !== W/SPX || sbuf.height !== H/SPX){ sbuf.width = W/SPX; sbuf.height = H/SPX; }
@@ -4560,9 +4575,22 @@ function drawSoul(pet, paint = true){
   // 后台保留走到食盆后扣粮的状态结算，跳过画布重绘。
   // 灵魂体状态机：走 / 睡 / 吃
   if(soulState.mode==="toBowl"){
-    if(soulWalkTo(ROOM.food.x+roomMuzzleOffset(pet),"eat",2400)){
+    if(now >= bowlRetryAt && soulWalkTo(ROOM.food.x+roomMuzzleOffset(pet),"eat",2400)){
+      const prevBowl=pet.bowl, prevBowlAt=pet.bowlAt;
+      if(prevBowl>0){
+        pet.bowl=prevBowl-1;
+        pet.bowlAt=0;
+        if(!save()){
+          pet.bowl=prevBowl;
+          pet.bowlAt=prevBowlAt;
+          soulState.mode="toBowl";
+          soulState.bowlRetryAt=now+1000;
+          return;
+        }
+        refreshHouseStats();
+      }
+      soulState.bowlRetryAt=0;
       soulState.react="eat"; soulState.reactUntil=now+1600;
-      if(pet.bowl>0){ pet.bowl--;pet.bowlAt=0;save();refreshHouseStats(); }
     }
   } else if(soulState.mode==="eat"){
     if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
@@ -4620,8 +4648,8 @@ function drawSoul(pet, paint = true){
   const x = soulState.x;
   const ground=roomPetFloor(pet); soulState.y=Number.isFinite(soulState.y)?soulState.y:ROOM.floorY;
   soulState.y += Math.max(-5,Math.min(5,ground-soulState.y));
-  FXM.step("house", 0.05);
   if(!paint) return;
+  FXM.step("house", 0.05);
   let y = soulState.y + ((soulState.mode==="walk"||soulState.mode==="toBowl"||soulState.mode==="toToy"||soulState.mode==="toBed"||soulState.mode==="toDrink"||soulState.mode==="toTree"||soulState.mode==="toSwing"||soulState.mode==="toStand"||soulState.mode==="toBasket"||soulState.mode==="toRack"||soulState.mode==="toWheel"||soulState.mode==="toPool"||soulState.mode==="toBaskT"||soulState.mode==="toBaskL") ? Math.abs(Math.sin(now/180))*(pet.species==="bird"?7:4) : 0);
   if(now < soulState.reactUntil && soulState.react==="play") y -= Math.abs(Math.sin(now/120))*9;
   let dx = x, dy = y, onPerch = false;
@@ -5035,6 +5063,7 @@ let checkinDisplayDay = todayStr();
 const btnHome = document.getElementById("btnHome");
 btnHome.onclick = goHome;
 setInterval(() => {
+  if(document.hidden) return;
   const day = todayStr();
   if(day!==checkinDisplayDay){
     if(titleOverlay.style.display==="none" && S.avatarChosen && !ceremony && !pendingReplacement) {
@@ -5042,7 +5071,9 @@ setInterval(() => {
     }
     refreshCheckin();refreshHUD();
   }
-  const show = !!myHomePet() && !housePet && !ceremony; const d = show ? "" : "none"; if(btnHome.style.display !== d) btnHome.style.display = d; }, 900);
+  const display = myHomePet() && !housePet && !ceremony ? "" : "none";
+  if(btnHome.style.display !== display) btnHome.style.display = display;
+}, 900);
 btnTitleMain.onclick = ()=>{ titleOverlay.style.display = "none"; if(S.avatarChosen) checkInOnEntry(); if(!S.myPetId){ if(!S.avatarChosen){ avatarNext = "enter"; openAvatarPicker(); } } }; /* v0.63 修：新玩家先入园，不再在门口强推建档 */
 document.getElementById("btnTitleLoad").onclick = ()=>{ /* v0.63 修：先查本机存档，没档先提示，不再直接跳文件选择 */
   if(hasLocalProgress){ titleOverlay.style.display = "none"; checkInOnEntry();toast("已读取这台设备上的存档"); }

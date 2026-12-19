@@ -4,7 +4,7 @@
   "base_commit": "29c38d9b32e9d3161e756cac6d047a8937a7cf90",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "d151dd9a37ee88e2ccb1043c2dfcefb295636f623ab2c3009996116a52328842",
+    "index.html": "a0382115d5803a5559bc6e5bdfc24d853feebcc3fe96147c8ab093bbd988f22a",
     "wx-minigame/game.js": "8168ad11b5b2a2ed10e3d907ca2cd2ae87b6b9cdb094ac75b3e659c0215cebad",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
     "wx-minigame/src/scene.js": "bbaec8becd9ba4e401ae2c077a64f11ee09785e93adc15dacc9ed667db887740",
