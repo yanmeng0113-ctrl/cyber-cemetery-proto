@@ -3,10 +3,19 @@ Usage: python -B tests/wx_privacy_play.py /tmp/isolated-privacy-evidence
 """
 import os, sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
 before_boot = r"""
- const activity=window.activity=[];
+ const activity=window.activity=[], trace=window.privacyTrace=[];
+ const image=wx.createImage;
+ wx.createImage=()=>{const i=image();if(activity.includes('chooseMedia:agree')){
+   i.addEventListener('load',()=>trace.push('selected image loaded'));
+   i.addEventListener('error',()=>trace.push('selected image failed to load'));
+ }return i;};
+ const fileSystem=wx.getFileSystemManager;
+ wx.getFileSystemManager=()=>{const fs=fileSystem(),save=fs.saveFileSync;
+   fs.saveFileSync=(...a)=>{const result=save(...a);trace.push('synthetic photo written');return result;};
+   return fs;};
  wx.onTouchEnd = f => listeners.end=f; wx.onTouchCancel=f=>listeners.cancel=f;
  wx.openPrivacyContract = o => {activity.push('contract');window.closeGuide=()=>o.success({});};
  window.contacts=(x,y)=>{const t={clientX:x,clientY:y,identifier:7};listeners.touch({touches:[t]});
@@ -16,7 +25,9 @@ before_boot = r"""
      activity.push(name+':request');
      listeners.privacy(({event})=>{
        activity.push(name+':'+event);
-       if(event==='agree') api(o);
+       if(event==='agree'){trace.push(name+':host invoked');api({...o,success:r=>{
+         trace.push(name+':host success');o.success(r);
+       }});}
        if(event==='disagree') o.fail({errMsg:name+':fail privacy permission is not authorized'});
      });
    };
@@ -30,7 +41,7 @@ def touch(p, label):
       contacts(row[1],row[2]);tick();
     }""", label)
 def wait_for_prompt(p, api):
-    p.wait_for_function("name=>activity.includes(name+':request')",arg=api)
+    p.wait_for_function("name=>activity.includes(name+':request')",arg=api,polling=50,timeout=30000)
     # Get the resulting drawn controls, without advancing additional empty frames.
     p.evaluate("if (!texts.some(t=>t[0]==='同意并继续')) tick()")
     assert p.evaluate("texts.some(t=>t[0]==='同意并继续')")
@@ -55,7 +66,17 @@ def verify_privacy(boot, shim, out):
     assert p.evaluate("JSON.stringify(files)===originalFiles && activity.includes('chooseMedia:disagree')")
     assert p.evaluate("JSON.stringify(store)") == original
     touch(p,'照片');wait_for_prompt(p,'chooseMedia');touch(p,'同意并继续')
-    p.wait_for_function("save().pets.some(p=>!!p.photoPath)");assert p.evaluate("Object.keys(files).length>0")
+    # Game time and RAF belong to this deterministic fixture. Chromium's test
+    # polling must not use the game's reserved RAF slot to wait for decoding.
+    assert p.evaluate("activity.at(-1)==='chooseMedia:agree' && privacyTrace.includes('chooseMedia:host success')")
+    try:
+        p.wait_for_function("()=>{tick(1,0);return save().pets.some(p=>!!p.photoPath)}",
+                            polling=50,timeout=30000)
+    except PlaywrightTimeout as err:
+        # Only phase names/counts from this entirely synthetic context.
+        diag=p.evaluate("()=>({events:activity,phases:privacyTrace,toasts:log.slice(-5),files:Object.keys(files).length,hasPath:save().pets.some(p=>!!p.photoPath)})")
+        raise AssertionError(f'Photo was not committed after an explicit user tap: {diag}') from err
+    assert p.evaluate("Object.keys(files).length>0 && privacyTrace.includes('synthetic photo written')")
     p.close()
     # Fresh independent browser context: clipboard export/import through the save menu.
     p=boot(375,667,24,16,shim_source=hook)
