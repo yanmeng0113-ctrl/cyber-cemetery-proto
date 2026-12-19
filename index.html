@@ -2172,7 +2172,7 @@ const clearJoy = (function(){
   if(!joy) return ()=>{};
   let pid = null; const R = 34;
   function setKnob(dx, dy){ knob.style.transform = "translate(" + dx + "px," + dy + "px)"; }
-  function move(e){ const r = joy.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy); if(d > R){ dx = dx / d * R; dy = dy / d * R; } setKnob(dx, dy); joyVec.x = Math.abs(dx) < 6 ? 0 : dx / R; joyVec.y = Math.abs(dy) < 6 ? 0 : dy / R; }
+  function move(e){ const r = joy.getBoundingClientRect(); if(r.width <= 0 || r.height <= 0) return; let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy); if(d > R){ dx = dx / d * R; dy = dy / d * R; } setKnob(dx, dy); joyVec.x = Math.abs(dx) < 6 ? 0 : dx / R; joyVec.y = Math.abs(dy) < 6 ? 0 : dy / R; }
   joy.addEventListener("pointerdown", e => { pid = e.pointerId; try{ joy.setPointerCapture(pid); }catch(_){} move(e); e.preventDefault(); });
   joy.addEventListener("pointermove", e => { if(e.pointerId === pid) move(e); });
   function clear(){ pid = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); }
@@ -3524,22 +3524,28 @@ document.querySelectorAll("#houseActions button[data-act]").forEach(btn=>{
 function commitGarden(change,credit=true){
   const pets=S.pets, previousPets=pets.slice();
   const previous=typeof structuredClone==="function"?structuredClone(S):JSON.parse(JSON.stringify(S));
-  const notices=gardenNotices=[];
-  try{
-    change();
-    if(credit){ grantCredit();checkMilestones(); }
-  }finally{ gardenNotices=null; }
-  if(save()){ rewardQ.push(...notices); pumpToast(); return true; }
   function restore(target,source){
     for(const key of Object.keys(target)) if(!Object.hasOwn(source,key)) delete target[key];
     Object.assign(target,source);
   }
-  pets.length=previousPets.length;
-  previousPets.forEach((pet,i)=>{
-    restore(pet,previous.pets[i]);
-    pets[i]=pet;
-  });
-  restore(S,{...previous,pets});
+  function rollback(){
+    pets.length=previousPets.length;
+    previousPets.forEach((pet,i)=>{
+      restore(pet,previous.pets[i]);
+      pets[i]=pet;
+    });
+    restore(S,{...previous,pets});
+  }
+  const notices=gardenNotices=[];
+  try{
+    change();
+    if(credit){ grantCredit();checkMilestones(); }
+  }catch(err){
+    rollback();
+    throw err;
+  }finally{ gardenNotices=null; }
+  if(save()){ rewardQ.push(...notices); pumpToast(); return true; }
+  rollback();
   if(!_saveLock) feedback("这次操作未能保存，已撤回。请稍后重试。");
   refreshHUD();if(housePet)refreshHouseStats();
   return false;
@@ -4271,7 +4277,7 @@ function drawRoomDraft(){
   c.clearRect(0,0,880,660);
   // Copy the current room's art, then redraw props for the draft without running pet state or bowl settlement.
   drawRoomProps(c,p,performance.now());
-  const slots=roomToySlots(p),selected=roomDraft.selected,unit=880/document.getElementById('layoutPreview').getBoundingClientRect().width;
+  const rect=document.getElementById('layoutPreview').getBoundingClientRect();if(rect.width<=0||rect.height<=0)return;const slots=roomToySlots(p),selected=roomDraft.selected,unit=880/rect.width;
   ROOM.toys.forEach((t,slot)=>{
     const i=slots.indexOf(slot),o=p.offerings[i],active=selected>=0&&slots[selected]===slot;
     if(selected>=0){c.beginPath();c.ellipse(t.x,t.y-22,34,32,0,0,Math.PI*2);c.fillStyle=active?'#e4edbb88':'#fffad922';c.fill();c.lineWidth=2;c.strokeStyle=active?'#4f713b':'#bba575';c.stroke();}
@@ -4318,7 +4324,7 @@ function saveRoomDraft(){
   cancelRoomDraft();refreshHouseStats();feedback('小屋布置已保存');
 }
 document.getElementById('layoutPreview').addEventListener('pointerdown',e=>{
-  if(!roomDraft)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*880/r.width,y=(e.clientY-r.top)*660/r.height;
+  if(!roomDraft)return;const r=e.currentTarget.getBoundingClientRect();if(r.width<=0||r.height<=0)return;const x=(e.clientX-r.left)*880/r.width,y=(e.clientY-r.top)*660/r.height;
   let best=-1,distance=Infinity;ROOM.toys.forEach((t,i)=>{const d=Math.hypot(x-t.x,y-(t.y-22));if(Math.abs(x-t.x)<=Math.max(34,22*880/r.width)&&Math.abs(y-t.y+22)<=Math.max(32,22*660/r.height)&&d<distance){best=i;distance=d;}});if(best>=0)chooseRoomSlot(best);
 });
 document.getElementById('btnFurn').addEventListener('click',openFurnPanel);
@@ -5365,6 +5371,7 @@ document.getElementById("btnWallPrev").onclick = () => changeWishWall(-1);
 document.getElementById("btnWallNext").onclick = () => changeWishWall(1);
 blessCanvas.addEventListener("pointerdown", e => {
   const r = blessCanvas.getBoundingClientRect();
+  if(r.width <= 0 || r.height <= 0) return;
   const lx = (e.clientX - r.left) * 880 / r.width, ly = (e.clientY - r.top) * 500 / r.height;
   // Split the gap halfway between adjacent plaques. A tap belongs to a single cell.
   const pr = plaqueRects.find(a => Math.abs(lx-a.x-a.w/2) <= 30 && Math.abs(ly-a.y-a.h/2) <= 45);

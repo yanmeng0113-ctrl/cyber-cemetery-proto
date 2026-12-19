@@ -1,14 +1,14 @@
 {
   "version": "0.67.6",
-  "build_id": "2026-12-16-save-route-other-fixes",
+  "build_id": "2026-12-20-h5-rollback-and-layout",
   "base_commit": "29c38d9b32e9d3161e756cac6d047a8937a7cf90",
   "included_save_guard_commit": "139589a0f5e8f91468669a6eea5b52bc7400d4bf",
   "sha256": {
-    "index.html": "e240ee61d71ff5153655147c20302bbf3a7b68148b29bfbd7f1b63252303ae08",
-    "wx-minigame/game.js": "8168ad11b5b2a2ed10e3d907ca2cd2ae87b6b9cdb094ac75b3e659c0215cebad",
+    "index.html": "65525d51085cc746791d86a8d24e365da47bc24d77365a2dcd4955d487bc9dfe",
+    "wx-minigame/game.js": "9fbfafc719c61a531e8382935d661e0ad4596d86bf9a9d9777ac7c005ed3b79c",
     "wx-minigame/game.json": "77cbf86050f97bcf3941a7ba3d79381581ecb1ab52ad29c9567dc7d8b98dd49d",
     "wx-minigame/src/scene.js": "bbaec8becd9ba4e401ae2c077a64f11ee09785e93adc15dacc9ed667db887740",
-    "wx-minigame/src/wx-adapter.js": "d0de7482e0848f91f61222f67b9a1870ebc2611d70ad9bd234a84d49ecc3de7a",
+    "wx-minigame/src/wx-adapter.js": "1a7141adf8cd3e06f72e82b7e7b62df97bc4e44165b601b36fd34a4c0b3d2cc2",
     "wx-minigame/src/state.js": "7353dfb3ac4de3d9344fc690390c8fec59037b224e7bdcd70ab07c9e432b30ba",
     "wx-minigame/src/coats.js": "844ed113d44ab41917733e987e347ae9ba7303ce55b464f454384613a75b1a86",
     "wx-minigame/src/pet-renderer.js": "fdb50c3c6ec8e56b3c9012474da5d0f4fe6fd22325202a13fa356cc2664def2e",
