@@ -65,12 +65,20 @@ def verify_privacy(boot, shim, out):
     assert p.evaluate("window.clip===undefined && activity.includes('setClipboardData:disagree')")
     touch(p,'导出');wait_for_prompt(p,'setClipboardData');touch(p,'同意并继续');idle(p)
     assert p.evaluate("!!window.clip && !!JSON.parse(window.clip).pets")
+    # A distinguishable, synthetic clipboard proves privacy consent alone
+    # cannot replace a save; the existing, separate in-game confirmation must allow it.
+    p.evaluate("const imported=JSON.parse(clip);imported.inv.flower=37;window.clip=JSON.stringify(imported)")
     touch(p,'存档')  # A successful export closes the sheet in the real game.
     touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'暂不使用');idle(p)
-    assert p.evaluate("activity.includes('getClipboardData:disagree')")
-    touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'同意并继续');idle(p)
-    assert p.evaluate("activity.includes('getClipboardData:agree')")
+    assert p.evaluate("activity.includes('getClipboardData:disagree') && !log.includes('确认替换当前园子？')")
     assert p.evaluate('JSON.stringify(store)') == before
+    p.evaluate('window.confirmOK=false')
+    touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'同意并继续');idle(p)
+    assert p.evaluate("activity.includes('getClipboardData:agree') && log.includes('确认替换当前园子？')")
+    assert p.evaluate('JSON.stringify(store)') == before
+    p.evaluate('window.confirmOK=true')
+    touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'同意并继续');idle(p)
+    assert p.evaluate("save().inv.flower===37 && JSON.parse(store.star_garden_wx_before_import_v1).inv.flower!==37")
     assert not p.evaluate('faults'),p.evaluate('faults');p.close()
     print('PASS real game Canvas / isolated wx shim / 375x667: photo guide, decline, accept, export/import decline and agree; no cross-context state')
 
