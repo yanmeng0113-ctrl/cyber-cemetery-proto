@@ -71,7 +71,7 @@ shim = r"""
  const cap=document.createElement('div');cap.style.cssText='position:absolute;border:1px solid #ffffff90;box-sizing:border-box;border-radius:20px;color:white;background:#16181964;text-align:center;font:600 16px/30px sans-serif;left:'+menu.left+'px;top:'+menu.top+'px;width:88px;height:32px';cap.innerText='···    |    ◎';document.body.appendChild(cap);
 }
 """
-def boot(w=390,h=844,top=47,bottom=34,seed=0,bad=False):
+def boot(w=390,h=844,top=47,bottom=34,seed=0,bad=False,shim_source=None):
     p=browser.new_page(viewport=dict(width=w,height=h),device_scale_factor=1,has_touch=True)
     p.on('pageerror',lambda err: faults.append(str(err)))
     def serve(route):
@@ -84,7 +84,7 @@ def boot(w=390,h=844,top=47,bottom=34,seed=0,bad=False):
             faults.append(route.request.url); route.abort()
     p.route('**/*',serve)
     p.goto('http://garden.local/')
-    p.evaluate(shim,dict(sources=sources,w=w,h=h,top=top,bottom=bottom,seed=seed,badPackage=bad))
+    p.evaluate(shim_source or shim,dict(sources=sources,w=w,h=h,top=top,bottom=bottom,seed=seed,badPackage=bad))
     p.evaluate('ready()')
     return p
 def shot(p,name):
@@ -115,6 +115,8 @@ with sync_playwright() as pw:
     start()
     if not before:
         exec((Path(__file__).parent/'wx_cases.py').read_text('utf8'))
+        from wx_privacy_play import verify_privacy
+        verify_privacy(boot,shim,out)
     browser.close()
     assert not faults, faults[:10]
     print('Canvas + wx shim PASS',flush=True)

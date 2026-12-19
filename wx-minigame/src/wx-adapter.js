@@ -563,26 +563,6 @@ async function stagePhotos(imported) {
   }
 }
 
-function initPrivacyListener() {
-  if (!hasWx || typeof wx.onNeedPrivacyAuthorization !== 'function') return;
-  wx.onNeedPrivacyAuthorization((resolve) => {
-    wx.showModal({
-      title: '隐私保护提示',
-      content: '选择照片会访问相册，导入或导出存档会使用剪贴板。照片保存在本机，导出时会随存档复制。可在右上角菜单查看隐私保护指引。是否继续？',
-      confirmText: '同意',
-      cancelText: '暂不',
-      success: (res) => {
-        if (res.confirm) {
-          resolve({ buttonId: 'agree-privacy', event: 'agree' });
-        } else {
-          resolve({ event: 'disagree' });
-        }
-      },
-      fail: () => resolve({ event: 'disagree' }),
-    });
-  });
-}
-
 function pickAndSavePhoto(observeCanvas) {
   photoSweep = null;
   return new Promise((resolve, reject) => {
@@ -850,7 +830,6 @@ module.exports = {
   loadSubpackages,
   readSave,
   writeSave,
-  initPrivacyListener,
   pickAndSavePhoto,
   persistDataUrlPhoto,
   readClipboard,
