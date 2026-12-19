@@ -65,6 +65,7 @@ def verify_privacy(boot, shim, out):
     assert p.evaluate("window.clip===undefined && activity.includes('setClipboardData:disagree')")
     touch(p,'导出');wait_for_prompt(p,'setClipboardData');touch(p,'同意并继续');idle(p)
     assert p.evaluate("!!window.clip && !!JSON.parse(window.clip).pets")
+    touch(p,'存档')  # A successful export closes the sheet in the real game.
     touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'暂不使用');idle(p)
     assert p.evaluate("activity.includes('getClipboardData:disagree')")
     touch(p,'导入');wait_for_prompt(p,'getClipboardData');touch(p,'同意并继续');idle(p)
