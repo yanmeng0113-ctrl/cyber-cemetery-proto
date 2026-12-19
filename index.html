@@ -652,6 +652,17 @@
     #routeStatus[data-arrived="true"] .routeActions { width:100%; }
     #btnRouteEnter { flex:1; }
   }
+  /* Keep the stone's actions within the first park viewport; leave the record in normal flow. */
+  #app:has(#infoPanel.show) canvas#map { height:clamp(140px,calc(100dvh - 295px),54dvh); }
+  #regCard { display:flex; flex-direction:column; padding:0; overflow:hidden; max-height:min(92vh,92dvh); }
+  #regFields { min-height:0; overflow:auto; overscroll-behavior:contain; padding:18px 20px 6px; }
+  #regCard .regActions { position:static; flex:none; margin:0; }
+  #regCard .regActions:has(#regSaveStatus:not(:empty)) #regSaveStatus { grid-column:1/-1; }
+  @media (min-width:760px) {
+    /* Shared primary controls stay in the compact header row while the chooser grows below. */
+    #blessRoom:has(#wishPicker[open]) .houseHead { grid-column:1; grid-row:1; }
+    #blessRoom:has(#wishPicker[open]) .wishActions { grid-column:2; grid-row:1; align-items:center; align-content:center; }
+  }
 </style>
 </head>
 <body>
@@ -844,7 +855,7 @@
       <button class="ghost" id="btnLeave" style="margin-left:auto">回园子里</button>
     </div>
     <div class="houseStage"><canvas id="soul" width="880" height="660" aria-label="宝贝的小屋，点食盆、水盆、玩具或家具可以陪它互动"></canvas><p id="houseLoading" role="status">正在收拾小屋，马上就好…</p></div>
-    <p class="houseSceneHint">点食盆、水盆、玩具或家具陪它玩，点相框看照片。</p>
+    <p class="houseSceneHint"><span id="roomActivityText"></span>点食盆、水盆、玩具或家具陪它玩，点相框看照片。</p>
     <div id="houseActions">
       <button class="housePrimary" data-act="feed"><span class="roomActionIcon" style="background-position:0% 0%" aria-hidden="true"></span> 添粮</button>
       <button class="housePrimary" data-act="play"><span class="roomActionIcon" style="background-position:50% 50%" aria-hidden="true"></span> 陪它玩</button>
@@ -998,6 +1009,7 @@
 </div>
 <div id="regOverlay" role="dialog" aria-modal="true" aria-labelledby="regHeading">
   <div id="regCard">
+    <div id="regFields">
     <h2 id="regHeading" tabindex="-1">给它在园子里建个档</h2>
     <label for="regName">它的名字</label>
     <input type="text" id="regName" placeholder="比如：小满" maxlength="12">
@@ -1023,6 +1035,13 @@
       <option value="snake">蛇</option>
       <option value="other">其他小动物</option>
     </select>
+    <details id="regAppearance"><summary>补充它的样子（选填）</summary>
+    <label id="regBreedRow" for="regBreed" style="display:none">品种</label>
+    <select id="regBreed" style="display:none"></select>
+    <label id="regCoatRow" for="regCoat" style="display:none">花色</label>
+    <select id="regCoat" style="display:none"></select>
+    <div id="regTint"><label for="regColor">毛色</label><input type="color" id="regColor" value="#e8a04c"></div>
+    </details>
     <label for="regBirthday">它的生日（选填）</label>
     <div class="regField">
       <div class="regDate">
@@ -1032,13 +1051,6 @@
       </div>
       <button id="clearBirthday" type="button" class="ghost" hidden>清除</button>
     </div>
-    <details id="regAppearance"><summary>补充它的样子（选填）</summary>
-    <label id="regBreedRow" for="regBreed" style="display:none">品种</label>
-    <select id="regBreed" style="display:none"></select>
-    <label id="regCoatRow" for="regCoat" style="display:none">花色</label>
-    <select id="regCoat" style="display:none"></select>
-    <div id="regTint"><label for="regColor">毛色</label><input type="color" id="regColor" value="#e8a04c"></div>
-    </details>
     <div id="regMemorialOnly">
     <label for="regLine">想写在纪念石上的话（选填）</label>
     <input type="text" id="regLine" placeholder="比如：慢慢来，我们不赶时间" maxlength="30">
@@ -1053,6 +1065,7 @@
     <div style="margin-top:8px"><img id="photoPreview" loading="lazy" decoding="async" alt=""></div>
     <p id="photoColorHint" style="display:none;font-size:12px;color:#7a6a3a;margin-top:6px"></p>
     </div>
+    </div><!-- /regFields -->
     <div class="regActions">
     <p class="photoStatus" id="regSaveStatus" role="status" data-error></p>
     <button class="big" id="btnRegister">建档，送它入园</button>
@@ -1432,6 +1445,8 @@ function fitCanvas(){
   view.w = r.width; view.h = r.height;
   ZOOM = clamp(view.w / 860, .42, 1); // v0.25：窄屏自动拉远视野（workbuddy 公式起步）
 }
+// Opening a stone card changes the map without a window resize.
+if(typeof ResizeObserver === "function") new ResizeObserver(fitCanvas).observe(canvas);
 window.addEventListener("resize", () => {
   fitCanvas();
   if(document.getElementById("firstCandle").classList.contains("show")) draw();
@@ -1872,7 +1887,7 @@ function drawCatSprite(c, pet, x, y, now){
   let pose = "stand";
   if(m==="sleep") pose = "lie";
   else if(m==="eat" || m==="drink") pose = "eat";
-  else if(m==="walk" || m.startsWith("to")) pose = pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
+  else if(m==="walk" || m==="leaveWater" || m.startsWith("to")) pose = pet.pack==="photo" ? "walk1" : ["stand","walk1","stand","walk2"][Math.floor(now/170)%4];
   else if(Math.floor(now/5000)%2===1 && !socksWorn(pet)) pose = "standUp"; /* 待机时偶尔抬头看看（穿袜时不切：穿着版暂无此帧） */
   // 粉色无毛猫的抬头帧耳型失真，先沿用同花色侧身和对应的配饰锚点。
   if(pose === "standUp" && pet.pack !== "photo" && (pet.coat || defaultCoatKey(pet)) === "cat-hairless-pink") pose = "stand";
@@ -1883,6 +1898,10 @@ function drawCatSprite(c, pet, x, y, now){
   c.save(); c.translate(x, y); if(soulState.dir<0) c.scale(-1,1);
   if(m==="eat") c.translate(0, Math.sin(now/220)>0 ? 3 : 0);
   c.drawImage(cv, -r[2]*K/2, -r[4]*K, r[2]*K, r[3]*K);
+  // The tabby scarf opening should sit below the jaw in the upright H5 house sprites.
+  // Compensate only the scarf drawing pass, keeping other garments and shared head geometry untouched.
+  if(!worn && cc[2] && pet.outfit==="围巾" && (pet.coat || defaultCoatKey(pet))==="cat-short-tabby"
+       && ["stand","walk1","walk2","standUp"].includes(pose)) c.translate(3*K,14*K+1);
   if(!worn && pet.outfit) drawOutfit(c, pet, cc[2] ? fittedOutfit(OUTFIT_ANCH.quad,pet.coat || defaultCoatKey(pet),pose,K) : OUTFIT_ANCH.quad, pose === "lie" ? "lie" : pose === "eat" ? "eat" : pose === "standUp" ? "standUp" : "side");
   c.restore();
 }
@@ -1989,8 +2008,8 @@ function draw(){
   // 园区全景：整幅手绘原画（《山中半日》式场景图，1920×1280、64 色量化）——平铺像素地图已废
   if(artReady(PLATE)) btx.drawImage(PLATE, 0, 0, WORLD.w, WORLD.h);
   else { btx.fillStyle = "#a9c687"; btx.fillRect(cam.x-8, cam.y-8, vw()+16, vh()+16); }
-  // 捡拾物光晕（emoji 在叠加层画清晰版）
-  for(const p of pickups){ const bob = Math.sin(now/420 + p.x)*3;
+  // 仪式只隐藏拾取物，不改变其位置或领取状态。
+  if(!ceremony) for(const p of pickups){ const bob = Math.sin(now/420 + p.x)*3;
     btx.fillStyle="rgba(255,232,150,.5)"; btx.beginPath(); btx.arc(p.x, p.y+bob, 17, 0, 7); btx.fill(); }
   // 碑 / 小院（专属道具精灵，按 y 排序避免互相遮挡错位）
   const occ = new Map(); for(const p of S.pets){ if(p.status !== "memorial") continue; const pl = plotOf(p); if(pl) occ.set(pl.no, p); }
@@ -2000,8 +2019,8 @@ function draw(){
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList){ if(d.pet){ if(ceremony && d.pet===ceremony.pet) continue; drawStone(d.pet); } else drawEmptyStone(d.pl); }
   drawBlessHouse(cam);
-  drawPlayer(now); drawBlobs(now);
-  if(ceremony) drawCeremonyPet(now);
+  drawPlayer(now);
+  if(ceremony) drawCeremonyPet(now); else drawBlobs(now);
   // 贴回主画布（平滑缩放，保手绘质感）
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.imageSmoothingEnabled = true;
@@ -2029,6 +2048,7 @@ function draw(){
       ctx.fillStyle="#375943"; ctx.fillText("彩 虹 桥",bx,by);
     }
   }
+  if(ceremony) return; // 不在送行画面上叠加拾取物图标或纪念石文字。
   ctx.fillStyle = "rgba(52,74,45,.55)"; ctx.font = "700 21px sans-serif";
   if(!ceremony){ ctx.fillText("纪 念 区", (300-cam.x)*ZOOM, (980-cam.y)*ZOOM); ctx.fillText("花 园 区", (300-cam.x)*ZOOM, (3080-cam.y)*ZOOM); }
   for(const p of pickups){ const bob = Math.sin(now/420 + p.x)*3;
@@ -2037,7 +2057,6 @@ function draw(){
       ctx.drawImage(ATLAS_ITEMS, ir[0], ir[1], ir[2], ir[3], (p.x - cam.x) * ZOOM - dw / 2, (p.y - cam.y) * ZOOM - dh + (8 + bob) * ZOOM, dw, dh); }
     else { ctx.font = "19px sans-serif"; ctx.fillText(p.emoji, (p.x-cam.x)*ZOOM, (p.y+7+bob-cam.y)*ZOOM); }
     if(p === pendingPickup){ ctx.strokeStyle = "rgba(255,214,120,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse((p.x-cam.x)*ZOOM, (p.y-cam.y)*ZOOM + 4*ZOOM, 20*ZOOM, 7*ZOOM, 0, 0, 7); ctx.stroke(); } }
-  if(ceremony) return; // 仪式中让画面留给同行的人与宝贝，不叠“我”及其他纪念石名。
   for(const pet of S.pets){
     const sx = (pet.x-cam.x)*ZOOM, sy = (pet.y-cam.y)*ZOOM;
     if(sx<-70||sy<-80||sx>view.w+70||sy>view.h+80) continue;
@@ -2533,6 +2552,7 @@ document.getElementById("btnEnter").onclick = ()=>{ if(nearestPet) enterHouse(ne
 document.getElementById("btnRegHere").onclick = ()=>{
   if(!selPlot) return;
   resetRegForm(); pendingPlot = selPlot;
+  regStatusEl.value = "memorial"; syncRegMode();
   document.getElementById("regOverlay").style.display = "flex";
 };
 /* ============ 过桥转纪念仪式（v0.5）：送行 → 过桥（虹光/光尘）→ 北岸立碑 ============ */
@@ -3696,6 +3716,8 @@ function soulReact(kind){ if(kind==="eat"){ soulState.mode="toBowl"; return; } s
 function startSoul(pet){
   stopSoul();
   soulState = { x:Math.max(110,Math.min(760,pet.soulX||440)), y:ROOM.floorY, dir:1, mode: pet.soulMode==="sleep" ? "sleep" : "idle", until:performance.now()+(pet.soulMode==="sleep" ? 3000 : 1200), reactUntil:0, react:"" };
+  if(pet.species==="cat" && soulState.mode==="idle" && Math.abs(soulState.x-ROOM.water.x)<roomMuzzleOffset(pet)+46)
+    soulState.x=ROOM.water.x+roomMuzzleOffset(pet)+52;
   soulAnim = setInterval(()=> drawSoul(pet, !document.hidden), 50);
 }
 function stopSoul(){ if(soulAnim){ clearInterval(soulAnim); soulAnim = null; } }
@@ -4595,7 +4617,8 @@ function drawSoul(pet, paint = true){
   } else if(soulState.mode==="eat"){
     if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toDrink"){ soulWalkTo(ROOM.water.x+roomMuzzleOffset(pet), "drink", 2100);
-  } else if(soulState.mode==="drink"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
+  } else if(soulState.mode==="drink"){ if(now>soulState.until){ soulState.mode=pet.species==="cat"?"leaveWater":"idle"; soulState.until = now+2200; }
+  } else if(soulState.mode==="leaveWater"){ soulWalkTo(ROOM.water.x+roomMuzzleOffset(pet)+52,"idle",2200);
   } else if(soulState.mode==="toTree"){ soulWalkTo(FURN_SLOTS.A.x+8, "playTree", 3000);
   } else if(soulState.mode==="playTree"){ if(now>soulState.until){ soulState.mode="idle"; soulState.until = now+2200; }
   } else if(soulState.mode==="toSwing"){ soulWalkTo(FURN_SLOTS.B.x, "playSwing", 3000);
@@ -4673,7 +4696,8 @@ function drawSoul(pet, paint = true){
   if(soulState.mode==="playBaskT" && pet.species==="ferret") caption="它在吊床上歇脚";
   if(soulState.mode==="playBaskT" && pet.species==="chinchilla") caption="它在浴沙里打滚";
   if(soulState.mode==="playBaskL" && pet.species==="snake") caption="它在树枝上休息";
-  if(caption) sctx.fillText(caption, W/2, 26);
+  const activityText=document.getElementById("roomActivityText"), activity=caption ? caption+" · " : "";
+  if(activityText.textContent!==activity) activityText.textContent=activity;
   // v0.9：小屋光点特效（心愿祝福星光 / 睡觉 Z 符）
   syncSleepPatch(soulState.mode==="sleep", x+16, y-56);
   FXM.draw(sctx, "house", 0, 0);
@@ -4935,6 +4959,7 @@ regPhoto.addEventListener("change", async event => {
 });
 function resetRegForm(){ // v0.36：登记表办完/打开都清空——绝不串上一只的名字、碑文和照片
   pendingPlot = null;
+  document.getElementById("regFields").scrollTop = 0;
   regFromBlessRoom = false;
   document.getElementById("regName").value = "";
   document.getElementById("regLine").value = "";

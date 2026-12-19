@@ -191,7 +191,10 @@ def play(browser, url, mobile, screenshots):
     assert page.evaluate("traceRegistration.disconnect(); shownOnRoute") == ["一园 · 1 号纪念石位"]
     expect(el("#infoName")).to_contain_text("1 号纪念石位")
     click("#btnRegHere")
-    expect(el("#regStatus")).to_have_value("")
+    expect(el("#regStatus")).to_have_value("memorial")
+    expect(el("#regMemorialOnly")).to_be_visible()
+    # Preserve the missing-intent guard even though a stone now supplies the default.
+    page.evaluate("""() => {regStatusEl.value="";regStatusEl.dispatchEvent(new Event("change"));}""")
     expect(el("#regMemorialOnly")).to_be_hidden()
     el("#regName").fill("未选择")
     click("#btnRegister")
@@ -200,8 +203,7 @@ def play(browser, url, mobile, screenshots):
     el("#regStatus").select_option("prereg")
     click("#btnRegCancel")
     click("#btnRegHere")
-    expect(el("#regStatus")).to_have_value("")
-    el("#regStatus").select_option("memorial")
+    expect(el("#regStatus")).to_have_value("memorial")
     expect(el("#regMemorialOnly")).to_be_visible()
     expect(el("#regBreed")).to_be_hidden()
     click("#regAppearance summary")
